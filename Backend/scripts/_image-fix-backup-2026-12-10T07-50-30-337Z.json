@@ -1,0 +1,265 @@
+[
+  {
+    "coll": "food_restaurants",
+    "id": "6b07d3b998f8726d8c0ce3c9",
+    "old": {
+      "profileImage": "https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=400&q=80"
+    }
+  },
+  {
+    "coll": "food_restaurants",
+    "id": "6b07d3b998f8726d8c0ce3bc",
+    "old": {
+      "coverImages": [
+        "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80"
+      ]
+    }
+  },
+  {
+    "coll": "food_restaurants",
+    "id": "6b07d3b998f8726d8c0ce3e3",
+    "old": {
+      "profileImage": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&q=80",
+      "coverImages": [
+        "https://images.unsplash.com/photo-1550547660-d9450f859349?w=800&q=80"
+      ]
+    }
+  },
+  {
+    "coll": "food_restaurants",
+    "id": "6b07d3b998f8726d8c0ce3f0",
+    "old": {
+      "coverImages": [
+        "https://images.unsplash.com/photo-1466978913421-bac8c050aed7?w=800&q=80"
+      ]
+    }
+  },
+  {
+    "coll": "food_restaurants",
+    "id": "6b07d3ba98f8726d8c0ce40a",
+    "old": {
+      "profileImage": "https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=400&q=80",
+      "coverImages": [
+        "https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?w=800&q=80"
+      ]
+    }
+  },
+  {
+    "coll": "food_restaurants",
+    "id": "6b07d3d27dd7402d0f43991e",
+    "old": {
+      "profileImage": null,
+      "coverImages": null
+    }
+  },
+  {
+    "coll": "food_restaurants",
+    "id": "6b07d3d27dd7402d0f43991f",
+    "old": {
+      "profileImage": null,
+      "coverImages": []
+    }
+  },
+  {
+    "coll": "food_restaurants",
+    "id": "6b165249521495ea3dfb7eee",
+    "old": {
+      "profileImage": "/uploads/img_5ae3105ff4.webp",
+      "coverImages": []
+    }
+  },
+  {
+    "coll": "food_categories",
+    "id": "6b07d3b898f8726d8c0ce39c",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?w=400&q=80"
+    }
+  },
+  {
+    "coll": "food_categories",
+    "id": "6b07d3b898f8726d8c0ce39a",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1541614101331-1a5a3a194e92?w=400&q=80"
+    }
+  },
+  {
+    "coll": "food_categories",
+    "id": "6b07d3b898f8726d8c0ce39e",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1587314168485-3236d6710814?w=400&q=80"
+    }
+  },
+  {
+    "coll": "food_categories",
+    "id": "6b0d6c74a1fca41ee0429ff0",
+    "old": {
+      "image": "/uploads/img_18f0e5196c.webp"
+    }
+  },
+  {
+    "coll": "food_categories",
+    "id": "6b1656a3521495ea3dfb84a7",
+    "old": {
+      "image": "/uploads/img_215f4dd77c.webp"
+    }
+  },
+  {
+    "coll": "food_categories",
+    "id": "6b0d562fa1fca41ee0429275",
+    "old": {
+      "image": ""
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b07d3ba98f8726d8c0ce411",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?w=400&q=80"
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b07d3ba98f8726d8c0ce415",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?w=400&q=80"
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b07d3ba98f8726d8c0ce413",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=400&q=80"
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b165955521495ea3dfb8767",
+    "old": {
+      "image": "/uploads/img_9039f8bf2d.webp"
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b07d3beb6fa81f318c99dcf",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500&q=80"
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b07d3beb6fa81f318c99dcc",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=500&q=80"
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b07d3beb6fa81f318c99dd8",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1517256064527-09c73fc73e38?w=500&q=80"
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b07d3beb6fa81f318c99ddb",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1587314168485-3236d6710814?w=500&q=80"
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b07d3b998f8726d8c0ce3ba",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1587314168485-3236d6710814?w=400&q=80"
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b07d3b998f8726d8c0ce3c3",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1587314168485-3236d6710814?w=400&q=80"
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b07d3b998f8726d8c0ce3e1",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1541614101331-1a5a3a194e92?w=400&q=80"
+    }
+  },
+  {
+    "coll": "food_items",
+    "id": "6b07d3b998f8726d8c0ce3d2",
+    "old": {
+      "image": "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=400&q=80"
+    }
+  },
+  {
+    "coll": "appconfigs",
+    "id": "6b07d6297dd7402d0f439c53",
+    "old": {
+      "logoUrl": "/uploads/img_6c4d6e2d25.webp"
+    }
+  },
+  {
+    "coll": "appconfigs",
+    "id": "6b07d6297dd7402d0f439c54",
+    "old": {
+      "logoUrl": "/uploads/img_1a27adad02.webp"
+    }
+  },
+  {
+    "coll": "appconfigs",
+    "id": "6b07d6297dd7402d0f439c55",
+    "old": {
+      "logoUrl": "/uploads/img_5ff0933400.webp"
+    }
+  },
+  {
+    "coll": "appconfigs",
+    "id": "6b07d6297dd7402d0f439c56",
+    "old": {
+      "logoUrl": "/uploads/img_2595978cc5.webp"
+    }
+  },
+  {
+    "coll": "food_combos",
+    "id": "6b07d3ca7dd7402d0f4398ff",
+    "note": "items[].image / image / images updated for changed food items"
+  },
+  {
+    "coll": "food_combos",
+    "id": "6b07d3ca7dd7402d0f439901",
+    "note": "items[].image / image / images updated for changed food items"
+  },
+  {
+    "coll": "food_combos",
+    "id": "6b07d3ca7dd7402d0f439902",
+    "note": "items[].image / image / images updated for changed food items"
+  },
+  {
+    "coll": "food_combos",
+    "id": "6b07d3ca7dd7402d0f439903",
+    "note": "items[].image / image / images updated for changed food items"
+  },
+  {
+    "coll": "food_combos",
+    "id": "6b07d3ca7dd7402d0f439904",
+    "note": "items[].image / image / images updated for changed food items"
+  },
+  {
+    "coll": "food_combos",
+    "id": "6b07d3ca7dd7402d0f439905",
+    "note": "items[].image / image / images updated for changed food items"
+  },
+  {
+    "coll": "food_restaurant_menus",
+    "id": "6b07d3ba98f8726d8c0ce40f",
+    "note": "dead South Indian image replaced (was https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?w=400&q=80)"
+  },
+  {
+    "coll": "food_orders",
+    "id": "6b07d3c753e5229b4d95ef6c",
+    "note": "dead South Indian image replaced (was https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?w=400&q=80)"
+  }
+]

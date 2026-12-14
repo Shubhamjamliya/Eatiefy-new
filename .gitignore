@@ -1,0 +1,24 @@
+branch_structure.json
+temp_auto_push.bat
+temp_interactive_push.bat
+backups/
+*.dump
+
+
+# built APKs (large binaries, not tracked)
+releases/*.apk
+releases/*.aab
+
+# upload keystore + credentials (never commit)
+keystores/
+config.bat
+node_modules
+
+# native module build output / gradle cache
+**/modules/*/android/build/
+**/modules/*/android/.gradle/
+
+# Eatiefy: keystore secrets + built bundles
+keystore/*
+!keystore/.gitkeep
+aab/*.aab

@@ -1,0 +1,700 @@
+import crypto from 'crypto';
+import { readFileSync, existsSync } from 'fs';
+import { resolve } from 'path';
+import { FoodUser } from '../users/user.model.js';
+import { FoodRestaurant } from '../../modules/food/restaurant/models/restaurant.model.js';
+import { FoodDeliveryPartner } from '../../modules/food/delivery/models/deliveryPartner.model.js';
+import { FoodAdmin } from '../admin/admin.model.js';
+import { config } from '../../config/env.js';
+import { logger } from '../../utils/logger.js';
+import { sendVoipNotificationToOwner } from './voip.service.js';
+
+const FIREBASE_MESSAGING_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
+const OAUTH_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const FCM_SEND_URL = (projectId) =>
+    `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`;
+const OWNER_MODELS = {
+    USER: FoodUser,
+    RESTAURANT: FoodRestaurant,
+    DELIVERY_PARTNER: FoodDeliveryPartner,
+    ADMIN: FoodAdmin
+};
+const OWNER_TOKEN_FIELDS = {
+    web: 'fcmTokens',
+    mobile: 'fcmTokenMobile'
+};
+const OWNER_APP_PREFIXES = {
+    USER: '',
+    RESTAURANT: '',
+    DELIVERY_PARTNER: '',
+    ADMIN: ''
+};
+
+let cachedAccessToken = null;
+let cachedAccessTokenExpiryMs = 0;
+let cachedServiceAccount = null;
+
+const sanitizeString = (value) => String(value ?? '').trim().replace(/^["']|["']$/g, '');
+
+const toBase64Url = (input) =>
+    Buffer.from(JSON.stringify(input))
+        .toString('base64')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/g, '');
+
+const normalizePrivateKey = (key) => String(key || '').replace(/\\n/g, '\n').trim();
+
+const getServiceAccountFromEnv = () => {
+    if (cachedServiceAccount) return cachedServiceAccount;
+
+    const rawJson = sanitizeString(config.firebaseServiceAccount || process.env.FIREBASE_SERVICE_ACCOUNT);
+    if (rawJson) {
+        cachedServiceAccount = JSON.parse(rawJson);
+        return cachedServiceAccount;
+    }
+
+    const pathValue = sanitizeString(config.firebaseServiceAccountPath || process.env.FIREBASE_SERVICE_ACCOUNT_PATH);
+    if (pathValue) {
+        const filePath = resolve(process.cwd(), pathValue);
+        if (existsSync(filePath)) {
+            cachedServiceAccount = JSON.parse(readFileSync(filePath, 'utf8'));
+            return cachedServiceAccount;
+        }
+    }
+
+    throw new Error('Firebase service account is not configured. Set FIREBASE_SERVICE_ACCOUNT or FIREBASE_SERVICE_ACCOUNT_PATH.');
+};
+
+const getFirebaseProjectId = () => {
+    const account = getServiceAccountFromEnv();
+    const projectId =
+        sanitizeString(config.firebaseProjectId) ||
+        sanitizeString(account.project_id) ||
+        sanitizeString(process.env.FIREBASE_PROJECT_ID);
+    if (!projectId) {
+        throw new Error('Firebase project ID is not configured.');
+    }
+    return projectId;
+};
+
+const getFirebaseAccessToken = async () => {
+    const now = Date.now();
+    if (cachedAccessToken && cachedAccessTokenExpiryMs - now > 60_000) {
+        return cachedAccessToken;
+    }
+
+    const account = getServiceAccountFromEnv();
+    const privateKey = normalizePrivateKey(account.private_key);
+    if (!account.client_email || !privateKey) {
+        throw new Error('Firebase service account is missing client_email or private_key.');
+    }
+
+    const iat = Math.floor(now / 1000);
+    const exp = iat + 3600;
+    const header = { alg: 'RS256', typ: 'JWT' };
+    const payload = {
+        iss: account.client_email,
+        scope: FIREBASE_MESSAGING_SCOPE,
+        aud: OAUTH_TOKEN_URL,
+        iat,
+        exp
+    };
+
+    const jwtUnsigned = `${toBase64Url(header)}.${toBase64Url(payload)}`;
+    const signer = crypto.createSign('RSA-SHA256');
+    signer.update(jwtUnsigned);
+    signer.end();
+    const signature = signer.sign(privateKey, 'base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    const assertion = `${jwtUnsigned}.${signature}`;
+
+    const body = new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion
+    });
+
+    const response = await fetch(OAUTH_TOKEN_URL, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body
+    });
+
+    if (!response.ok) {
+        const text = await response.text();
+        throw new Error(`Firebase OAuth token exchange failed (${response.status}): ${text}`);
+    }
+
+    const json = await response.json();
+    cachedAccessToken = json.access_token;
+    cachedAccessTokenExpiryMs = now + ((Number(json.expires_in) || 3600) * 1000);
+    return cachedAccessToken;
+};
+
+const normalizeDataMap = (data = {}) => {
+    const result = {};
+    for (const [key, value] of Object.entries(data || {})) {
+        if (value === undefined || value === null) continue;
+        result[String(key)] = String(value);
+    }
+    return result;
+};
+
+const buildMessagePayload = (payload = {}, token) => {
+    const data = normalizeDataMap(payload.data || {});
+
+    // 🔍 Smart fallback for title based on data type if missing
+    let derivedTitle = payload.title || payload.notification?.title;
+    if (!derivedTitle) {
+        const type = String(data.type || '').toLowerCase();
+        if (type.includes('order')) derivedTitle = 'Order Update';
+        else if (type.includes('payment')) derivedTitle = 'Payment Update';
+        else if (type.includes('wallet')) derivedTitle = 'Wallet Update';
+        else if (type.includes('delivery')) derivedTitle = 'Delivery Update';
+        else if (type.includes('chat') || type.includes('message')) derivedTitle = 'New Message';
+        else derivedTitle = 'New notification';
+    }
+
+    const notification = {
+        title: sanitizeString(derivedTitle),
+        body: sanitizeString(payload.body || payload.notification?.body || data.body || data.message || '')
+    };
+
+    const image =
+        sanitizeString(payload.icon || payload.notification?.image || payload.notification?.icon || data.image || data.imageUrl);
+
+    // If payload.dataOnly is true, we omit the 'notification' block.
+    // This prevents FCM from auto-displaying while allowing app code to show a 'Local Notification'.
+    const message = { token };
+    // payload.androidDataOnly: Android gets a pure data message (no top-level or android notification),
+    // so the app's own messaging service runs even when it is closed and decides what to show
+    // (the rider's new-order card). Web push and APNs still carry their own notification blocks.
+    const androidDataOnly = Boolean(payload.androidDataOnly);
+
+    if (!payload.dataOnly && !androidDataOnly) {
+        message.notification = notification;
+        if (image) {
+            message.notification.image = image;
+        }
+    }
+
+    // Always include the text in data so the frontend can retrieve it even if 'notification' block is stripped or missing
+    if (!data.title) data.title = notification.title;
+    if (!data.body) data.body = notification.body;
+
+    message.data = data;
+
+    // android.notification is always sent, so Android always posts a tray notification.
+    // Carry the text here too; otherwise dataOnly pushes show up on phones with no title or body.
+    message.android = androidDataOnly
+        ? { priority: 'high', ...(payload.androidTtl ? { ttl: payload.androidTtl } : {}) }
+        : {
+            priority: 'high',
+            notification: {
+                title: notification.title,
+                body: notification.body,
+                channel_id: 'default',
+                // sound: 'default',
+                default_vibrate_timings: true,
+                default_light_settings: true
+            }
+        };
+
+    message.webpush = {
+        headers: {
+            Urgency: 'high'
+        }
+    };
+
+    message.apns = {
+        headers: {
+            'apns-priority': '10',
+            'apns-push-type': payload.dataOnly ? 'background' : 'alert'
+        },
+        payload: {
+            aps: {
+                sound: payload.sound || 'default',
+                badge: Number(payload.badge || 1),
+                ...(payload.dataOnly ? { 'content-available': 1 } : {})
+            }
+        }
+    };
+
+    if (!payload.dataOnly) {
+        message.webpush.notification = {
+            title: notification.title,
+            body: notification.body,
+            icon: image || payload.icon || '/logo.png'
+        };
+
+        message.apns.payload.aps.alert = {
+            title: notification.title,
+            body: notification.body
+        };
+
+        if (image) {
+            message.apns.fcm_options = {
+                image
+            };
+        }
+    }
+
+    return message;
+};
+
+const parseFirebaseError = async (response) => {
+    try {
+        return await response.json();
+    } catch {
+        try {
+            const text = await response.text();
+            return { error: { message: text } };
+        } catch {
+            return { error: { message: 'Unknown Firebase error' } };
+        }
+    }
+};
+
+const shouldRemoveTokenFromError = (errorJson, response) => {
+    const status = response?.status;
+    const message = String(errorJson?.error?.message || '').toUpperCase();
+    return status === 404 || message.includes('UNREGISTERED') || message.includes('INVALID_ARGUMENT');
+};
+
+const getOwnerModel = (ownerType) => {
+    const normalized = String(ownerType || '').toUpperCase();
+    if (['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(normalized)) return FoodAdmin;
+    return OWNER_MODELS[normalized] || null;
+};
+
+const getTokenFieldForPlatform = (platform) => OWNER_TOKEN_FIELDS[platform === 'mobile' ? 'mobile' : 'web'];
+
+const normalizeTokenList = (tokens = []) => {
+    const normalized = [...new Set((Array.isArray(tokens) ? tokens : [tokens]).map(sanitizeString).filter(Boolean))];
+    return normalized.slice(-10);
+};
+
+const normalizeDevicePlatform = (platform) => {
+    const normalized = sanitizeString(platform).toLowerCase();
+    if (["ios", "android", "web"].includes(normalized)) return normalized;
+    return 'unknown';
+};
+
+const normalizePushPlatform = (platform) => (platform === 'mobile' ? 'mobile' : 'web');
+
+const findPushDeviceIndex = (devices = [], { fcmToken, voipToken, devicePlatform }) =>
+    devices.findIndex((device) => {
+        if (!device || typeof device !== 'object') return false;
+        if (fcmToken && sanitizeString(device.fcmToken) === fcmToken) return true;
+        if (voipToken && sanitizeString(device.voipToken) === voipToken) return true;
+        if (devicePlatform === 'ios' && voipToken && sanitizeString(device.voipToken) === voipToken) return true;
+        return false;
+    });
+
+const readTokensFromDoc = (doc, platform) => {
+    if (!doc) return [];
+    if (platform) {
+        return normalizeTokenList(doc[getTokenFieldForPlatform(platform)] || []);
+    }
+    return normalizeTokenList([
+        ...(Array.isArray(doc.fcmTokens) ? doc.fcmTokens : []),
+        ...(Array.isArray(doc.fcmTokenMobile) ? doc.fcmTokenMobile : [])
+    ]);
+};
+
+export const listOwnerTokens = async ({ ownerType, ownerId, platform }) => {
+    if (!ownerType || !ownerId) return [];
+    const model = getOwnerModel(ownerType);
+    if (!model) return [];
+    const doc = await model.findById(ownerId).select('fcmTokens fcmTokenMobile').lean();
+    return readTokensFromDoc(doc, platform);
+};
+
+export const listOwnerPushDevices = async ({ ownerType, ownerId } = {}) => {
+    if (!ownerType || !ownerId) return [];
+    const model = getOwnerModel(ownerType);
+    if (!model) return [];
+    const doc = await model.findById(ownerId).select('pushDevices').lean();
+    return Array.isArray(doc?.pushDevices) ? doc.pushDevices : [];
+};
+
+export const upsertOwnerPushDevice = async ({
+    ownerType,
+    ownerId,
+    fcmToken,
+    voipToken,
+    pushPlatform = 'mobile',
+    devicePlatform = 'unknown',
+} = {}) => {
+    const normalizedFcmToken = sanitizeString(fcmToken);
+    const normalizedVoipToken = sanitizeString(voipToken);
+    const normalizedPushPlatform = normalizePushPlatform(pushPlatform);
+    const normalizedDevicePlatform = normalizeDevicePlatform(devicePlatform);
+
+    if (!ownerType || !ownerId || (!normalizedFcmToken && !normalizedVoipToken)) {
+        throw new Error('ownerType, ownerId and at least one push token are required.');
+    }
+
+    const model = getOwnerModel(ownerType);
+    if (!model) {
+        throw new Error(`Unsupported owner type: ${ownerType}`);
+    }
+
+    // Read-modify-write of whole arrays: two concurrent saves for the same owner (the mobile
+    // app registers and its token listener fires at login) make the second one fail with a
+    // Mongoose VersionError. Re-read the document and retry instead of returning a 500.
+    const MAX_ATTEMPTS = 3;
+    for (let attempt = 1; ; attempt += 1) {
+        const doc = await model.findById(ownerId);
+        if (!doc) {
+            throw new Error('Owner profile not found.');
+        }
+
+        const pushDevices = Array.isArray(doc.pushDevices) ? [...doc.pushDevices] : [];
+        const index = findPushDeviceIndex(pushDevices, {
+            fcmToken: normalizedFcmToken,
+            voipToken: normalizedVoipToken,
+            devicePlatform: normalizedDevicePlatform,
+        });
+
+        const nextDevice = {
+            ...(index >= 0 && pushDevices[index] ? pushDevices[index].toObject?.() || pushDevices[index] : {}),
+            ...(normalizedFcmToken ? { fcmToken: normalizedFcmToken } : {}),
+            ...(normalizedVoipToken ? { voipToken: normalizedVoipToken } : {}),
+            pushPlatform: normalizedPushPlatform,
+            devicePlatform: normalizedDevicePlatform,
+            lastSeenAt: new Date(),
+        };
+
+        if (index >= 0) pushDevices[index] = nextDevice;
+        else pushDevices.push(nextDevice);
+
+        doc.pushDevices = pushDevices;
+
+        if (normalizedFcmToken) {
+            const field = getTokenFieldForPlatform(normalizedPushPlatform);
+            const existingTokens = Array.isArray(doc[field]) ? doc[field] : [];
+            doc[field] = normalizeTokenList([...existingTokens, normalizedFcmToken]);
+        }
+
+        try {
+            await doc.save();
+            return { success: true, data: nextDevice };
+        } catch (error) {
+            if (error?.name !== 'VersionError' || attempt >= MAX_ATTEMPTS) throw error;
+        }
+    }
+};
+
+export const upsertFirebaseDeviceToken = async ({ ownerType, ownerId, token, platform = 'web' }) => {
+    const normalizedToken = sanitizeString(token);
+    console.log(`[FCM-DEBUG] upsertFirebaseDeviceToken: ownerType=${ownerType}, ownerId=${ownerId}, platform=${platform}, tokenPreview=${normalizedToken?.slice(0, 10)}...`);
+
+    if (!ownerType || !ownerId || !normalizedToken) {
+        console.error('[FCM-DEBUG] upsert - Missing required fields');
+        throw new Error('ownerType, ownerId, and token are required.');
+    }
+
+    const normalizedPlatform = platform === 'mobile' ? 'mobile' : 'web';
+    const model = getOwnerModel(ownerType);
+    if (!model) {
+        console.error(`[FCM-DEBUG] upsert - Unsupported owner type: ${ownerType}`);
+        throw new Error(`Unsupported owner type: ${ownerType}`);
+    }
+
+    const doc = await model.findById(ownerId);
+    if (!doc) {
+        console.error(`[FCM-DEBUG] upsert - Owner profile not found for id ${ownerId}`);
+        throw new Error('Owner profile not found.');
+    }
+
+    const field = getTokenFieldForPlatform(normalizedPlatform);
+    const existingTokens = Array.isArray(doc[field]) ? doc[field] : [];
+    console.log(`[FCM-DEBUG] upsert - Current tokens in DB count: ${existingTokens.length}`);
+
+    const tokens = normalizeTokenList([...existingTokens, normalizedToken]);
+    doc[field] = tokens;
+
+    await doc.save();
+    console.log(`[FCM-DEBUG] upsert - Token list updated. New count: ${tokens.length}`);
+    return { success: true };
+};
+
+export const removeFirebaseDeviceToken = async ({ ownerType, ownerId, token, platform }) => {
+    const normalizedToken = sanitizeString(token);
+    if (!ownerType || !ownerId || !normalizedToken) {
+        throw new Error('ownerType, ownerId, and token are required.');
+    }
+    const model = getOwnerModel(ownerType);
+    if (!model) {
+        throw new Error(`Unsupported owner type: ${ownerType}`);
+    }
+    const doc = await model.findById(ownerId);
+    if (!doc) {
+        return { success: false };
+    }
+
+    if (platform) {
+        const field = getTokenFieldForPlatform(platform);
+        doc[field] = normalizeTokenList((Array.isArray(doc[field]) ? doc[field] : []).filter((t) => t !== normalizedToken));
+    } else {
+        doc.fcmTokens = normalizeTokenList((Array.isArray(doc.fcmTokens) ? doc.fcmTokens : []).filter((t) => t !== normalizedToken));
+        doc.fcmTokenMobile = normalizeTokenList(
+            (Array.isArray(doc.fcmTokenMobile) ? doc.fcmTokenMobile : []).filter((t) => t !== normalizedToken)
+        );
+    }
+
+    if (Array.isArray(doc.pushDevices) && doc.pushDevices.length > 0) {
+        doc.pushDevices = doc.pushDevices.filter((device) => {
+            const deviceFcm = sanitizeString(device?.fcmToken);
+            const deviceVoip = sanitizeString(device?.voipToken);
+            return deviceFcm !== normalizedToken && deviceVoip !== normalizedToken;
+        });
+    }
+
+    await doc.save();
+    return { success: true };
+};
+
+export const removeOwnerPushDevice = async ({ ownerType, ownerId, fcmToken, voipToken, deviceId } = {}) => {
+    const normalizedFcmToken = sanitizeString(fcmToken);
+    const normalizedVoipToken = sanitizeString(voipToken);
+    const normalizedDeviceId = sanitizeString(deviceId);
+
+    if (!ownerType || !ownerId || (!normalizedFcmToken && !normalizedVoipToken && !normalizedDeviceId)) {
+        throw new Error('ownerType, ownerId and a token or deviceId are required.');
+    }
+
+    const model = getOwnerModel(ownerType);
+    if (!model) throw new Error(`Unsupported owner type: ${ownerType}`);
+    const doc = await model.findById(ownerId);
+    if (!doc) return { success: false };
+
+    if (Array.isArray(doc.pushDevices) && doc.pushDevices.length > 0) {
+        doc.pushDevices = doc.pushDevices.filter((device) => {
+            const matchesDeviceId = normalizedDeviceId && sanitizeString(device?.deviceId) === normalizedDeviceId;
+            const matchesFcm = normalizedFcmToken && sanitizeString(device?.fcmToken) === normalizedFcmToken;
+            const matchesVoip = normalizedVoipToken && sanitizeString(device?.voipToken) === normalizedVoipToken;
+            return !(matchesDeviceId || matchesFcm || matchesVoip);
+        });
+    }
+
+    if (normalizedFcmToken) {
+        doc.fcmTokens = normalizeTokenList((Array.isArray(doc.fcmTokens) ? doc.fcmTokens : []).filter((t) => t !== normalizedFcmToken));
+        doc.fcmTokenMobile = normalizeTokenList((Array.isArray(doc.fcmTokenMobile) ? doc.fcmTokenMobile : []).filter((t) => t !== normalizedFcmToken));
+    }
+
+    await doc.save();
+    return { success: true };
+};
+
+export const sendPushNotification = async (tokens, payload = {}) => {
+    const projectId = getFirebaseProjectId();
+    const accessToken = await getFirebaseAccessToken();
+    const uniqueTokens = normalizeTokenList(tokens);
+
+    if (uniqueTokens.length === 0) {
+        return { successCount: 0, failureCount: 0, results: [] };
+    }
+
+    const results = await Promise.all(
+        uniqueTokens.map(async (token) => {
+            const message = buildMessagePayload(payload, token);
+            try {
+                const response = await fetch(FCM_SEND_URL(projectId), {
+                    method: 'POST',
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message })
+                });
+
+                if (!response.ok) {
+                    const errorJson = await parseFirebaseError(response);
+                    return {
+                        token,
+                        ok: false,
+                        remove: shouldRemoveTokenFromError(errorJson, response),
+                        error: errorJson?.error?.message || `FCM send failed (${response.status})`
+                    };
+                }
+
+                return {
+                    token,
+                    ok: true,
+                    response: await response.json()
+                };
+            } catch (error) {
+                return {
+                    token,
+                    ok: false,
+                    remove: false,
+                    error: error?.message || String(error)
+                };
+            }
+        })
+    );
+
+    const successCount = results.filter((result) => result.ok).length;
+    const failureCount = results.length - successCount;
+    return { successCount, failureCount, results };
+};
+
+export const sendNotificationToOwner = async ({ ownerType, ownerId, payload, platform } = {}) => {
+    // 💡 Clone the payload to avoid side-effects (e.g. adding multiple prefixes to the same object during broadcasting)
+    const enrichedPayload = { ...payload };
+
+    // 🏷️ Add Highlighter Prefix to the Title
+    if (enrichedPayload && !enrichedPayload.skipHighlighter) {
+        const typeKey = String(ownerType || '').toUpperCase();
+        const prefix = OWNER_APP_PREFIXES[typeKey] || '';
+
+        if (prefix) {
+            // Get original title from any potential field
+            let originalTitle = enrichedPayload.title || enrichedPayload.notification?.title || 'New notification';
+
+            // Safety: Ensure we don't ADD the prefix if it's already there (defensive check)
+            if (!originalTitle.includes(prefix)) {
+                enrichedPayload.title = `${prefix} ${originalTitle}`.trim();
+            } else {
+                enrichedPayload.title = originalTitle;
+            }
+        }
+    }
+
+    const tokens = await listOwnerTokens({ ownerType, ownerId, platform });
+    if (!tokens.length) {
+        return { successCount: 0, failureCount: 0, results: [] };
+    }
+    try {
+        console.log(`[FCM] Sending to ${ownerType}:${ownerId}. Title: "${enrichedPayload.title || 'Data Only'}"`);
+        const response = await sendPushNotification(tokens, enrichedPayload);
+        const invalidTokens = (response.results || [])
+
+            .filter((item) => !item.ok && item.remove)
+            .map((item) => item.token)
+            .filter(Boolean);
+        if (invalidTokens.length > 0) {
+            const model = getOwnerModel(ownerType);
+            const doc = model ? await model.findById(ownerId) : null;
+            if (doc) {
+                const fieldNames = platform
+                    ? [getTokenFieldForPlatform(platform)]
+                    : [OWNER_TOKEN_FIELDS.web, OWNER_TOKEN_FIELDS.mobile];
+                for (const field of fieldNames) {
+                    doc[field] = normalizeTokenList((Array.isArray(doc[field]) ? doc[field] : []).filter((t) => !invalidTokens.includes(t)));
+                }
+                await doc.save();
+            }
+        }
+        logger.info(
+            `FCM push sent to ${ownerType}:${ownerId} (${platform || 'all'}). Success=${response.successCount}, Failure=${response.failureCount}`
+        );
+        return response;
+    } catch (error) {
+        logger.warn(`FCM push failed for ${ownerType}:${ownerId}: ${error.message}`);
+        return { successCount: 0, failureCount: tokens.length, error: error.message };
+    }
+};
+
+export const sendNotificationToOwners = async (targets = [], payload = {}) => {
+    // 🔍 Tip #6: Deduplicate targets by ownerType:ownerId before sending
+    // This prevents duplicate notifications if the same person is listed twice (e.g. as USER and partner)
+    const uniqueTargets = Array.isArray(targets)
+        ? [...new Map(targets.filter(t => t?.ownerType && t?.ownerId).map(t => [`${t.ownerType}:${t.ownerId}`, t])).values()]
+        : [];
+
+    const results = [];
+    for (const target of uniqueTargets) {
+        results.push(
+            await sendNotificationToOwner({
+                ownerType: target.ownerType,
+                ownerId: target.ownerId,
+                platform: target.platform,
+                payload
+            })
+        );
+    }
+    return results;
+};
+
+export const notifyAdminsSafely = async (payload = {}) => {
+    try {
+        const admins = await FoodAdmin.find({ isActive: true }).select('_id').lean();
+        if (!admins.length) return [];
+
+        const targets = admins.map(a => ({
+            ownerType: 'ADMIN',
+            ownerId: String(a._id)
+        }));
+
+        return await sendNotificationToOwners(targets, payload);
+    } catch (e) {
+        logger.error(`Error notifying admins: ${e.message}`);
+        return [];
+    }
+};
+
+export const sendTestNotification = async ({ ownerType, ownerId, platform, channel = 'fcm' }) => {
+    const normalizedChannel = String(channel || 'fcm').trim().toLowerCase();
+
+    if (normalizedChannel === 'voip') {
+        return sendVoipNotificationToOwner({
+            ownerType,
+            ownerId,
+            payload: {
+                title: 'Test VoIP Call',
+                body: 'This is a test VoIP ring from the restaurant app',
+                sound: 'default',
+                type: 'voip_ring',
+                data: {
+                    type: 'voip_ring',
+                    link: '/',
+                    test: 'true',
+                    source: 'restaurant_app',
+                },
+            },
+        });
+    }
+
+    return sendNotificationToOwner({
+        ownerType,
+        ownerId,
+        platform,
+        payload: {
+            title: 'Test Notification',
+            body: 'This is a test notification from Firebase push',
+            dataOnly: true, // Forces firebase-messaging-sw.js to manually trigger the tray notification
+            data: {
+                type: 'test',
+                link: '/'
+            }
+        }
+    });
+};
+export const notifyOwnerSafely = async (target = {}, payload = {}) => {
+    try {
+        return await sendNotificationToOwner({ ...target, payload });
+    } catch (error) {
+        logger.warn(`FCM individual push failed: ${error.message}`);
+        return null;
+    }
+};
+
+export const notifyOwnersSafely = async (targets = [], payload = {}) => {
+    try {
+        return await sendNotificationToOwners(targets, payload);
+    } catch (error) {
+        logger.warn(`FCM broadcast push failed: ${error.message}`);
+        return [];
+    }
+};
+
+
+
+
+
+
+

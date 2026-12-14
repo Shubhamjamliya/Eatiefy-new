@@ -1,0 +1,50 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.INTERNET" />
+
+  <application>
+    <!--
+      Receives every FCM message before expo-notifications does (expo's service uses priority -1).
+      new_order while the app is not on screen -> our offer card; everything else is handed to expo.
+    -->
+    <service
+      android:name="com.eatiefy.offeralert.OfferMessagingService"
+      android:exported="false">
+      <intent-filter android:priority="10">
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
+
+    <!-- Owns the card, ringtone and countdown for one offer at a time (max ~1 min per offer). -->
+    <service
+      android:name="com.eatiefy.offeralert.OfferAlertService"
+      android:exported="false"
+      android:foregroundServiceType="shortService" />
+
+    <!-- Card shown over the lock screen (full-screen intent), like an incoming call. -->
+    <activity
+      android:name="com.eatiefy.offeralert.OfferLockActivity"
+      android:exported="false"
+      android:excludeFromRecents="true"
+      android:launchMode="singleTop"
+      android:showWhenLocked="true"
+      android:turnScreenOn="true"
+      android:taskAffinity="com.eatiefy.offeralert.lock"
+      android:theme="@style/HmOfferLockTheme" />
+
+    <!-- Invisible trampoline for the notification's Accept button (opens the app). -->
+    <activity
+      android:name="com.eatiefy.offeralert.OfferActionActivity"
+      android:exported="false"
+      android:excludeFromRecents="true"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+  </application>
+</manifest>

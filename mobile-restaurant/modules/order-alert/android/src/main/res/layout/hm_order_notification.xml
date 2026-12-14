@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification version of the order card (heads-up / shade) when the overlay can't be drawn.
+     RemoteViews: only LinearLayout / TextView / Chronometer here. Mute/View/Accept are notification actions. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:text="NEW FOOD ORDER"
+      android:textColor="#0A8F61"
+      android:textSize="13sp"
+      android:textStyle="bold" />
+
+    <Chronometer
+      android:id="@+id/hm_n_timer"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:background="@drawable/hm_order_badge_bg"
+      android:paddingStart="10dp"
+      android:paddingTop="2dp"
+      android:paddingEnd="10dp"
+      android:paddingBottom="2dp"
+      android:textColor="#047857"
+      android:textSize="13sp"
+      android:textStyle="bold" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/hm_n_total"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:textColor="#111827"
+    android:textSize="26sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/hm_n_meta"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:textColor="#4B5563"
+    android:textSize="13sp" />
+
+  <TextView
+    android:id="@+id/hm_n_items"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:ellipsize="end"
+    android:maxLines="2"
+    android:textColor="#111827"
+    android:textSize="14sp"
+    android:textStyle="bold" />
+</LinearLayout>

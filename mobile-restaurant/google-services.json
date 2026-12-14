@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "184167868474",
+    "project_id": "hungryman-a464c",
+    "storage_bucket": "hungryman-a464c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:184167868474:android:3d44fabe1521a40840ed03",
+        "android_client_info": {
+          "package_name": "com.hungryman.delivery"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCicI6R_1zHs9x9DsrMsKHhhFZ0bZiOOZs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:184167868474:android:30ebfa011d15932640ed03",
+        "android_client_info": {
+          "package_name": "com.hungryman.restaurant"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCicI6R_1zHs9x9DsrMsKHhhFZ0bZiOOZs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:184167868474:android:8974d9f639410d4b40ed03",
+        "android_client_info": {
+          "package_name": "com.hungryman.user"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCicI6R_1zHs9x9DsrMsKHhhFZ0bZiOOZs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
