@@ -185,6 +185,7 @@ export function validateStep1(step1) {
   } else if (!/^\d{10}$/.test(normalizePhoneDigits(step1.primaryContactNumber))) {
     errors.push("Primary contact number must be exactly 10 digits");
   }
+  if (!step1.restaurantType) errors.push("Restaurant type is required");
   if (!step1.zoneId?.trim()) errors.push("Service zone is required");
   if (!step1.location?.area?.trim()) errors.push("Area/Sector/Locality is required");
   if (!step1.location?.city?.trim()) errors.push("City is required");
