@@ -2824,7 +2824,7 @@ export default function LandingPageManagement() {
                         <Input
                           value={settings.userAppIcon || ''}
                           onChange={(e) => setSettings({ ...settings, userAppIcon: e.target.value })}
-                          placeholder="/images/cityfood_user.png or upload"
+                          placeholder="/images/eatiefy_user.png or upload"
                           className="text-xs"
                         />
                         <label className="cursor-pointer px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-xs font-semibold rounded-md flex items-center gap-1 shrink-0">
@@ -2887,7 +2887,7 @@ export default function LandingPageManagement() {
                         <Input
                           value={settings.restaurantAppIcon || ''}
                           onChange={(e) => setSettings({ ...settings, restaurantAppIcon: e.target.value })}
-                          placeholder="/images/cityfood_partner.png or upload"
+                          placeholder="/images/eatiefy_partner.png or upload"
                           className="text-xs"
                         />
                         <label className="cursor-pointer px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-xs font-semibold rounded-md flex items-center gap-1 shrink-0">
@@ -2950,7 +2950,7 @@ export default function LandingPageManagement() {
                         <Input
                           value={settings.deliveryAppIcon || ''}
                           onChange={(e) => setSettings({ ...settings, deliveryAppIcon: e.target.value })}
-                          placeholder="/images/cityfood_delivery.png or upload"
+                          placeholder="/images/eatiefy_delivery.png or upload"
                           className="text-xs"
                         />
                         <label className="cursor-pointer px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-xs font-semibold rounded-md flex items-center gap-1 shrink-0">

@@ -10,8 +10,8 @@ const googleServicesFile = fs.existsSync(path.join(__dirname, "google-services.j
 module.exports = {
   expo: {
     name: "Eatiefy Delivery",
-    slug: "cityfood-delivery",
-    scheme: "cityfood-delivery",
+    slug: "eatiefy-delivery",
+    scheme: "eatiefy-delivery",
     version: "1.0.0",
     orientation: "portrait",
     icon: "./assets/icon.png",

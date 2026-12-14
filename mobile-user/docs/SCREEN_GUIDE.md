@@ -204,7 +204,7 @@ Web assets in `src/modules/Food/assets/...` are in `mobile-user/assets/images/` 
 
 ## Live API checks
 
-Base URL: `https://cityfood.co.in/api/v1`.
+Base URL: `https://eatiefy.com/api/v1`.
 
 - GET calls are fine to test freely with curl, to confirm response shapes.
 - Don't call create, update or delete endpoints, don't place orders or payments, and don't log in from scripts. The lead tests writes with the test account.
@@ -212,7 +212,7 @@ Base URL: `https://cityfood.co.in/api/v1`.
 ## Before you finish
 
 1. Lint your files: `cd mobile-user && npx eslint <your files>`. There must be 0 errors.
-2. Confirm the app bundles: `npx expo export --platform android --output-dir /tmp/claude-1000/-home-ak-Public-projects-CityFood/5f0a0c79-b9dd-445b-aef5-42a86afe5866/scratchpad/export-<yourarea>`. It can fail because of another area's half-written file. If so, re-run it, and say which file failed if it keeps failing.
+2. Confirm the app bundles: `npx expo export --platform android --output-dir /tmp/claude-1000/-home-ak-Public-projects-Eatiefy/5f0a0c79-b9dd-445b-aef5-42a86afe5866/scratchpad/export-<yourarea>`. It can fail because of another area's half-written file. If so, re-run it, and say which file failed if it keeps failing.
 3. Look at your screens' reference screenshots once more and compare them with your code.
 4. Final report, short:
    - files created

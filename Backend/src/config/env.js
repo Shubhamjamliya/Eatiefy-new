@@ -130,7 +130,7 @@ export const config = {
     defaultTestPhones: resolveTestPhones(),
 
     // SMS India Hub
-    smsIndiaHubUsername: process.env.SMS_INDIA_HUB_USERNAME || 'JHARKHANDRASOI',
+    smsIndiaHubUsername: process.env.SMS_INDIA_HUB_USERNAME || 'EATIEFY',
     smsApiKey: process.env.SMS_INDIA_HUB_API_KEY,
     smsSenderId: process.env.SMS_INDIA_HUB_SENDER_ID || 'BGADPL',
     smsDltTemplateId: process.env.SMS_INDIA_HUB_DLT_TEMPLATE_ID || '1077104580057767222',
@@ -269,7 +269,7 @@ export const updateConfig = () => {
     config.useDefaultTestPhone = readEnvFlag('USE_DEFAULT_TEST_PHONE') ?? false;
     config.defaultTestPhones = resolveTestPhones();
     config.defaultTestPhone = config.defaultTestPhones[0] || '';
-    config.smsIndiaHubUsername = process.env.SMS_INDIA_HUB_USERNAME || 'JHARKHANDRASOI';
+    config.smsIndiaHubUsername = process.env.SMS_INDIA_HUB_USERNAME || 'EATIEFY';
     config.smsApiKey = process.env.SMS_INDIA_HUB_API_KEY || config.smsApiKey;
     config.smsSenderId = process.env.SMS_INDIA_HUB_SENDER_ID || config.smsSenderId || 'BGADPL';
     config.smsDltTemplateId = process.env.SMS_INDIA_HUB_DLT_TEMPLATE_ID || config.smsDltTemplateId || '1077104580057767222';

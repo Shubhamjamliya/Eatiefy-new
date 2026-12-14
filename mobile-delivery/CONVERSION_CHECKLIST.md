@@ -1,4 +1,4 @@
-# CityFood Delivery (rider) app: conversion checklist
+# Eatiefy Delivery (rider) app: conversion checklist
 
 This file tracks the conversion of the delivery partner web app to an Expo Android app. Each row ends with a status:
 
@@ -20,15 +20,15 @@ Evidence:
 | Target app | Delivery partner (rider) app | Stated by the user |
 | Web source | `Frontend/src/modules/DeliveryV2` (about 13.8k lines) | Repo |
 | Flutter wrapper | None exists | Same as the other apps |
-| App name | CityFood Delivery | Same pattern as the other two apps |
-| Package | `com.cityfood.delivery` | User's `google-services.json` (project `cityfood-69559`) |
+| App name | Eatiefy Delivery | Same pattern as the other two apps |
+| Package | `com.eatiefy.delivery` | User's `google-services.json` (project `cityfood-69559`) |
 | Version | 1.0.0 (versionCode 1) | Fresh start |
-| Icon and splash | CityFood logo | `Frontend/public/logo.png` (the rider login uses the same logo) |
-| API | `https://cityfood.co.in/api/v1`; socket `https://cityfood.co.in` | Shared |
+| Icon and splash | Eatiefy logo | `Frontend/public/logo.png` (the rider login uses the same logo) |
+| API | `https://eatiefy.com/api/v1`; socket `https://eatiefy.com` | Shared |
 | Runtime theme | `GET /app-config/delivery_app` returns 404, so the CSS defaults apply: primary `#15498b`, strong `#000000` | Live API, `deliveryTheme.css` |
 | Firebase | `google-services.json` (FCM). Realtime Database client config comes from `Frontend/.env` `VITE_FIREBASE_*` → `EXPO_PUBLIC_FIREBASE_*` (public). | Repo env |
 | Rate limit | 3,500 requests per 15 minutes (`RateLimit-Policy` header) | Live API |
-| Test login | "CityFood App Test Rider", id `6ad881b64c9fe039d5d62576`, phone **8624862400**, OTP **123456**, bicycle, Indore zone. Registered via `POST /food/delivery/register` on 2026-10-21; status **pending** until an admin approves it. | Backend test number (no SMS) |
+| Test login | "Eatiefy App Test Rider", id `6ad881b64c9fe039d5d62576`, phone **8624862400**, OTP **123456**, bicycle, Indore zone. Registered via `POST /food/delivery/register` on 2026-10-21; status **pending** until an admin approves it. | Backend test number (no SMS) |
 | Expo account | Not logged in. Builds are local release APKs. | |
 
 ### Decisions
@@ -84,7 +84,7 @@ Native paths are the web paths without `/food/delivery`. Login means `ProtectedR
 
 | Item | Why | What's needed |
 |---|---|---|
-| Logged-in testing | The test rider "CityFood App Test Rider" (registered 2026-10-21) was removed from the server on the same day: verify-otp now returns needsRegistration | Re-register a test rider and have an admin approve it |
+| Logged-in testing | The test rider "Eatiefy App Test Rider" (registered 2026-10-21) was removed from the server on the same day: verify-otp now returns needsRegistration | Re-register a test rider and have an admin approve it |
 | Support contact details | The web shows a stale `support@thetuggo.com` and +91 9917675609 | Business settings, if they have them; otherwise the user's real contact details |
 
 ## Backend issues found (not fixed)

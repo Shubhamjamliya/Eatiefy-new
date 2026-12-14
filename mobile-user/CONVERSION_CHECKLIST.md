@@ -1,6 +1,6 @@
-# CityFood user app: conversion checklist
+# Eatiefy user app: conversion checklist
 
-This file tracks the conversion of the CityFood customer web app to an Expo Android app. Each row ends with one status:
+This file tracks the conversion of the Eatiefy customer web app to an Expo Android app. Each row ends with one status:
 
 - **Verified**: run and seen working, on the Android emulator or against the live API.
 - **Built, not tested**: the code is written and the bundle builds, but it hasn't been exercised. It needs a device test.
@@ -20,16 +20,16 @@ Related documents:
 | Target app | User (customer) app | Stated by the user |
 | Web frontend | `Frontend/` (Vite, React 19, react-router 7, Tailwind **v4**) | Repo |
 | Backend | `Backend/` (Express, MongoDB; `server.js` plus a separate `socket-server.js`) | Repo |
-| Flutter wrapper | **None exists** for CityFood, so app identity comes from the web app | Confirmed by the user. The wrappers in `~/Public/projects/dima-hasao/flutter/` belong to another product and were not used. |
-| App name | CityFood | Web title, `manifest.json`, branding |
-| Android package | `com.cityfood.user` | Chosen by the user (there is no wrapper `applicationId`) |
+| Flutter wrapper | **None exists** for Eatiefy, so app identity comes from the web app | Confirmed by the user. The wrappers in `~/Public/projects/dima-hasao/flutter/` belong to another product and were not used. |
+| App name | Eatiefy | Web title, `manifest.json`, branding |
+| Android package | `com.eatiefy.user` | Chosen by the user (there is no wrapper `applicationId`) |
 | Version | 1.0.0 (versionCode 1) | Fresh start; there is no `pubspec.yaml` |
 | Icon and splash | `Frontend/src/assets/logo.png` (640×640) on white | The web manifest uses the logo on `#ffffff` |
-| API base URL | `https://cityfood.co.in/api/v1` | Given by the user; `/health` returns UP. Set as `EXPO_PUBLIC_API_BASE_URL` in `mobile-user/.env`. |
-| Socket URL | `https://cityfood.co.in` (path `/socket.io`) | Web `socketOrigin.js` uses the API origin on HTTPS. The live handshake works. |
+| API base URL | `https://eatiefy.com/api/v1` | Given by the user; `/health` returns UP. Set as `EXPO_PUBLIC_API_BASE_URL` in `mobile-user/.env`. |
+| Socket URL | `https://eatiefy.com` (path `/socket.io`) | Web `socketOrigin.js` uses the API origin on HTTPS. The live handshake works. |
 | Google Maps key | Copied from `Frontend/.env` (`VITE_GOOGLE_MAPS_API_KEY`) into `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` | `Frontend/.env` |
 | Razorpay | Key comes from the server with each order. Production returned a **test** key (`rzp_test_`). | Live wallet top-up order response |
-| Firebase / FCM | `mobile-user/google-services.json` (project `cityfood-69559`; includes `com.cityfood.user`, plus the restaurant and delivery apps) | Provided by the user on 2026-10-19. Same project as the backend's service account. |
+| Firebase / FCM | `mobile-user/google-services.json` (project `cityfood-69559`; includes `com.eatiefy.user`, plus the restaurant and delivery apps) | Provided by the user on 2026-10-19. Same project as the backend's service account. |
 | Runtime theme | `GET /app-config/user_app`: primary `#B80B3D`, secondary `#66001D`, font Poppins | Live API, `themeSettings.js` |
 | Test login | Phone **9755633147**, OTP **123456** | `Backend/src/core/otp/otp.service.js:106`. Verified on the emulator. |
 | Expo account | **Not logged in** | `npx eas-cli whoami` |
@@ -85,7 +85,7 @@ There is no Flutter wrapper, so this list comes from what the web app uses.
 | Sounds and haptics | expo-audio, expo-haptics | Built, not tested |
 | Splash and app icon | expo-splash-screen and adaptive icon from `logo.png` | Verified: the app launches |
 | Android back button | `src/navigation/back.js`: the web's fixed-parent rules, history back elsewhere | Built, not tested |
-| Deep links | `cityfood://` scheme | Verified: all screens were opened by deep link on the emulator |
+| Deep links | `eatiefy://` scheme | Verified: all screens were opened by deep link on the emulator |
 
 ## Screens
 
@@ -216,7 +216,7 @@ All of these were deliberate; please review.
 
 - **OTP boxes:** fast typing and autofilled codes spread across the boxes. Android moves focus asynchronously, so digits were being lost.
 - **Text and pickers:** web `<select>` and `<datalist>` controls became native dialogs and lists. `window.confirm` and `alert` became `Alert.alert`.
-- **Files and sharing:** PDFs are generated and opened in the share sheet instead of downloaded. Share links use `https://cityfood.co.in/...`.
+- **Files and sharing:** PDFs are generated and opened in the share sheet instead of downloaded. Share links use `https://eatiefy.com/...`.
 - **Visual effects:** hover and shine effects and CSS blur were dropped or approximated. CSS `grayscale` on closed restaurants keeps only the opacity change.
 - **Home layout:**
   - The sticky search and category bar is an overlay, because a FlatList header can't hold a sticky part.
@@ -279,11 +279,11 @@ Between 12:20 and 13:15 on 2026-10-19, all 3 orders of the test account (includi
 
 ## Release build
 
-`releases/CityFood-user-v1.0.0-release.apk` (project root, gitignored), built locally on 2026-10-19:
+`releases/Eatiefy-user-v1.0.0-release.apk` (project root, gitignored), built locally on 2026-10-19:
 
 | Property | Value |
 |---|---|
-| Package / version | `com.cityfood.user`, 1.0.0 (versionCode 1) |
+| Package / version | `com.eatiefy.user`, 1.0.0 (versionCode 1) |
 | CPU architecture | `arm64-v8a` (all phones from roughly the last 7 years) |
 | Size | 60 MB (R8 minification off, see below) |
 | JS bundle | Embedded, so no Metro server is needed |
@@ -361,5 +361,5 @@ Walk through these in order on a real Android phone, using the APK from the EAS 
     - For session expiry, delete the account's refresh token on the server or wait out its expiry: the next request should send you to login.
 15. **No network.** Turn on airplane mode on Home, Cart and Orders. Expect the web's error toasts ("Unable to connect…") and no crash. Turn the network back on and retry.
 16. **Uploads and downloads.** Avatar upload works. The invoice PDF opens the share sheet and saves.
-17. **Push notifications.** Allow notifications after login, place an order, and check that status pushes arrive with the CityFood sound and that tapping one opens the order.
+17. **Push notifications.** Allow notifications after login, place an order, and check that status pushes arrive with the Eatiefy sound and that tapping one opens the order.
 18. **Maps key.** If maps show blank tiles on the EAS build, add the build's SHA-1 (from `npx eas-cli credentials`) to the Maps key restrictions in Google Cloud.

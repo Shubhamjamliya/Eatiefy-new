@@ -1,10 +1,10 @@
-# CityFood customer app: API audit for the React Native port
+# Eatiefy customer app: API audit for the React Native port
 
 This is a read-only audit; no repository files were changed. For `.env` files, only key names are listed, never values.
 
 - Frontend paths are relative to `Frontend/src/`.
 - Backend paths are relative to `Backend/src/` unless they start with `Backend/`.
-- Production base URL: `https://cityfood.co.in/api/v1`. Every path below is relative to it.
+- Production base URL: `https://eatiefy.com/api/v1`. Every path below is relative to it.
 - The backend router is mounted at both `/api` and `/` (`app.js:122-123`), so `/v1/...` also works.
 
 ---
@@ -21,7 +21,7 @@ This is a read-only audit; no repository files were changed. For `.env` files, o
 | Error envelope | Success is `{success:true, message, data}`. Errors come in **two** shapes: `{success:false, message}` (middleware and some controllers) or `{success:false, error}` (global errorHandler and zod failures). Read `message ?? error`. |
 | Zone headers | The web client sends `X-Zone-Id`, `X-User-Lat` and `X-User-Lng` on every user request. The backend never requires them. `X-Zone-Id` is copied into `req.query.zoneId`, but Redis cache keys ignore the header, so **always also send `?zoneId=`**. |
 | Rate limits | Each authenticated user gets 100 requests per 15 minutes in production (`RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW`), and over the limit you get 429. OTP routes allow 30 requests per 15 minutes per IP, and 3 OTPs per phone per 10 minutes. Wallet money routes allow 20 per 10 minutes. Poll carefully. |
-| Realtime | Socket.IO runs on a **separate process**: port `SOCKET_PORT` (default 5001), default path `/socket.io`. In production behind HTTPS the client uses the API origin, `https://cityfood.co.in`. Auth is `auth: {token}`. The user app does **not** read Firebase RTDB. |
+| Realtime | Socket.IO runs on a **separate process**: port `SOCKET_PORT` (default 5001), default path `/socket.io`. In production behind HTTPS the client uses the API origin, `https://eatiefy.com`. Auth is `auth: {token}`. The user app does **not** read Firebase RTDB. |
 | Payments | Razorpay. Create-order and wallet top-up responses include `razorpay: {key, orderId, amount (paise), currency}`. Verify endpoints need **camelCase** `razorpayOrderId`, `razorpayPaymentId` and `razorpaySignature`. |
 | Push | A native FCM token can be registered **with no backend change**: `POST /fcm-tokens/device/save {fcmToken, pushPlatform:"mobile", devicePlatform:"android"|"ios"}`, or `POST /fcm-tokens/mobile/save {token}`, or pass `fcmToken` + `platform:"mobile"` in verify-otp. Android needs a notification channel with id `default`. |
 | Endpoint count | **70 distinct working backend endpoints** are used by customer-facing code (section 3). There are also 5 broken or dead call sites: 4 call undefined client methods, and 1 calls a restaurant-only endpoint. |
@@ -468,7 +468,7 @@ Related public endpoint (unused): `GET /food/referral-settings` returns `{referr
 - **URL** (`utils/socketOrigin.js:13-60`):
   1. `VITE_SOCKET_BASE_URL` if set.
   2. Otherwise the origin of `API_BASE_URL` with `/api/v1` stripped. For `https:` it uses that origin with no port change. For `http:` it forces port `VITE_SOCKET_PORT` (default `5001`).
-  - **Production: `https://cityfood.co.in`**. Nginx is assumed to proxy `/socket.io/` to the socket process.
+  - **Production: `https://eatiefy.com`**. Nginx is assumed to proxy `/socket.io/` to the socket process.
 - **Options** (`userSocketManager.js:78-84`): `path: '/socket.io/'`, `transports: ['websocket','polling']`, `reconnection: true`, `auth: {token}`, `query: {token}`.
   - When an `authRefreshed` event fires, the client updates `socket.auth` and reconnects (`:44-53, 162-167`).
 - **Server**: `Backend/socket-server.js:41-44` listens on `SOCKET_PORT` (default 5001), and `config/socket.js` holds the logic.
@@ -605,7 +605,7 @@ Security issues (server):
 
 | Endpoint | Auth | Multipart fields | Limits / storage | Response |
 |---|---|---|---|---|
-| `POST /food/user/profile/profile-image` (`modules/food/user/routes/user.routes.js:43`) | Bearer USER | **`file`** (single image) | multer memoryStorage with no size or type limit (`middleware/upload.js:5`). Sharp resizes to at most 400x400 and converts to webp. Files go to Cloudinary when the DB setting says `cloudinary` and the `CLOUDINARY_*` env keys are set; otherwise to local `/uploads/<file>.webp`, a **relative URL**: prefix it with `https://cityfood.co.in`. A non-image returns 500. | `{success, message:"Profile image uploaded successfully", data:{profileImage, user}}` |
+| `POST /food/user/profile/profile-image` (`modules/food/user/routes/user.routes.js:43`) | Bearer USER | **`file`** (single image) | multer memoryStorage with no size or type limit (`middleware/upload.js:5`). Sharp resizes to at most 400x400 and converts to webp. Files go to Cloudinary when the DB setting says `cloudinary` and the `CLOUDINARY_*` env keys are set; otherwise to local `/uploads/<file>.webp`, a **relative URL**: prefix it with `https://eatiefy.com`. A non-image returns 500. | `{success, message:"Profile image uploaded successfully", data:{profileImage, user}}` |
 
 - The web calls this from `pages/user/profile/EditProfile.jsx:256` (`userAPI.uploadProfileImage`, `services/api/index.js:1782-1787`). It then also PATCHes `/food/user/profile` with `profileImage` (`EditProfile.jsx:333-342`).
 - Generic `POST /uploads/image | /uploads/file | /uploads/video`:
@@ -626,7 +626,7 @@ Security issues (server):
 5. Address requests use flat `latitude`/`longitude`; responses return GeoJSON `[lng, lat]`. One address per label.
 6. `profileImage` is sometimes `{url}` and sometimes a string. Upload URLs may be relative.
 7. Compute `isOpen` from `outletTimings`, and filter out `isBanned` restaurants.
-8. Socket: connect to `https://cityfood.co.in` with path `/socket.io`, `auth:{token}`, transport `websocket`. Emit `resync` on connect, and `join-tracking` with both the Mongo `_id` and the `FOD-` id.
+8. Socket: connect to `https://eatiefy.com` with path `/socket.io`, `auth:{token}`, transport `websocket`. Emit `resync` on connect, and `join-tracking` with both the Mongo `_id` and the `FOD-` id.
 9. Budget for 100 authenticated requests per 15 minutes per user in production: avoid aggressive polling.
 10. Don't port the broken calls listed in section 3.13. `fee-settings/public` needs a backend fix if it is required; otherwise rely on `/orders/calculate`.
 

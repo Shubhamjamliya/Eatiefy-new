@@ -1,8 +1,8 @@
 # Delivery (rider) app: screen conversion guide
 
-Read **`/home/ak/Public/projects/CityFood/mobile-user/docs/SCREEN_GUIDE.md`** first. Every rule in it applies here too: conversion not redesign, phone width only, no mock data, all requests go through `src/api`, `FlatList` for long lists, cleanup, no package installs, shared files are read-only, code style, and the "before you finish" checks.
+Read **`/home/ak/Public/projects/Eatiefy/mobile-user/docs/SCREEN_GUIDE.md`** first. Every rule in it applies here too: conversion not redesign, phone width only, no mock data, all requests go through `src/api`, `FlatList` for long lists, cleanup, no package installs, shared files are read-only, code style, and the "before you finish" checks.
 
-Also read the restaurant delta, `/home/ak/Public/projects/CityFood/mobile-restaurant/docs/SCREEN_GUIDE.md`. Its gotchas table applies here too.
+Also read the restaurant delta, `/home/ak/Public/projects/Eatiefy/mobile-restaurant/docs/SCREEN_GUIDE.md`. Its gotchas table applies here too.
 
 This file lists only what is different for the delivery partner app.
 
@@ -10,7 +10,7 @@ This file lists only what is different for the delivery partner app.
 
 | | |
 |---|---|
-| App folder | `/home/ak/Public/projects/CityFood/mobile-delivery` (package `com.cityfood.delivery`) |
+| App folder | `/home/ak/Public/projects/Eatiefy/mobile-delivery` (package `com.eatiefy.delivery`) |
 | Web source | `Frontend/src/modules/DeliveryV2/**` and what it imports. **Read only.** Never run npm, node or vite in `Frontend/` or `Backend/`: the repo recently had malware injected (now removed). |
 | Audits | `docs/audit/routes-and-design.md`, `docs/audit/api-and-auth.md` |
 | Data layer | `docs/API_MAP.md`: endpoint functions, `AuthContext`, `DeliveryContext` (duty, offers, active orders), lib (socket, firebase, push, ring, `locationTask`) |

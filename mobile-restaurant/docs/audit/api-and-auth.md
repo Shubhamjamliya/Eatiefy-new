@@ -1,10 +1,10 @@
-# CityFood restaurant partner app: API and auth audit for the React Native port
+# Eatiefy restaurant partner app: API and auth audit for the React Native port
 
 This is a read-only audit. No repository files were changed, nothing was logged into, and no write endpoints were called. Only public GETs were sent to production. For `.env` files, only key names are listed, never values.
 
 - Frontend paths are relative to `Frontend/src/`, and `@food` means `Frontend/src/modules/Food`.
 - Backend paths are relative to `Backend/src/`.
-- Production base URL: `https://cityfood.co.in/api/v1`. Every path below is relative to it.
+- Production base URL: `https://eatiefy.com/api/v1`. Every path below is relative to it.
 - **Companion doc:** `mobile-user/docs/audit/api-and-auth.md` (the user-app audit). It already covers the following, which apply unchanged to the restaurant role and are not repeated here:
   - the axios factory `createModuleClient` (Bearer header, single-flight refresh on 401, no refresh on 429, and `accessDenied` on 403);
   - the error envelope (`message ?? error`);
@@ -468,7 +468,7 @@ The response shapes are in section 3.10 of the user audit.
 ### 3.1 Socket.IO
 
 - **Client**: `hooks/useRestaurantNotifications.js`. One connection is provided by `RestaurantNotificationProvider` (`context/RestaurantNotificationContext.jsx`) inside `RestaurantLayout`.
-- **URL**: `resolveSocketOrigin()` (`:606`), the same as for users. In production it is `https://cityfood.co.in` with path `/socket.io/`.
+- **URL**: `resolveSocketOrigin()` (`:606`), the same as for users. In production it is `https://eatiefy.com` with path `/socket.io/`.
 - **Options** (`:657-672`): `transports:['websocket','polling']`, infinite reconnection with a 1–5 s delay, `timeout:20000`, `auth:{token}`, `query:{token}`.
   - The token comes from `localStorage.restaurant_accessToken`.
   - **It is not refreshed on `authRefreshed`** (unlike the user socket manager). With 365-day tokens this is low risk.
@@ -560,7 +560,7 @@ The response shapes are in section 3.10 of the user audit.
 | Menu item, category or add-on images; UPI QR; documents after login (PAN, GST, FSSAI, profile in edit mode) | POST `/uploads/image` | **`file`** + `folder` text field. Folders used by the web: `food/categories`, `tuggo/restaurant/addons`, `food/restaurants/{profile,pan,gst,fssai,upi-qr}`, plus the ItemDetails folder. | **none** | `data.url`. Pass the URL in the next JSON call (#12, #25/26, #28/30, #33/34). |
 | Menu PDF (onboarding edit mode) | POST `/uploads/file` | **`file`** (PDF only) + `folder` | none | `data.url` |
 
-- The multer memory storage has no size or type limit; images are converted by sharp. See section 7 of the user audit for the storage details (Cloudinary, or local `/uploads/...`; a local URL is relative, so prefix it with `https://cityfood.co.in`).
+- The multer memory storage has no size or type limit; images are converted by sharp. See section 7 of the user audit for the storage details (Cloudinary, or local `/uploads/...`; a local URL is relative, so prefix it with `https://eatiefy.com`).
 - RN: send `{uri, name, type}` parts and let fetch or axios set the multipart boundary. The web client removes `Content-Type` for FormData.
 - Bank documents: there is no bank-document upload. Bank changes are the text fields in #12, plus the optional `upiQrImage` URL.
 

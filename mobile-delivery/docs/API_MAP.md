@@ -1,6 +1,6 @@
 # mobile-delivery: API and data-layer map
 
-This maps the CityFood rider web app (`Frontend/src/modules/DeliveryV2`, `deliveryAPI` in `Frontend/src/services/api/index.js`, `Food/hooks/useDeliveryNotifications.js`) onto the Expo app's data layer. The audit numbers (#1–#52) come from `docs/audit/api-and-auth.md` §2.
+This maps the Eatiefy rider web app (`Frontend/src/modules/DeliveryV2`, `deliveryAPI` in `Frontend/src/services/api/index.js`, `Food/hooks/useDeliveryNotifications.js`) onto the Expo app's data layer. The audit numbers (#1–#52) come from `docs/audit/api-and-auth.md` §2.
 
 **Return convention.** Every `src/api` function resolves to the response body, `{success, message, data}`. On the web, `res.data.data.x` is the same value as `res.data.x` here. Errors are thrown as `ApiError {message, status, data, isNetworkError}`. The base URL is `EXPO_PUBLIC_API_BASE_URL` (`…/api/v1`).
 

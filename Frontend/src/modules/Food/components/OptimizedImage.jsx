@@ -5,10 +5,10 @@ import { getMediaUrl } from '@/shared/utils/media.js'
 import { API_BASE_URL } from '@/services/api/config.js'
 
 // Hosts that serve our own images (the site itself, the API/uploads server and the production
-// domain). The wsrv.nl proxy cannot fetch from hungrymen.in (it answers 404 "Invalid or unsupported
+// domain). The wsrv.nl proxy cannot fetch from eatiefy.com (it answers 404 "Invalid or unsupported
 // image format"), so images from these hosts are always loaded directly.
 const OWN_IMAGE_HOSTS = (() => {
-  const hosts = new Set(['hungrymen.in', 'www.hungrymen.in'])
+  const hosts = new Set(['eatiefy.com', 'www.eatiefy.com'])
   try { if (typeof window !== 'undefined') hosts.add(window.location.hostname) } catch {}
   try { if (API_BASE_URL && /^https?:\/\//i.test(API_BASE_URL)) hosts.add(new URL(API_BASE_URL).hostname) } catch {}
   return hosts

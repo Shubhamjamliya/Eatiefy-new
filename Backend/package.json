@@ -1,8 +1,8 @@
 {
-  "name": "cityfood-backend",
+  "name": "eatiefy-backend",
   "version": "1.0.0",
   "type": "module",
-  "description": "CityFood Master Product Backend",
+  "description": "Eatiefy Master Product Backend",
   "main": "server.js",
   "scripts": {
     "start": "node init && node server.js",

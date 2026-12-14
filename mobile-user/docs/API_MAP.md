@@ -4,7 +4,7 @@ Every customer endpoint the web app calls, where it lives in `mobile-user/src`, 
 
 ## Conventions
 
-- All paths are relative to `API_BASE_URL` (`https://cityfood.co.in/api/v1`).
+- All paths are relative to `API_BASE_URL` (`https://eatiefy.com/api/v1`).
 - All HTTP goes through `src/api/client.js`. It handles Bearer auth, the zone headers, single-flight refresh, and `ApiError`.
 - Import functions flat (`import { getAddresses } from "../api"`) or through a namespace (`addressesApi.getAddresses`). Namespaces: `profileApi`, `addressesApi`, `locationApi`, `restaurantsApi`, `contentApi`, `ordersApi`, `walletApi`, `supportApi`, `notificationsApi`, `pushApi`, `diningApi`.
 - **Return value:** functions resolve to the backend body `{success, message, data}`. Web code that read `res.data.data.x` becomes `res.data.x` here.
@@ -13,7 +13,7 @@ Every customer endpoint the web app calls, where it lives in `mobile-user/src`, 
   - Functions marked "cached" dedupe in-flight requests and reuse a result for the TTL shown.
   - Wherever the web accepted `{ noCache: true }` as config, it is accepted here too.
   - Address, profile and wallet mutations invalidate their read cache.
-- **Images:** `resolveAssetUrl(url)` (`src/api/assets.js`) turns `/uploads/x.webp` into `https://cityfood.co.in/uploads/x.webp`. `resolveImage(v)` does the same for both the `{url}` and the plain-string forms of `profileImage`.
+- **Images:** `resolveAssetUrl(url)` (`src/api/assets.js`) turns `/uploads/x.webp` into `https://eatiefy.com/uploads/x.webp`. `resolveImage(v)` does the same for both the `{url}` and the plain-string forms of `profileImage`.
 - **Uploads:**
   - `toUploadFile(asset)` turns an image-picker asset into `{uri, name, type}`.
   - `postMultipart(url, fields)` posts `FormData` with `UPLOAD_TIMEOUT_MS`.
@@ -323,7 +323,7 @@ The device-local order list, persisted under `KEYS.orders`.
 
 - `settings`: business settings, with URLs made absolute. Cached for 6 h and refreshed on every launch.
 - `loading`
-- `companyName`: falls back to `"CityFood"`.
+- `companyName`: falls back to `"Eatiefy"`.
 - `logo`: `userLogo`, then `logo`, then the app-config `logoUrl`.
 - `refresh()`
 - The `/app-config/user_app` colors and logo are applied through `useTheme().applyAppConfig`.
@@ -381,7 +381,7 @@ A single ref-counted Socket.IO connection:
 
 **`openRazorpayCheckout({razorpay, name, description, image, prefill, notes})`**
 
-- Uses the web's options: `theme #E23744`, `retry` up to 3, and image `https://cityfood.co.in/logo.png`.
+- Uses the web's options: `theme #E23744`, `retry` up to 3, and image `https://eatiefy.com/logo.png`.
 - Resolves to `{razorpayOrderId, razorpayPaymentId, razorpaySignature}`.
 - Rejects with `PaymentError`. When the user dismissed checkout, `err.cancelled` is `true` and `err.code` is `"PAYMENT_CANCELLED"`. `isPaymentCancelled(err)` checks this.
 

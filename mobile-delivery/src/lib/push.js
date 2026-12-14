@@ -25,7 +25,7 @@ export const UPDATES_CHANNEL_ID = "order_updates";
 // Base file name as the expo-notifications plugin copies it into res/raw (app.config.js "sounds").
 export const OFFER_SOUND = "delivery_alert.mp3";
 export const OFFER_VIBRATION = [0, 200, 100, 200, 100, 300];
-export const BACKGROUND_PUSH_TASK = "cityfood-delivery-background-push";
+export const BACKGROUND_PUSH_TASK = "eatiefy-delivery-background-push";
 const LOCAL_OFFER_DEDUPE_MS = 20000; // web BROWSER_NOTIFICATION_DEDUPE_MS
 
 const MILESTONE_TYPES = new Set(["order_status_update", "order_completed"]);

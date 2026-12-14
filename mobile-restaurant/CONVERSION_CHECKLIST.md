@@ -1,4 +1,4 @@
-# CityFood Restaurant app: conversion checklist
+# Eatiefy Restaurant app: conversion checklist
 
 This file tracks the conversion of the restaurant partner web panel to an Expo Android app. Each row ends with a status:
 
@@ -20,14 +20,14 @@ Evidence:
 | Target app | Restaurant partner app | Stated by the user |
 | Web source | `Frontend/src/modules/Food/pages/restaurant`, `components/restaurant` (about 31k lines) | Repo |
 | Flutter wrapper | None exists | Same as the user app, confirmed by the user |
-| App name | CityFood Restaurant | Chosen by the user |
-| Package | `com.cityfood.restaurant` | User's `google-services.json` (project `cityfood-69559`) |
+| App name | Eatiefy Restaurant | Chosen by the user |
+| Package | `com.eatiefy.restaurant` | User's `google-services.json` (project `cityfood-69559`) |
 | Version | 1.0.0 (versionCode 1) | Fresh start |
-| Icon and splash | CityFood logo (`Frontend/src/assets/logo.png`), the same logo the restaurant login uses | `pages/restaurant/auth/Login.jsx:29` |
-| API | `https://cityfood.co.in/api/v1`; socket `https://cityfood.co.in` | Shared with the user app |
+| Icon and splash | Eatiefy logo (`Frontend/src/assets/logo.png`), the same logo the restaurant login uses | `pages/restaurant/auth/Login.jsx:29` |
+| API | `https://eatiefy.com/api/v1`; socket `https://eatiefy.com` | Shared with the user app |
 | Runtime theme | `GET /app-config/restaurant_app` returns 404 "Config not found", so the CSS defaults apply (`--rt-primary` `#B80B3D`) | Live API |
-| Firebase | `google-services.json` includes `com.cityfood.restaurant`. It's the same project as the backend's service account. | ~/Downloads (user) |
-| Test login | Test restaurant "CityFood App Test Restaurant", id `6ad604330e0130a4445e707a`, owner phone **8624862400**, OTP **123456**. Registered via `POST /food/restaurant/register` on 2026-10-19 with the user's approval; status **pending** until an admin approves it. | `Backend/src/core/otp/otp.service.js:106` (test number, never sends SMS) |
+| Firebase | `google-services.json` includes `com.eatiefy.restaurant`. It's the same project as the backend's service account. | ~/Downloads (user) |
+| Test login | Test restaurant "Eatiefy App Test Restaurant", id `6ad604330e0130a4445e707a`, owner phone **8624862400**, OTP **123456**. Registered via `POST /food/restaurant/register` on 2026-10-19 with the user's approval; status **pending** until an admin approves it. | `Backend/src/core/otp/otp.service.js:106` (test number, never sends SMS) |
 | Expo account | Not logged in. Builds are local release APKs. | `npx eas-cli whoami` |
 
 ### Decisions and assumptions
@@ -102,7 +102,7 @@ Native paths are the web paths without `/food/restaurant`. PR means `ProtectedRo
 |---|---|---|
 | Welcome carousel images (`loginbanner1-4.png`, `loginbanner.png`) | Corrupted in git and on the live site; can't be repaired | The original images |
 | Excel bulk upload | SheetJS can't be installed under the current npm setting | The user's decision (see Decisions 6) |
-| Logged-in testing | The test restaurant is pending | Admin approves "CityFood App Test Restaurant" |
+| Logged-in testing | The test restaurant is pending | Admin approves "Eatiefy App Test Restaurant" |
 
 ## Backend issues found (not fixed)
 

@@ -44,17 +44,17 @@ export default function MasterLandingPage() {
     appsSectionSubtitle: settings?.appsSectionSubtitle || "EVERYTHING YOU NEED, DELIVERED IN MINUTES",
     userAppTitle: settings?.userAppTitle || "eatiefy user",
     userAppDescription: settings?.userAppDesc || settings?.userAppDescription || "Get the app now to start ordering your favorite food & groceries!",
-    userAppIcon: settings?.userAppIcon || "/images/cityfood_user.png",
+    userAppIcon: settings?.userAppIcon || "/images/eatiefy_user.png",
     userAppUrl: settings?.userAppLink || settings?.userAppUrl || "/food/user",
 
     restaurantAppTitle: settings?.restaurantAppTitle || "eatiefy restaurant",
     restaurantAppDescription: settings?.restaurantAppDesc || settings?.restaurantAppDescription || "Partner with us to grow your restaurant business & manage orders!",
-    restaurantAppIcon: settings?.restaurantAppIcon || "/images/cityfood_partner.png",
+    restaurantAppIcon: settings?.restaurantAppIcon || "/images/eatiefy_partner.png",
     restaurantAppUrl: settings?.restaurantAppLink || settings?.restaurantAppUrl || "/res/landingpage",
 
     deliveryAppTitle: settings?.deliveryAppTitle || "eatiefy delivery",
     deliveryAppDescription: settings?.deliveryAppDesc || settings?.deliveryAppDescription || "Deliver with Eatiefy & earn flexible daily income with zero hassle!",
-    deliveryAppIcon: settings?.deliveryAppIcon || "/images/cityfood_delivery.png",
+    deliveryAppIcon: settings?.deliveryAppIcon || "/images/eatiefy_delivery.png",
     deliveryAppUrl: settings?.deliveryAppLink || settings?.deliveryAppUrl || "/deli/landingpage",
 
     qrCodeHeadline: settings?.qrCodeHeadline || "Download the app now!",

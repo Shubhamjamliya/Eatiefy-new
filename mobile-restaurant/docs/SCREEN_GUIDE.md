@@ -1,6 +1,6 @@
 # Restaurant app: screen conversion guide
 
-Read **`/home/ak/Public/projects/CityFood/mobile-user/docs/SCREEN_GUIDE.md`** first. Every rule in it applies here too: conversion not redesign, phone width only, no mock data, all requests go through `src/api`, `FlatList` for long lists, cleanup, no package installs, shared files are read-only, code style, and the "before you finish" checks.
+Read **`/home/ak/Public/projects/Eatiefy/mobile-user/docs/SCREEN_GUIDE.md`** first. Every rule in it applies here too: conversion not redesign, phone width only, no mock data, all requests go through `src/api`, `FlatList` for long lists, cleanup, no package installs, shared files are read-only, code style, and the "before you finish" checks.
 
 This file lists only what is different for the restaurant partner app.
 
@@ -8,7 +8,7 @@ This file lists only what is different for the restaurant partner app.
 
 | | |
 |---|---|
-| App folder | `/home/ak/Public/projects/CityFood/mobile-restaurant` (package `com.cityfood.restaurant`) |
+| App folder | `/home/ak/Public/projects/Eatiefy/mobile-restaurant` (package `com.eatiefy.restaurant`) |
 | Web source | `Frontend/src/modules/Food/pages/restaurant/**`, `components/restaurant/**` and the hooks they import |
 | Audits | `docs/audit/routes-and-design.md`, `docs/audit/api-and-auth.md` |
 | Data layer | `docs/API_MAP.md`: every endpoint function and context hook |
@@ -77,4 +77,4 @@ The machine has 7 GB of RAM:
 
 - Run heavy commands one at a time.
 - Run ESLint only on your own files.
-- Run `npx expo export --platform android --output-dir /tmp/claude-1000/-home-ak-Public-projects-CityFood/5f0a0c79-b9dd-445b-aef5-42a86afe5866/scratchpad/export-<area>` once, at the end. If it fails on another agent's unfinished file, say so and don't retry in a loop.
+- Run `npx expo export --platform android --output-dir /tmp/claude-1000/-home-ak-Public-projects-Eatiefy/5f0a0c79-b9dd-445b-aef5-42a86afe5866/scratchpad/export-<area>` once, at the end. If it fails on another agent's unfinished file, say so and don't retry in a loop.

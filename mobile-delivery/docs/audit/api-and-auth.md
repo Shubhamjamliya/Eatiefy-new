@@ -1,10 +1,10 @@
-# CityFood delivery partner (rider) app: API and auth audit for the React Native port
+# Eatiefy delivery partner (rider) app: API and auth audit for the React Native port
 
 This is a read-only audit. No repository files were changed, nothing was logged into, no project code was run, and no write endpoints were called. Only public GETs were sent to production. For `.env` files, only key names are listed, never values.
 
 - Frontend paths are relative to `Frontend/src/`. `@food` means `Frontend/src/modules/Food`, and `DV2` means `Frontend/src/modules/DeliveryV2`.
 - Backend paths are relative to `Backend/src/`.
-- Production base URL: `https://cityfood.co.in/api/v1`. Every path below is relative to it.
+- Production base URL: `https://eatiefy.com/api/v1`. Every path below is relative to it.
 - **Companion docs** (not repeated here):
   - `mobile-user/docs/audit/api-and-auth.md` covers the axios factory `createModuleClient` (Bearer header, single-flight refresh on 401, no refresh on 429, `accessDenied` on 403), the error envelope (`message ?? error`), CORS, JWT lifetime (365 days, refresh with no rotation), OTP rules and bypasses, the Socket.IO URL and transport, the generic `/uploads/*` endpoints, and the FCM route table.
   - `mobile-restaurant/docs/audit/api-and-auth.md` covers the shared refresh and logout behaviour, the `/fcm-tokens/*` endpoints (#51–56 there), the notifications inbox (#47–50 there), and the FCM message format (`channel_id:"default"`, APNs key names).
@@ -410,7 +410,7 @@ The request bodies are identical to the restaurant audit #51–56, sent through 
 ### 3.1 Socket.IO
 
 - **Client**: `@food/hooks/useDeliveryNotifications.js` (1317 lines). It is provided once by `DeliveryNotificationProvider` in `DV2/index.jsx`.
-  - URL: `resolveSocketOrigin()`, which is `https://cityfood.co.in` with path `/socket.io/` in production.
+  - URL: `resolveSocketOrigin()`, which is `https://eatiefy.com` with path `/socket.io/` in production.
   - Options (`:778-791`): `transports:['websocket','polling']`, infinite reconnection with a 1–5 s delay, `timeout:20000`, `auth:{token}`, `query:{token}`. The token comes from `localStorage.delivery_accessToken`. The hook reconnects on `deliveryAuthChanged`.
 - **Server auth** is the same as for the other roles (`config/socket.js:59-101`).
 - **Rooms**: a `DELIVERY_PARTNER` socket is auto-joined to **`delivery:<riderId>`** and **`all_delivery`** (`socket.js:129-136`).
@@ -579,7 +579,7 @@ Other upload notes:
 
 - Multer memory storage has **no size or type limits** (`middleware/upload.js`).
 - In RN, send `{uri, name, type}` parts and let the client set the boundary.
-- Image URLs may be relative `/uploads/...` when local storage is used. Prefix them with `https://cityfood.co.in`.
+- Image URLs may be relative `/uploads/...` when local storage is used. Prefix them with `https://eatiefy.com`.
 
 ---
 

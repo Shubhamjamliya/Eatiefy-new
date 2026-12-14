@@ -1,6 +1,6 @@
-# CityFood Frontend: customer (user) app route and screen audit
+# Eatiefy Frontend: customer (user) app route and screen audit
 
-**Scope:** `/home/ak/Public/projects/CityFood/Frontend`. This is a read-only audit and no repo files were modified.
+**Scope:** `/home/ak/Public/projects/Eatiefy/Frontend`. This is a read-only audit and no repo files were modified.
 
 **Stack:** Vite, React 19.2, react-router-dom 7.9, Tailwind 4.1 with default breakpoints (`sm` 640px, `md` 768px, `lg` 1024px, `xl` 1280px). There are no custom screens. The only custom variant is `dark` in `src/shared/styles/global.css:5`.
 
@@ -203,7 +203,7 @@ Each entry covers: what the screen shows and does, its child components, its mob
   1. Phone entry: +91 fixed, 10 digits. The draft is kept in sessionStorage `draft_phone_login`. Calls `authAPI.sendOTP(phone, "login")`.
   2. A 6-box OTP step with a 60s resend timer and a "Change number" option.
   3. `authAPI.verifyOTP(..., "user", ..., fcmToken, platform)`.
-  4. If the user is new or has no name, a "Welcome to CityFood!" name dialog opens.
+  4. If the user is new or has no name, a "Welcome to Eatiefy!" name dialog opens.
   5. `setAuthData("user", access, user, refresh)`, then `navigate("/food/user")`.
 - **Behaviour notes:**
   - It is hard-coded to the user role, even when mounted under `/delivery/auth` or `/restaurant/auth`.

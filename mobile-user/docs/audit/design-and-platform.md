@@ -1,6 +1,6 @@
-# CityFood Frontend: design and platform audit for the Expo port (customer app)
+# Eatiefy Frontend: design and platform audit for the Expo port (customer app)
 
-Scope: `/home/ak/Public/projects/CityFood/Frontend` (Vite 7 + React 19 + Tailwind CSS v4), customer-facing code only:
+Scope: `/home/ak/Public/projects/Eatiefy/Frontend` (Vite 7 + React 19 + Tailwind CSS v4), customer-facing code only:
 `src/modules/Food/pages/user/**`, `src/modules/Food/components/user/**`, `src/modules/auth/**`, plus the shared code they import (`src/modules/Food/{components/ui,hooks,utils,context}`, `src/shared/**`, `src/services/api`).
 That is 94 JS/JSX files and about 48.7k lines. The largest are RestaurantDetails (4261 lines), Cart (4014), Home (3688), OrderTracking (2510), Under250 (2024), CategoryPage (2013), Dining (1525), Profile (1420), Orders (1376), PageNavbar (1127) and AddressSelectorPage (1044).
 
@@ -210,18 +210,18 @@ Dark mode exists. It is class-based (`.dark` on `<html>`) and toggled from **Pro
 
 | File | Size | Notes |
 |---|---|---|
-| `Frontend/src/assets/logo.png` | **640x640** PNG RGB (no alpha), 544 KB | Highest-resolution logo. Round illustrated badge: "City Food" wordmark (white "City", red "Food"), rider on a red scooter, food items, green ring, tagline "Good Food · Fast Delivery · Better Tomorrow", on a white background. |
+| `Frontend/src/assets/logo.png` | **640x640** PNG RGB (no alpha), 544 KB | Highest-resolution logo. Round illustrated badge: "Eatiefy" wordmark (white "City", red "Food"), rider on a red scooter, food items, green ring, tagline "Good Food · Fast Delivery · Better Tomorrow", on a white background. |
 | `Frontend/public/logo.png` | 512x512 PNG RGB, 368 KB | Same artwork, byte-identical to `src/modules/Food/assets/logo.png`. Used in `manifest.json` (192 and 512 entries), as the apple-touch-icon, on the SignIn and Login screens, and as a fallback in RestaurantGrid and Restaurants. |
 | `Frontend/public/favicon.ico` | ICO with 16, 32, 48, 64, 128 and 256 frames | Same badge artwork. Note that `index.html` actually points to `/vite.svg` as the icon; business settings swap the favicon at runtime. |
 
 Recommendations:
 - **App icon:** use `src/assets/logo.png` (640px), upscaled or re-exported to 1024x1024 for `expo.icon`. Ideally request the vector or a 1024px master. The badge is detailed and loses legibility at small sizes, so ask design for a simplified mark or the wordmark for the adaptive icon foreground (432px safe zone, transparent PNG).
-- **Splash:** the same logo centered on `#ffffff`, which matches `manifest.json` `background_color` and `theme_color`. An alternative is the disabled web splash: a plum `bg-primary` screen with a white "CITYFOOD" wordmark in Outfit 900.
+- **Splash:** the same logo centered on `#ffffff`, which matches `manifest.json` `background_color` and `theme_color`. An alternative is the disabled web splash: a plum `bg-primary` screen with a white "EATIEFY" wordmark in Outfit 900.
 
 ### 2.2 Splash and loading screens on web
-- **`src/shared/components/SplashScreen.jsx`** is currently disabled (commented out in `src/app/App.jsx`). It shows a full-screen `bg-primary` with the animated "CITYFOOD" Outfit 900 wordmark, a shine sweep, and floating lucide food icons (framer-motion). It was gated by the session key `ui/splashShown`.
+- **`src/shared/components/SplashScreen.jsx`** is currently disabled (commented out in `src/app/App.jsx`). It shows a full-screen `bg-primary` with the animated "EATIEFY" Outfit 900 wordmark, a shine sweep, and floating lucide food icons (framer-motion). It was gated by the session key `ui/splashShown`.
 - **`src/modules/Food/components/user/AppIntroSplash.jsx`** is active and server-driven. It fetches `GET /food/app-intro-ads/public` and shows full-screen image or video slides with per-slide `duration`, a Skip button and a CTA. It runs once per session (sessionStorage `appIntroSeen`). Expo equivalent: an onboarding modal with `expo-video`/`expo-image`, persisted in AsyncStorage.
-- **`App.jsx` loader** (when `isLoading`): a spinning ring in primary plus an italic uppercase "CityFood" label.
+- **`App.jsx` loader** (when `isLoading`): a spinning ring in primary plus an italic uppercase "Eatiefy" label.
 - **`src/shared/components/PageLoader.jsx`:** a route-change overlay with a `Loader2` spinner in a card.
 - **`src/modules/Food/components/Loader.jsx`:** renders `AppShellSkeleton` and is used as the Suspense fallback.
 - **`search/PremiumLoader.jsx`** and `MenuScanAnimation.jsx` (GSAP plus skeletons) are additional loaders.

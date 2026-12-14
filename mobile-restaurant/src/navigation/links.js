@@ -10,7 +10,7 @@ export function toNativePath(webPath) {
   if (/^https?:\/\//i.test(p)) {
     try {
       const u = new URL(p);
-      if (!/cityfood\.co\.in$/i.test(u.hostname)) return null; // external link
+      if (!/eatiefy\.com$/i.test(u.hostname)) return null; // external link
       p = `${u.pathname}${u.search}`;
     } catch {
       return null;
