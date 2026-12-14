@@ -145,6 +145,12 @@ export function AuthProvider({ children }) {
         return { outcome: "needsRegistration", phone: data.phone || phone };
       }
 
+      if (data.onboardingPaymentPending) {
+        await setPendingPhone(data.phone || phone);
+        await store.set(KEYS.onboardingToken, data.onboardingToken || "");
+        return { outcome: "paymentPending" };
+      }
+
       if (data.pendingApproval) {
         const info = {
           phone: data.phone || phone,

@@ -121,7 +121,7 @@ export function useBackOverride(handler) {
 }
 
 // Auth/public screens: no fixed parent, use the stack.
-const STACK_ONLY = /^\/(welcome|login|otp|signup|pending-verification|onboarding|profile\/(privacy|terms))$/;
+const STACK_ONLY = /^\/(welcome|login|otp|signup|pending-verification|onboarding|onboarding-payment|profile\/(privacy|terms))$/;
 
 // Mounted once in the root layout.
 export function HardwareBackBinding() {

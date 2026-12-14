@@ -64,6 +64,7 @@ const INITIAL_STEP1 = {
   ownerPhone: "",
   primaryContactNumber: "",
   zoneId: "",
+  restaurantType: "",
   location: {
     formattedAddress: "",
     addressLine1: "",
@@ -107,6 +108,14 @@ const INITIAL_STEP3 = {
   accountHolderName: "",
   accountType: "",
 };
+
+// Must match RESTAURANT_TYPES in the backend; the fee itself is always resolved by the server.
+const RESTAURANT_TYPE_OPTIONS = [
+  { value: "family_restaurant", label: "Family Restaurant" },
+  { value: "cafe", label: "Cafe" },
+  { value: "cloud_kitchen", label: "Cloud Kitchen" },
+  { value: "street_food", label: "Street Food" },
+];
 
 const ACCOUNT_TYPES = [
   { value: "Saving", label: "Saving" },
@@ -446,6 +455,7 @@ export default function OnboardingScreen() {
       ownerPhone,
       primaryContactNumber: normalizePhoneDigits(step1.primaryContactNumber),
       zoneId: step1.zoneId || "",
+      restaurantType: step1.restaurantType || "",
       addressLine1: loc.addressLine1 || "",
       addressLine2: loc.addressLine2 || "",
       area: loc.area || "",
@@ -481,8 +491,14 @@ export default function OnboardingScreen() {
       fields.gstImage = step3.gstImage;
     }
 
-    await register(fields);
+    const onboarding = (await register(fields))?.data?.onboarding || {};
     await store.remove(KEYS.onboardingData);
+    // A fee is due: saved, but not sent to admin until payment is verified
+    if (onboarding.paymentRequired && onboarding.onboardingToken) {
+      await store.set(KEYS.onboardingToken, onboarding.onboardingToken);
+      router.replace("/onboarding-payment");
+      return;
+    }
     toast.success("Registration submitted. Awaiting admin approval.", { duration: 4000 });
     router.replace({ pathname: "/pending-verification", params: { phone: ownerPhone } });
   };
@@ -664,6 +680,22 @@ export default function OnboardingScreen() {
             />
           </View>
           <Hint>Please ensure that this address is the same as mentioned on your FSSAI license.</Hint>
+          <View style={styles.zoneBlock}>
+            <Label>Restaurant type*</Label>
+            <View style={[styles.pillRow, { flexWrap: "wrap" }]}>
+              {RESTAURANT_TYPE_OPTIONS.map((option) => (
+                <Pill
+                  key={option.value}
+                  outlined
+                  label={option.label}
+                  active={step1.restaurantType === option.value}
+                  activeColor={colors.primary}
+                  onPress={() => update1({ restaurantType: option.value })}
+                />
+              ))}
+            </View>
+            <Hint>Your one-time onboarding fee depends on this category and your service zone.</Hint>
+          </View>
           <View style={styles.zoneBlock}>
             <Label>Service zone*</Label>
             <SelectField

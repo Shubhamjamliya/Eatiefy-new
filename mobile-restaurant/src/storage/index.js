@@ -63,6 +63,7 @@ export const KEYS = {
   fcmToken: "auth-meta:fcm:restaurant", // web fcm_web_registered_token_restaurant
   pickupOtpReveal: "restaurant_pickupOtpReveal",
   notificationPermissionAsked: "restaurant_notification_permission_asked",
+  onboardingToken: "restaurant_onboardingToken",
   onboardingData: "restaurant_onboarding_data",
   onlineStatus: "restaurant_online_status",
   businessSettings: "settings/business",

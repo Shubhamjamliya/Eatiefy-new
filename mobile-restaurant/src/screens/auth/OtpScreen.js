@@ -88,6 +88,11 @@ export default function OtpScreen() {
           return;
         }
 
+        if (result.outcome === "paymentPending") {
+          router.replace("/onboarding-payment");
+          return;
+        }
+
         if (result.outcome === "pendingApproval") {
           router.replace({
             pathname: "/pending-verification",
