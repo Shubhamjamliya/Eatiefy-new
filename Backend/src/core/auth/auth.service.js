@@ -427,7 +427,28 @@ export const verifyRestaurantOtpAndLogin = async (phone, otp, fcmToken, platform
   // If restaurant approval status is used, handle pending/rejected states by returning info instead of throwing errors.
   // Legacy restaurants created before this feature was rolled out (May 26, 2026) bypass this block.
   const isLegacyRestaurant = restaurantDoc.createdAt && new Date(restaurantDoc.createdAt) < new Date("2026-05-26T00:00:00Z");
-  if (restaurantDoc.status && restaurantDoc.status !== "approved" && !isLegacyRestaurant) {
+  if (restaurantDoc.status === "payment_pending") {
+    const { releaseIfNoOnboardingFeeDue } = await import(
+      "../../modules/food/restaurant/services/onboardingPayment.service.js"
+    );
+    if (await releaseIfNoOnboardingFeeDue(restaurantDoc._id)) {
+      return { pendingApproval: true, status: "pending", isRejected: false, rejectionReason: null, phone };
+    }
+    const { signOnboardingToken } = await import("./onboardingToken.js");
+    return {
+      pendingApproval: true,
+      status: "payment_pending",
+      onboardingPaymentPending: true,
+      onboardingToken: signOnboardingToken(restaurantDoc._id),
+      isRejected: false,
+      rejectionReason: null,
+      phone,
+    };
+  }
+
+  // A disabled restaurant stays locked out however old it is
+  const isDisabled = restaurantDoc.rejectionReason === "Disabled by admin" && restaurantDoc.status === "rejected";
+  if (restaurantDoc.status && restaurantDoc.status !== "approved" && (!isLegacyRestaurant || isDisabled)) {
     return {
       pendingApproval: true,
       status: restaurantDoc.status,

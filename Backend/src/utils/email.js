@@ -198,3 +198,42 @@ export async function sendSettlementEmail(to, { recipientName, amount, type, tra
         return false;
     }
 }
+
+const escapeHtml = (value) =>
+    String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+async function sendSimpleEmail(to, subject, lines) {
+    const trans = getTransporter();
+    if (!trans) return false;
+    const from = config.emailFrom || config.emailUser;
+    try {
+        await trans.sendMail({
+            from: typeof from === 'string' && from.includes('<') ? from : `Eatiefy <${from}>`,
+            to,
+            subject,
+            text: lines.join('\n'),
+            html: lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')
+        });
+        return true;
+    } catch (err) {
+        logger.error(`Failed to send "${subject}" email:`, err.message);
+        return false;
+    }
+}
+
+/** Tells the owner the registration was received and is waiting for approval. */
+export async function sendRestaurantRegistrationReceivedEmail({ to, restaurantName, ownerName, restaurantId }) {
+    if (!to) return false;
+    return sendSimpleEmail(to, 'Your Eatiefy registration was received', [
+        `Hi ${ownerName || 'there'},`,
+        `We received the registration for "${restaurantName}". It is now waiting for admin approval.`,
+        `Reference: ${restaurantId}`
+    ]);
+}
+
+/** Alert to the addresses in ADMIN_NOTIFICATION_EMAILS (or the sending account). */
+export async function sendAdminAlertEmail({ subject, title = 'Admin Notification', message = '', details = [] }) {
+    const to = process.env.ADMIN_NOTIFICATION_EMAILS || config.emailUser;
+    if (!to) return false;
+    return sendSimpleEmail(to, subject || title, [title, message, ...details.map((d) => `${d.label}: ${d.value}`)]);
+}

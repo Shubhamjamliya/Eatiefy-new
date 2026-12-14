@@ -236,6 +236,30 @@ export const notificationAPI = {
 const withdrawalRequestId = (kind, amount) => `${kind}-${Number(amount) || 0}-${Math.floor(Date.now() / 10000)}`;
 
 export const adminAPI = {
+  getOnboardingPricingBootstrap: (config = {}) =>
+    apiClient.get("/food/admin/onboarding/pricing/bootstrap", { ...config, contextModule: "admin" }),
+  getOnboardingPricingRules: (params = {}, config = {}) =>
+    apiClient.get("/food/admin/onboarding/pricing/rules", { ...config, params, contextModule: "admin" }),
+  createOnboardingPricingRule: (body) =>
+    apiClient.post("/food/admin/onboarding/pricing/rules", body ?? {}, { contextModule: "admin" }),
+  updateOnboardingPricingRule: (id, body) =>
+    apiClient.patch(`/food/admin/onboarding/pricing/rules/${id}`, body ?? {}, { contextModule: "admin" }),
+  toggleOnboardingPricingRule: (id, isActive) =>
+    apiClient.patch(`/food/admin/onboarding/pricing/rules/${id}/status`, { isActive }, { contextModule: "admin" }),
+  deleteOnboardingPricingRule: (id) =>
+    apiClient.delete(`/food/admin/onboarding/pricing/rules/${id}`, { contextModule: "admin" }),
+  getOnboardingOffers: (params = {}, config = {}) =>
+    apiClient.get("/food/admin/onboarding/offers", { ...config, params, contextModule: "admin" }),
+  createOnboardingOffer: (body) =>
+    apiClient.post("/food/admin/onboarding/offers", body ?? {}, { contextModule: "admin" }),
+  updateOnboardingOffer: (id, body) =>
+    apiClient.patch(`/food/admin/onboarding/offers/${id}`, body ?? {}, { contextModule: "admin" }),
+  toggleOnboardingOffer: (id, isActive) =>
+    apiClient.patch(`/food/admin/onboarding/offers/${id}/status`, { isActive }, { contextModule: "admin" }),
+  deleteOnboardingOffer: (id) =>
+    apiClient.delete(`/food/admin/onboarding/offers/${id}`, { contextModule: "admin" }),
+  getOnboardingPayments: (params = {}, config = {}) =>
+    apiClient.get("/food/admin/onboarding/payments", { ...config, params, contextModule: "admin" }),
   saveFcmToken: saveAdminFcmTokenOnce,
   // Sub Admins
   getSubAdmins: (params = {}) => adminClient.get("/food/admin/sub-admins", { params }),
@@ -702,6 +726,22 @@ export const adminAPI = {
 
 /** Restaurant API - OTP login via new backend; no email/password. */
 export const restaurantAPI = {
+  getOnboardingPaymentQuote: (onboardingToken) =>
+    apiClient.get("/food/restaurant/onboarding/payment/quote", {
+      headers: { "X-Onboarding-Token": onboardingToken },
+    }),
+  createOnboardingPaymentOrder: (onboardingToken) =>
+    apiClient.post("/food/restaurant/onboarding/payment/order", {}, {
+      headers: { "X-Onboarding-Token": onboardingToken },
+    }),
+  verifyOnboardingPayment: (onboardingToken, body) =>
+    apiClient.post("/food/restaurant/onboarding/payment/verify", body ?? {}, {
+      headers: { "X-Onboarding-Token": onboardingToken },
+    }),
+  cancelOnboardingPayment: (onboardingToken, body) =>
+    apiClient.post("/food/restaurant/onboarding/payment/cancel", body ?? {}, {
+      headers: { "X-Onboarding-Token": onboardingToken },
+    }),
   sendOTP: (phone, _purpose = "login") => {
     if (!phone) return Promise.reject(new Error("Phone is required"));
     return authService.requestRestaurantOtp(phone);

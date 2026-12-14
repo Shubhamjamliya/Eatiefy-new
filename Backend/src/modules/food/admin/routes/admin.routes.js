@@ -1,3 +1,4 @@
+import * as onboardingPricingController from '../controllers/onboardingPricing.controller.js';
 import express from 'express';
 import { AuthError } from '../../../../core/auth/errors.js';
 import * as adminController from '../controllers/admin.controller.js';
@@ -297,5 +298,19 @@ router.patch('/app-intro-ads/order', appIntroAdController.updateAppIntroAdsOrder
 router.patch('/app-intro-ads/:id', upload.fields([{ name: 'media', maxCount: 1 }]), appIntroAdController.updateAppIntroAd);
 router.patch('/app-intro-ads/:id/toggle', appIntroAdController.toggleAppIntroAdStatus);
 router.delete('/app-intro-ads/:id', appIntroAdController.deleteAppIntroAd);
+
+// ----- Restaurant onboarding pricing, offers & payments -----
+router.get('/onboarding/pricing/bootstrap', onboardingPricingController.getBootstrap);
+router.get('/onboarding/pricing/rules', onboardingPricingController.getPricingRules);
+router.post('/onboarding/pricing/rules', onboardingPricingController.savePricingRule);
+router.patch('/onboarding/pricing/rules/:id', onboardingPricingController.updatePricingRule);
+router.patch('/onboarding/pricing/rules/:id/status', onboardingPricingController.togglePricingRule);
+router.delete('/onboarding/pricing/rules/:id', onboardingPricingController.removePricingRule);
+router.get('/onboarding/offers', onboardingPricingController.getOffers);
+router.post('/onboarding/offers', onboardingPricingController.saveOffer);
+router.patch('/onboarding/offers/:id', onboardingPricingController.updateOffer);
+router.patch('/onboarding/offers/:id/status', onboardingPricingController.toggleOffer);
+router.delete('/onboarding/offers/:id', onboardingPricingController.removeOffer);
+router.get('/onboarding/payments', onboardingPricingController.getPayments);
 
 export default router;

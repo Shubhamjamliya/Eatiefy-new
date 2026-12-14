@@ -154,3 +154,37 @@ export async function initiateRazorpayRefund(paymentId, amount, { receipt = '', 
         };
     }
 }
+
+export function assertRazorpayPaymentMatches(payment, { orderId, amountPaise }) {
+    if (!payment?.id) throw new Error('Payment not found on Razorpay');
+    const status = String(payment.status || '').toLowerCase();
+    if (!['captured', 'authorized'].includes(status)) {
+        throw new Error(`Payment not successful (status=${status || 'unknown'})`);
+    }
+    if (orderId && payment.order_id && String(payment.order_id) !== String(orderId)) {
+        throw new Error('Payment does not match Razorpay order');
+    }
+    if (Number.isFinite(amountPaise) && amountPaise > 0) {
+        const paid = Number(payment.amount);
+        if (!Number.isFinite(paid) || Math.abs(paid - Math.round(amountPaise)) > 1) {
+            throw new Error('Payment amount mismatch');
+        }
+    }
+    return true;
+}
+
+export async function fetchRazorpayOrderPayments(orderId) {
+    const instance = getRazorpayInstance();
+    if (!instance) throw new Error('Razorpay not configured');
+    if (!orderId) throw new Error('orderId is required');
+    const result = await instance.orders.fetchPayments(String(orderId));
+    return Array.isArray(result?.items) ? result.items : [];
+}
+
+export async function findSuccessfulPaymentForOrder(orderId) {
+    const payments = await fetchRazorpayOrderPayments(orderId);
+    return (
+        payments.find((p) => ['captured', 'authorized'].includes(String(p?.status || '').toLowerCase())) ||
+        null
+    );
+}

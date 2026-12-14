@@ -1,3 +1,10 @@
+import {
+    getOnboardingPaymentQuoteController,
+    createOnboardingPaymentOrderController,
+    verifyOnboardingPaymentController,
+    cancelOnboardingPaymentController
+} from '../controllers/onboardingPayment.controller.js';
+import { onboardingAuthMiddleware } from '../../../../core/auth/onboardingToken.js';
 import express from 'express';
 import { moneyRateLimiter } from '../../../../middleware/rateLimit.js';
 import { upload } from '../../../../middleware/upload.js';
@@ -82,6 +89,12 @@ const uploadFields = upload.fields([
 ]);
 
 router.post('/register', uploadFields, registerRestaurantController);
+
+// One-time onboarding fee. These use the onboarding token, not a restaurant login.
+router.get('/onboarding/payment/quote', onboardingAuthMiddleware, getOnboardingPaymentQuoteController);
+router.post('/onboarding/payment/order', onboardingAuthMiddleware, createOnboardingPaymentOrderController);
+router.post('/onboarding/payment/verify', onboardingAuthMiddleware, verifyOnboardingPaymentController);
+router.post('/onboarding/payment/cancel', onboardingAuthMiddleware, cancelOnboardingPaymentController);
 
 // Public: approved restaurants list (for user app)
 router.get('/restaurants', cacheResponse(300, 'restaurants'), listApprovedRestaurantsController);

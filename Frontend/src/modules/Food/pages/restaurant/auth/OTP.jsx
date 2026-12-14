@@ -162,6 +162,17 @@ export default function RestaurantOTP() {
         return
       }
 
+      if (data?.onboardingPaymentPending) {
+        // Saved earlier but the one-time fee is unpaid: resume at payment
+        setRestaurantPendingPhone(data.phone || phone)
+        sessionStorage.removeItem("restaurantAuthData")
+        try {
+          localStorage.setItem("restaurant_onboardingToken", data.onboardingToken || "")
+        } catch {}
+        navigate("/food/restaurant/onboarding/payment", { replace: true })
+        return
+      }
+
       if (data?.pendingApproval) {
         const pendingPhone = data.phone || phone
         setRestaurantPendingPhone(pendingPhone)

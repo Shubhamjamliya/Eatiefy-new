@@ -1,3 +1,4 @@
+import { RESTAURANT_TYPE_VALUES } from "../../shared/restaurantTypes.js";
 import mongoose from "mongoose";
 
 const normalizeRatingValue = (value) => {
@@ -276,8 +277,34 @@ const restaurantSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "approved", "rejected"],
+      // payment_pending: onboarding fee not paid yet, so not in the admin approval queue
+      enum: ["pending", "approved", "rejected", "payment_pending"],
       default: "pending",
+    },
+    /** Business category that decides the one-time onboarding fee. */
+    restaurantType: {
+      type: String,
+      enum: RESTAURANT_TYPE_VALUES,
+      index: true,
+    },
+    /** Summary of the onboarding payment; the full record is FoodOnboardingPayment. */
+    onboardingPayment: {
+      status: {
+        type: String,
+        enum: ["not_required", "pending", "paid"],
+        default: "not_required",
+      },
+      paymentId: { type: mongoose.Schema.Types.ObjectId, ref: "FoodOnboardingPayment", default: null },
+      amountPaid: { type: Number, default: null },
+      originalPrice: { type: Number, default: null },
+      offerPrice: { type: Number, default: null },
+      offerName: { type: String, default: "" },
+      currency: { type: String, default: "INR" },
+      transactionReference: { type: String, default: "" },
+      paidAt: { type: Date, default: null },
+    },
+    submittedForApprovalAt: {
+      type: Date,
     },
     approvedAt: {
       type: Date,

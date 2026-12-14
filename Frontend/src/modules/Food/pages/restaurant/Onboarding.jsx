@@ -31,6 +31,18 @@ const debugWarn = (...args) => {}
 const debugError = (...args) => {}
 
 
+// Business categories that drive the one-time onboarding fee. Slugs must match
+// RESTAURANT_TYPES in the backend; the payable amount is always resolved server-side.
+const RESTAURANT_TYPE_OPTIONS = [
+  { value: "family_restaurant", label: "Family Restaurant" },
+  { value: "cafe", label: "Cafe" },
+  { value: "cloud_kitchen", label: "Cloud Kitchen" },
+  { value: "street_food", label: "Street Food" },
+]
+
+const ONBOARDING_TOKEN_KEY = "restaurant_onboardingToken"
+const ONBOARDING_RESTAURANT_ID_KEY = "restaurant_onboardingRestaurantId"
+
 const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 const ONBOARDING_STORAGE_KEY = "restaurant_onboarding_data"
@@ -679,6 +691,7 @@ export default function RestaurantOnboarding() {
     ownerPhone: "",
     primaryContactNumber: "",
     zoneId: "",
+    restaurantType: "",
     location: {
       formattedAddress: "",
       addressLine1: "",
@@ -1067,6 +1080,7 @@ export default function RestaurantOnboarding() {
             ownerPhone: s1.ownerPhone || apiData.phone || "",
             primaryContactNumber: s1.primaryContactNumber || apiData.primaryContactNumber || "",
             zoneId: s1.zoneId || apiData.zoneId || "",
+            restaurantType: s1.restaurantType || apiData.restaurantType || "",
             location: {
               ...prev.location,
               formattedAddress: loc.formattedAddress || loc.address || apiData.address || "",
@@ -1348,6 +1362,9 @@ export default function RestaurantOnboarding() {
     } else if (!/^\d{10}$/.test(normalizePhoneDigits(step1.primaryContactNumber))) {
        errors.push("Primary contact number must be exactly 10 digits")
     }
+    if (!RESTAURANT_TYPE_OPTIONS.some((t) => t.value === step1.restaurantType)) {
+      errors.push("Restaurant type is required")
+    }
     if (!step1.zoneId?.trim()) {
       errors.push("Service zone is required")
     }
@@ -1579,6 +1596,7 @@ export default function RestaurantOnboarding() {
             ownerPhone: normalizePhoneDigits(step1.ownerPhone),
             primaryContactNumber: normalizePhoneDigits(step1.primaryContactNumber),
             zoneId: step1.zoneId || "",
+            restaurantType: step1.restaurantType || "",
             location: {
               formattedAddress: step1.location?.formattedAddress || "",
               addressLine1: step1.location?.addressLine1 || "",
@@ -1639,6 +1657,7 @@ export default function RestaurantOnboarding() {
         formData.append("ownerPhone", normalizePhoneDigits(step1.ownerPhone))
         formData.append("primaryContactNumber", normalizePhoneDigits(step1.primaryContactNumber))
         formData.append("zoneId", step1.zoneId || "")
+        formData.append("restaurantType", step1.restaurantType || "")
         formData.append("addressLine1", step1.location?.addressLine1 || "")
         formData.append("addressLine2", step1.location?.addressLine2 || "")
         formData.append("area", step1.location?.area || "")
@@ -1694,7 +1713,9 @@ export default function RestaurantOnboarding() {
         formData.append("accountHolderName", step3.accountHolderName || "")
         formData.append("accountType", step3.accountType || "")
 
-        await restaurantAPI.register(formData)
+        const registerResponse = await restaurantAPI.register(formData)
+        const registered = registerResponse?.data?.data || {}
+        const onboarding = registered.onboarding || {}
 
         // Clear localStorage when onboarding is complete
         clearOnboardingFromLocalStorage()
@@ -1702,6 +1723,16 @@ export default function RestaurantOnboarding() {
         try {
           localStorage.setItem("restaurant_pendingPhone", normalizePhoneDigits(step1.ownerPhone))
         } catch {}
+
+        // A fee is due: the restaurant is saved but not sent to admin until payment is verified
+        if (onboarding.paymentRequired && onboarding.onboardingToken) {
+          try {
+            localStorage.setItem(ONBOARDING_TOKEN_KEY, onboarding.onboardingToken)
+            localStorage.setItem(ONBOARDING_RESTAURANT_ID_KEY, String(registered._id || registered.id || ""))
+          } catch {}
+          navigate("/food/restaurant/onboarding/payment", { replace: true })
+          return
+        }
 
         toast.success("Registration submitted. Awaiting admin approval.", { duration: 4000 })
         navigate("/food/restaurant/pending-verification", {
@@ -2050,6 +2081,32 @@ export default function RestaurantOnboarding() {
             Please ensure that this address is the same as mentioned on your FSSAI license.
           </p>
 
+          <div className="pt-2">
+            <Label className="text-xs text-gray-700">Restaurant type*</Label>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {RESTAURANT_TYPE_OPTIONS.map((option) => {
+                const selected = step1.restaurantType === option.value
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    disabled={!isEditing}
+                    onClick={() => setStep1({ ...step1, restaurantType: option.value })}
+                    className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                      selected
+                        ? "border-[#2E7D52] bg-[#2E7D52] text-white"
+                        : "border-gray-200 bg-white text-gray-700 hover:border-[#2E7D52]/40"
+                    } ${!isEditing ? "opacity-70 cursor-not-allowed" : ""}`}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-[11px] text-gray-500 mt-1">
+              Your one-time onboarding fee depends on this category and your service zone.
+            </p>
+          </div>
           <div className="pt-2">
             <Label className="text-xs text-gray-700">Service zone*</Label>
             <select

@@ -1,3 +1,8 @@
+import { normalizeRestaurantType } from '../../shared/restaurantTypes.js';
+import { buildOnboardingQuote } from './onboardingPricing.service.js';
+import { isRestaurantOnboardingPaymentEnabled } from '../../admin/services/moduleAccess.service.js';
+import { FoodOnboardingPayment } from '../models/onboardingPayment.model.js';
+import { signOnboardingToken } from '../../../../core/auth/onboardingToken.js';
 import { FoodRestaurant } from '../models/restaurant.model.js';
 import { uploadRestaurantImage, uploadFileBuffer, resolveStoredUploadPath } from '../../../../services/upload.service.js';
 import { ValidationError } from '../../../../core/auth/errors.js';
@@ -401,6 +406,7 @@ export const registerRestaurant = async (payload, files) => {
         latitude,
         longitude,
         zoneId,
+        restaurantType,
         cuisines,
         openingTime,
         closingTime,
@@ -508,14 +514,42 @@ export const registerRestaurant = async (payload, files) => {
         });
 
         if (existingRejected) {
-            if (existingRejected.status === 'rejected') {
-                await FoodRestaurant.deleteOne({ _id: existingRejected._id });
-            } else {
+            if (existingRejected.status === 'payment_pending') {
+                throw new ValidationError('This restaurant is already saved and its onboarding payment is pending. Log in with this phone number to complete the payment.');
+            }
+            if (existingRejected.rejectionReason === 'Disabled by admin') {
+                throw new ValidationError('This restaurant account has been disabled. Please contact support.');
+            }
+            if (existingRejected.status !== 'rejected') {
                 throw new ValidationError('Restaurant with this name and owner phone already exists');
             }
         }
 
+        // A fee paid on an earlier, rejected application is never charged again
+        const paidEarlier = existingRejected?.onboardingPayment?.status === 'paid'
+            ? existingRejected.onboardingPayment
+            : null;
+
+        const normalizedRestaurantType = normalizeRestaurantType(restaurantType);
+        if (restaurantType && !normalizedRestaurantType) {
+            throw new ValidationError('Restaurant type is invalid');
+        }
+        const onboardingQuote = normalizedRestaurantType && zoneId
+            ? await buildOnboardingQuote({ zoneId, restaurantType: normalizedRestaurantType })
+            : null;
+        const onboardingFeeDue = !paidEarlier
+            && (await isRestaurantOnboardingPaymentEnabled())
+            && Number(onboardingQuote?.finalAmount) > 0;
+
+        if (existingRejected) {
+            await FoodRestaurant.deleteOne({ _id: existingRejected._id });
+        }
+
         const restaurant = await FoodRestaurant.create({
+            restaurantType: normalizedRestaurantType || undefined,
+            status: onboardingFeeDue ? 'payment_pending' : 'pending',
+            onboardingPayment: paidEarlier || { status: onboardingFeeDue ? 'pending' : 'not_required' },
+            submittedForApprovalAt: onboardingFeeDue ? undefined : new Date(),
             restaurantName,
             restaurantNameNormalized,
             ownerName,
@@ -588,6 +622,23 @@ export const registerRestaurant = async (payload, files) => {
             console.error('Failed to create outlet timings for new restaurant:', e);
         }
 
+        if (paidEarlier) {
+            await FoodOnboardingPayment.updateMany(
+                { restaurantId: existingRejected._id },
+                { $set: { restaurantId: restaurant._id } }
+            );
+        }
+
+        const onboarding = {
+            paymentRequired: onboardingFeeDue,
+            // Short-lived credential: an unapproved restaurant has no access token
+            onboardingToken: onboardingFeeDue ? signOnboardingToken(restaurant._id) : null,
+            quote: onboardingFeeDue ? onboardingQuote : null
+        };
+
+        // Admins are told after payment, by finalizeOnboardingPayment
+        if (onboardingFeeDue) return { ...restaurant.toObject(), onboarding };
+
         try {
             const { notifyAdminsSafely } = await import('../../../../core/notifications/firebase.service.js');
             void notifyAdminsSafely({
@@ -603,7 +654,7 @@ export const registerRestaurant = async (payload, files) => {
             console.error('Failed to notify admins of new restaurant registration:', e);
         }
 
-        return restaurant.toObject();
+        return { ...restaurant.toObject(), onboarding };
     } catch (err) {
         // Handle uniqueness conflicts deterministically (race-safe).
         if (err && (err.code === 11000 || err?.name === 'MongoServerError')) {

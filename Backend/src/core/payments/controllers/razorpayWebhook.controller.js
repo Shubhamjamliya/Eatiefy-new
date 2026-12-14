@@ -1,3 +1,8 @@
+import {
+  findOnboardingPaymentByGatewayOrderId,
+  finalizeOnboardingPayment,
+  cancelOnboardingPayment,
+} from '../../../modules/food/restaurant/services/onboardingPayment.service.js';
 import crypto from 'crypto';
 import mongoose from 'mongoose';
 import { FoodOrder } from '../../../modules/food/orders/models/order.model.js';
@@ -91,7 +96,17 @@ async function handleCapturedPayment(payment, eventRef) {
 
   // Regular checkout flow
   const transaction = await findTransactionByGatewayOrder(payment?.order_id);
-  if (!transaction) return handleIntentCapture(payment);
+  if (!transaction) {
+    // Restaurant onboarding fees share this endpoint; finalize is safe to repeat
+    const fee = await findOnboardingPaymentByGatewayOrderId(payment?.order_id);
+    if (!fee) return handleIntentCapture(payment);
+    if (Number(payment.amount) !== Number(fee.amountPaise)) {
+      logger.error(`Webhook [payment.captured]: onboarding amount mismatch for ${payment.order_id}`);
+      return null;
+    }
+    await finalizeOnboardingPayment({ payment: fee, razorpayPaymentId: payment.id, signatureVerified: true, confirmedVia: 'webhook' });
+    return null;
+  }
 
   const result = await financeService.capturePayment(transaction.orderId, {
     method: 'razorpay',
@@ -111,7 +126,17 @@ async function handleCapturedPayment(payment, eventRef) {
 
 async function handleFailedPayment(payment) {
   const transaction = await findTransactionByGatewayOrder(payment?.order_id);
-  if (!transaction) return null;
+  if (!transaction) {
+    const fee = await findOnboardingPaymentByGatewayOrderId(payment?.order_id);
+    if (fee) {
+      await cancelOnboardingPayment(fee.restaurantId, {
+        razorpayOrderId: payment.order_id,
+        status: 'failed',
+        reason: payment.error_description || 'Payment failed at gateway',
+      });
+    }
+    return null;
+  }
   await financeService.recordPaymentAttemptFailure(transaction.orderId, {
     gatewayPaymentId: String(payment.id || ''),
     reason: String(payment.error_description || payment.error_reason || 'Payment attempt failed'),

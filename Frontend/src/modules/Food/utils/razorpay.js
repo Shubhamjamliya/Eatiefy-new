@@ -43,6 +43,11 @@ export const loadRazorpayScript = (retries = 3) => {
   });
 };
 
+/** Load the Razorpay SDK early so checkout opens without a wait */
+export const preloadRazorpayScript = () => {
+  loadRazorpayScript().catch(() => {});
+};
+
 /**
  * Initialize Razorpay payment
  * @param {Object} options - Payment options

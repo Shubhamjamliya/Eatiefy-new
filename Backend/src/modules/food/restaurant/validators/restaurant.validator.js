@@ -71,6 +71,7 @@ const restaurantRegisterSchema = z.object({
     latitude: z.string().optional(),
     longitude: z.string().optional(),
     zoneId: z.string().optional(),
+    restaurantType: z.string().optional(),
     cuisines: z
         .string()
         .optional()
