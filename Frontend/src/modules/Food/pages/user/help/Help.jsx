@@ -406,10 +406,10 @@ export default function Help() {
                       We'll respond within 24 hours
                     </p>
                     <a
-                      href="mailto:support@tuggo.com"
+                      href="mailto:support@eatiefy.com"
                       className="text-sm text-primary hover:underline font-medium"
                     >
-                      support@tuggo.com
+                      support@eatiefy.com
                     </a>
                   </div>
                 </div>

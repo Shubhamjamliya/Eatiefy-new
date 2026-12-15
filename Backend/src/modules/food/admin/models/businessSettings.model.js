@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const businessSettingsSchema = new mongoose.Schema(
     {
         companyName: { type: String, required: true, default: 'Eatiefy' },
-        email: { type: String, required: true, default: 'admin@tuggo.com' },
+        email: { type: String, required: true, default: 'admin@eatiefy.com' },
         phone: {
             countryCode: { type: String, default: '+91' },
             number: { type: String, default: '' }
@@ -34,7 +34,7 @@ const businessSettingsSchema = new mongoose.Schema(
             url: { type: String, default: '' },
             publicId: { type: String, default: '' }
         },
-        supportEmail: { type: String, default: 'support@tuggo.com' },
+        supportEmail: { type: String, default: 'support@eatiefy.com' },
         supportPhone: { type: String, default: '+91 1234567890' },
         supportHours: { type: String, default: '24/7 Availability' },
         termsAndConditionsPdf: {

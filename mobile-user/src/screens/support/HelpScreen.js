@@ -415,8 +415,8 @@ export default function HelpScreen() {
                       Mail,
                       "Email Support",
                       "We'll respond within 24 hours",
-                      <Pressable onPress={() => Linking.openURL("mailto:support@tuggo.com").catch(() => {})}>
-                        <Text style={[styles.contactLink, { color: colors.primary }]}>support@tuggo.com</Text>
+                      <Pressable onPress={() => Linking.openURL("mailto:support@eatiefy.com").catch(() => {})}>
+                        <Text style={[styles.contactLink, { color: colors.primary }]}>support@eatiefy.com</Text>
                       </Pressable>,
                     )}
                     {contact(

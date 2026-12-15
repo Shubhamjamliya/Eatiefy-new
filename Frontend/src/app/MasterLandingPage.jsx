@@ -30,7 +30,7 @@ export default function MasterLandingPage() {
     heroHeadline: settings?.heroHeadline || "India’s #1 food delivery app",
     heroSubtitle: settings?.heroSubtitle || "Experience fast & easy online ordering on the Eatiefy app",
     heroBgImage: settings?.heroBgImage || "/images/hero_bg.png",
-    googlePlayUrl: settings?.playStoreUrl || settings?.googlePlayUrl || settings?.appLinks?.playStore || "https://play.google.com/store/apps/details?id=com.indian.Tuggo.user",
+    googlePlayUrl: settings?.playStoreUrl || settings?.googlePlayUrl || settings?.appLinks?.playStore || "https://play.google.com/store/apps/details?id=com.eatiefy.user",
     appStoreUrl: settings?.appStoreUrl || settings?.appLinks?.appStore || "#get-app-section",
     restaurantsCount: settings?.restaurantsCount || "3,00,000+",
     citiesCount: settings?.citiesCount || "800+",

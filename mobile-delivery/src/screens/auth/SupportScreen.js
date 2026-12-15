@@ -1,5 +1,5 @@
 // help/PublicSupportV2 (/support): static "Help & Support" for riders, reachable logged out from
-// SignIn. The web hard-codes support@thetuggo.com / +91 9917675609 (a stale brand); here the email
+// SignIn. The web hard-codes support@eatiefy.com / +91 9917675609 (a stale brand); here the email
 // and phone come from the admin business settings (supportEmail / supportPhone), falling back to
 // the web's values when those are empty. Back is navigate(-1).
 import { Clock, Mail, MessageSquare, Phone, ArrowLeft } from "lucide-react-native";
@@ -12,7 +12,7 @@ import { shadow, tw } from "../../theme/tokens";
 
 const NAVY = "#1A2642";
 const RED = "#E53935";
-const WEB_EMAIL = "support@thetuggo.com";
+const WEB_EMAIL = "support@eatiefy.com";
 const WEB_PHONE = "9917675609";
 
 const FAQS = [

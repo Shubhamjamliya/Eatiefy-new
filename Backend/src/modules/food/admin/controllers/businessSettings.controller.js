@@ -9,7 +9,7 @@ export async function getBusinessSettings(req, res, next) {
             // Create default settings if none exist
             settings = await FoodBusinessSettings.create({
                 companyName: 'Eatiefy',
-                email: 'admin@tuggo.com'
+                email: 'admin@eatiefy.com'
             });
         }
         return sendResponse(res, 200, 'Business settings fetched successfully', settings);
@@ -188,7 +188,7 @@ export async function updateBusinessToggles(req, res, next) {
         if (!settings) {
             settings = await FoodBusinessSettings.create({
                 companyName: 'Eatiefy',
-                email: 'admin@tuggo.com',
+                email: 'admin@eatiefy.com',
             });
         }
 

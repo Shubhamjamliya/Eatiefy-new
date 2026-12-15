@@ -108,6 +108,8 @@ const iconMap = {
   X,
 }
 
+const FALLBACK_LOGO = '/logo.png'
+
 export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange }) {
   const location = useLocation()
   const [searchQuery, setSearchQuery] = useState("")
@@ -773,14 +775,15 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
             {!isVisuallyCollapsed && (
               <div className="flex items-center gap-2 animate-[slideIn_0.3s_ease-out]">
                 <div className="w-24 h-12 rounded-lg flex items-center justify-center shadow-black/20">
-                  {logoUrl ? (
+                  {(logoUrl || FALLBACK_LOGO) ? (
                     <img
-                      src={logoUrl}
+                      src={logoUrl || FALLBACK_LOGO}
                       alt={companyName || "Company"}
                       className="w-24 h-10 object-contain"
                       loading="lazy"
                       onError={(e) => {
-                        e.currentTarget.style.display = 'none'
+                        if (!e.currentTarget.src.endsWith(FALLBACK_LOGO)) e.currentTarget.src = FALLBACK_LOGO
+                        else e.currentTarget.style.display = 'none'
                       }}
                     />
                   ) : companyName ? (
@@ -796,14 +799,15 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
             {isVisuallyCollapsed && (
               <div className="w-full flex items-center justify-center">
                 <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center shadow-lg shadow-black/20 ring-1 ring-white/10">
-                  {logoUrl ? (
+                  {(logoUrl || FALLBACK_LOGO) ? (
                     <img
-                      src={logoUrl}
+                      src={logoUrl || FALLBACK_LOGO}
                       alt={companyName || "Company"}
                       className="w-10 h-10 object-contain"
                       loading="lazy"
                       onError={(e) => {
-                        e.currentTarget.style.display = 'none'
+                        if (!e.currentTarget.src.endsWith(FALLBACK_LOGO)) e.currentTarget.src = FALLBACK_LOGO
+                        else e.currentTarget.style.display = 'none'
                       }}
                     />
                   ) : (

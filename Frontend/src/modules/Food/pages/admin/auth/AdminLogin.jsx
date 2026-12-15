@@ -109,7 +109,7 @@ export default function AdminLogin() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className={fieldClass}
-                    placeholder="admin@tuggo.com"
+                    placeholder="admin@eatiefy.com"
                   />
                 </div>
               </div>
