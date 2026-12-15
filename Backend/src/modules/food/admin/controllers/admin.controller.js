@@ -1681,7 +1681,7 @@ export async function processRefund(req, res, next) {
                 {
                     title: 'Refund Processed! 💸',
                     body: `Your refund of ₹${refundAmount || order.totalAmount || order.total || 0} for Order #${order.orderId} has been processed successfully.`,
-                    image: 'https://eatiefy.com/logo.png',
+                    image: 'https://app.eatiefy.com/logo.png',
                     data: {
                         type: 'refund_processed',
                         orderId: String(order.orderId),

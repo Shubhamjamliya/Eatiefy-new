@@ -14,7 +14,7 @@ import { connectDB, disconnectDB } from '../src/config/db.js';
 const APPLY = process.argv.includes('--apply');
 const u = (id, w = 600) => `https://images.unsplash.com/photo-${id}?w=${w}&q=80`;
 const oid = (s) => new mongoose.Types.ObjectId(s);
-const LOGO = 'https://eatiefy.com/logo.png';
+const LOGO = 'https://app.eatiefy.com/logo.png';
 
 const IMG = {
     masalaDosaThali: '1668236543090-82eba5ee5976',

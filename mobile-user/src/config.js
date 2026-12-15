@@ -13,7 +13,13 @@ export const API_BASE_URL = required(
   process.env.EXPO_PUBLIC_API_BASE_URL,
 );
 
-export const SOCKET_URL = required("EXPO_PUBLIC_SOCKET_URL", process.env.EXPO_PUBLIC_SOCKET_URL);
+// Accepts either name (the docs and .env.example use SOCKET_BASE_URL); falls back to the API host.
+export const SOCKET_URL = required(
+  "EXPO_PUBLIC_SOCKET_URL",
+  process.env.EXPO_PUBLIC_SOCKET_URL ||
+    process.env.EXPO_PUBLIC_SOCKET_BASE_URL ||
+    API_BASE_URL.replace(/\/api(\/v\d+)?$/i, ""),
+);
 
 export const GOOGLE_MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 

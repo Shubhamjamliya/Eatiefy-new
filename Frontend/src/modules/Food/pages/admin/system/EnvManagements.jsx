@@ -722,7 +722,7 @@ function MobileAppsNote() {
         </table>
         <ul className="space-y-1 border-t border-rose-100 bg-rose-50/40 px-4 py-3 text-xs text-slate-600 dark:border-rose-500/20 dark:bg-slate-900/40 dark:text-slate-300">
           <li>• Changing any of these needs a new APK build.</li>
-          <li>• The two addresses are optional in production: they default to https://eatiefy.com.</li>
+          <li>• The two addresses are optional in production: they default to https://app.eatiefy.com.</li>
           <li>• Delivery app: set <code className="font-semibold">EXPO_PUBLIC_ANDROID_CERT_SHA1</code> to the release key's SHA-1 if the Maps key is restricted to Android apps.</li>
         </ul>
       </div>

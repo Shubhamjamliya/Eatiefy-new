@@ -8,7 +8,7 @@ import { API_BASE_URL } from '@/services/api/config.js'
 // domain). The wsrv.nl proxy cannot fetch from eatiefy.com (it answers 404 "Invalid or unsupported
 // image format"), so images from these hosts are always loaded directly.
 const OWN_IMAGE_HOSTS = (() => {
-  const hosts = new Set(['eatiefy.com', 'www.eatiefy.com'])
+  const hosts = new Set(['eatiefy.com', 'www.eatiefy.com', 'app.eatiefy.com'])
   try { if (typeof window !== 'undefined') hosts.add(window.location.hostname) } catch {}
   try { if (API_BASE_URL && /^https?:\/\//i.test(API_BASE_URL)) hosts.add(new URL(API_BASE_URL).hostname) } catch {}
   return hosts
