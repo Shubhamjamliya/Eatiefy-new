@@ -12,13 +12,13 @@ module.exports = {
     name: "Eatiefy Restaurant",
     slug: "eatiefy-restaurant",
     scheme: "eatiefy-restaurant",
-    version: "1.0.0",
+    version: "1.0.1",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
     android: {
       package: "com.eatiefy.restaurant",
-      versionCode: 1,
+      versionCode: 2,
       adaptiveIcon: {
         foregroundImage: "./assets/android-icon-foreground.png",
         backgroundImage: "./assets/android-icon-background.png",
@@ -40,6 +40,7 @@ module.exports = {
       blockedPermissions: ["android.permission.RECORD_AUDIO"],
     },
     plugins: [
+      "../signing-plugin.js",
       [
         "expo-build-properties",
         {

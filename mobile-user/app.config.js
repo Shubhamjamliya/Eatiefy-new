@@ -12,13 +12,13 @@ module.exports = {
     name: "Eatiefy",
     slug: "eatiefy-user",
     scheme: "eatiefy",
-    version: "1.0.0",
+    version: "1.0.1",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
     android: {
       package: "com.eatiefy.user",
-      versionCode: 1,
+      versionCode: 2,
       adaptiveIcon: {
         foregroundImage: "./assets/android-icon-foreground.png",
         backgroundImage: "./assets/android-icon-background.png",
@@ -35,6 +35,7 @@ module.exports = {
       blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],
     },
     plugins: [
+      "../signing-plugin.js",
       [
         "expo-build-properties",
         {

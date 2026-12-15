@@ -22,3 +22,9 @@ node_modules
 keystore/*
 !keystore/.gitkeep
 aab/*.aab
+
+# release signing + secrets (never commit)
+*.jks
+*.keystore
+key.properties
+google-services (*).json

@@ -1,21 +1,22 @@
 {
   "project_info": {
-    "project_number": "184167868474",
-    "project_id": "hungryman-a464c",
-    "storage_bucket": "hungryman-a464c.firebasestorage.app"
+    "project_number": "1038088931256",
+    "firebase_url": "https://eatiefy-11306-default-rtdb.firebaseio.com",
+    "project_id": "eatiefy-11306",
+    "storage_bucket": "eatiefy-11306.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:184167868474:android:3d44fabe1521a40840ed03",
+        "mobilesdk_app_id": "1:1038088931256:android:65d3b8d329bfea1c31314d",
         "android_client_info": {
-          "package_name": "com.hungryman.delivery"
+          "package_name": "com.eatiefy.delivery"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCicI6R_1zHs9x9DsrMsKHhhFZ0bZiOOZs"
+          "current_key": "AIzaSyAsuDttI5RpA_wY2Q7BGBK2e2kTVmMm3gQ"
         }
       ],
       "services": {
@@ -26,15 +27,15 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:184167868474:android:30ebfa011d15932640ed03",
+        "mobilesdk_app_id": "1:1038088931256:android:c2f879cf158b5a1631314d",
         "android_client_info": {
-          "package_name": "com.hungryman.restaurant"
+          "package_name": "com.eatiefy.restaurant"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCicI6R_1zHs9x9DsrMsKHhhFZ0bZiOOZs"
+          "current_key": "AIzaSyAsuDttI5RpA_wY2Q7BGBK2e2kTVmMm3gQ"
         }
       ],
       "services": {
@@ -45,15 +46,15 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:184167868474:android:8974d9f639410d4b40ed03",
+        "mobilesdk_app_id": "1:1038088931256:android:1d31ff698521973031314d",
         "android_client_info": {
-          "package_name": "com.hungryman.user"
+          "package_name": "com.eatiefy.user"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCicI6R_1zHs9x9DsrMsKHhhFZ0bZiOOZs"
+          "current_key": "AIzaSyAsuDttI5RpA_wY2Q7BGBK2e2kTVmMm3gQ"
         }
       ],
       "services": {
