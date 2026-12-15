@@ -23,7 +23,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { updateProfile } from "../../api";
+import { updateProfile, validateReferralCode } from "../../api";
 import AccountDialog from "../../components/account/AccountDialog";
 import FadeInUp from "../../components/account/FadeInUp";
 import LoginDecor from "../../components/account/LoginDecor";
@@ -78,6 +78,8 @@ function LoginScreenContent() {
   const [resendTimer, setResendTimer] = useState(0);
   const [showNameModal, setShowNameModal] = useState(false);
   const [newName, setNewName] = useState("");
+  const [referralCode, setReferralCode] = useState("");
+  const [referralError, setReferralError] = useState("");
   const [isUpdatingName, setIsUpdatingName] = useState(false);
   // Set when verify logged in an existing account that has no name yet (web's tempAuth path).
   const [tempAuth, setTempAuth] = useState(null);
@@ -222,10 +224,24 @@ function LoginScreenContent() {
     try {
       setIsUpdatingName(true);
       if (pendingVerify) {
+        const ref = referralCode.trim();
+        if (ref) {
+          let valid = true;
+          try {
+            valid = await validateReferralCode(ref);
+          } catch {
+            valid = true; // network hiccup: let the server decide
+          }
+          if (!valid) {
+            setReferralError("Invalid referral code. Please check it or clear the field.");
+            return;
+          }
+        }
         await verifyOtp({
           phone: pendingVerify.phone,
           otp: pendingVerify.otp,
           name: newName.trim(),
+          ref: ref || undefined,
           fcmToken: pendingVerify.fcmToken,
         });
         setPendingVerify(null);
@@ -486,6 +502,25 @@ function LoginScreenContent() {
               style={styles.nameInput}
             />
           </View>
+          {pendingVerify ? (
+            <View style={styles.nameField}>
+              <Text style={styles.nameLabel}>REFERRAL CODE (OPTIONAL)</Text>
+              <TextInput
+                value={referralCode}
+                onChangeText={(t) => {
+                  setReferralCode(t.trim());
+                  setReferralError("");
+                }}
+                placeholder="e.g. K7M2QX"
+                placeholderTextColor={tw.gray400}
+                selectionColor={RED}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                style={styles.nameInput}
+              />
+              {referralError ? <Text style={{ color: "#dc2626", fontSize: 12, marginTop: 4 }}>{referralError}</Text> : null}
+            </View>
+          ) : null}
           <Pressable
             onPress={handleNameSubmit}
             disabled={isUpdatingName || !newName.trim()}

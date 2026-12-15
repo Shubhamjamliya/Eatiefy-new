@@ -30,6 +30,17 @@ import { ProfileDetailsV2 } from './pages/profile/ProfileDetailsV2';
 import TermsAndConditionsV2 from './pages/TermsAndConditionsV2';
 import PrivacyPolicyV2 from './pages/PrivacyPolicyV2';
 import NotificationsV2 from './pages/NotificationsV2';
+import { ReferAndEarnV2 } from './pages/profile/ReferAndEarnV2';
+import { YourReferralsV2 } from './pages/profile/YourReferralsV2';
+
+// /signup?ref=CODE links land here: remember the code for the signup form, then go to login.
+const SignupRedirect = () => {
+  const ref = new URLSearchParams(window.location.search).get('ref');
+  try {
+    if (ref) localStorage.setItem('deliverySignupRef', ref.trim());
+  } catch { /* ignore */ }
+  return <Navigate to="/food/delivery/login" replace />;
+};
 
 
 
@@ -41,7 +52,7 @@ const DeliveryV2Router = () => {
         <Route path="welcome" element={<Welcome />} />
         <Route path="login" element={<SignIn />} />
         <Route path="otp" element={<OTP />} />
-        <Route path="signup" element={<Navigate to="/food/delivery/login" replace />} />
+        <Route path="signup" element={<SignupRedirect />} />
         <Route path="signup/details" element={<SignupStep1 />} />
         <Route path="signup/documents" element={<SignupStep2 />} />
         <Route path="terms" element={<TermsAndConditionsV2 />} />
@@ -59,6 +70,8 @@ const DeliveryV2Router = () => {
         <Route path="profile/details" element={<ProtectedRoute><ProfileDetailsV2 /></ProtectedRoute>} />
         <Route path="profile/bank" element={<ProtectedRoute><ProfileBankV2 /></ProtectedRoute>} />
         <Route path="profile/documents" element={<ProtectedRoute><ProfileDocsV2 /></ProtectedRoute>} />
+        <Route path="profile/refer-and-earn" element={<ProtectedRoute><ReferAndEarnV2 /></ProtectedRoute>} />
+        <Route path="profile/your-referrals" element={<ProtectedRoute><YourReferralsV2 /></ProtectedRoute>} />
         
         {/* Support Systems */}
         <Route path="support" element={<PublicSupportV2 />} />

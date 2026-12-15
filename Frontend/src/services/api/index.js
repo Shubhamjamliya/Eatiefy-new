@@ -154,6 +154,7 @@ const removeDeliveryPushDevice = createRemovePushDevice(deliveryClient);
 
 /** Auth API - user OTP + admin login via new backend */
 export const authAPI = {
+  validateReferralCode: (code) => authService.validateUserReferralCode(code),
   sendOTP: (phone, _purpose = "login", _email = null) => {
     if (!phone) return Promise.reject(new Error("Phone is required"));
     return authService.requestUserOtp(phone);
@@ -1499,6 +1500,8 @@ export const deliveryAPI = {
     })),
   getReferralStats: () =>
     deliveryClient.get("/food/delivery/referrals/stats"),
+  getReferralDetails: () =>
+    deliveryClient.get("/food/delivery/referrals/details"),
   logout: (refreshToken, fcmToken = null, platform = "web") => {
     deliveryMeCached = null;
     deliveryMeCacheTime = 0;

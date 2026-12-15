@@ -5,7 +5,7 @@ import { getDeliveryCashLimitSettings, getDeliveryEmergencyHelp } from '../../ad
 import { DeliveryBonusTransaction } from '../../admin/models/deliveryBonusTransaction.model.js';
 import { validateDeliveryRegisterDto, validateDeliveryProfileUpdateDto, validateDeliveryBankDetailsDto } from '../validators/delivery.validator.js';
 import { sendResponse } from '../../../../utils/response.js';
-import { getDeliveryReferralStats } from '../services/deliveryReferral.service.js';
+import { getDeliveryReferralStats, getDeliveryReferralDetails } from '../services/deliveryReferral.service.js';
 
 export const registerDeliveryPartnerController = async (req, res, next) => {
     try {
@@ -273,6 +273,15 @@ export const getDeliveryReferralStatsController = async (req, res, next) => {
         const deliveryPartnerId = req.user?.userId;
         const stats = await getDeliveryReferralStats(deliveryPartnerId);
         return sendResponse(res, 200, 'Referral stats fetched successfully', { stats });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getDeliveryReferralDetailsController = async (req, res, next) => {
+    try {
+        const details = await getDeliveryReferralDetails(req.user?.userId);
+        return sendResponse(res, 200, 'Referral details fetched successfully', details);
     } catch (error) {
         next(error);
     }

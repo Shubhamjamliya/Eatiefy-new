@@ -387,6 +387,7 @@ orderSchema.index({ 'payment.status': 1, createdAt: -1 });
 orderSchema.index({ 'payment.method': 1, createdAt: -1 });
 
 orderSchema.pre('save', async function (next) {
+    this.$locals.orderStatusChanged = this.isModified('orderStatus');
     if (!this.order_id) {
         const timestamp = Date.now().toString().slice(-4);
         const random = Math.floor(100 + Math.random() * 900);
@@ -397,6 +398,20 @@ orderSchema.pre('save', async function (next) {
         this.orderId = this.order_id;
     }
     next();
+});
+
+/*
+ * Commission-mode user referrals are paid out the moment a user's first order
+ * is delivered (see userReferral.service.js), not at signup - so a cancelled
+ * or never-paid order pays nothing. Hooked here so it fires regardless of
+ * which service (rider, restaurant takeaway, admin) made the 'delivered' transition.
+ */
+orderSchema.post('save', function (doc) {
+    if (!doc?.$locals?.orderStatusChanged) return;
+    if (String(doc.orderStatus || '') !== 'delivered') return;
+    import('../../user/services/userReferral.service.js')
+        .then(({ payUserReferralCommissionOnDelivery }) => payUserReferralCommissionOnDelivery(doc))
+        .catch(() => {});
 });
 
 export const FoodOrder = mongoose.model('FoodOrder', orderSchema);

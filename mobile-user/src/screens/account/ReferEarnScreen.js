@@ -2,6 +2,7 @@
 import { ArrowLeft, CircleCheck, CircleX, Clock3, Share2, Users, Wallet } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { getReferralDetails } from "../../api";
 import { buildReferralLink, referralShareText, shareReferral } from "../../components/account/referral";
 import { Screen, Text, toast } from "../../components/ui";
@@ -36,6 +37,8 @@ const EMPTY_STATS = {
   referralCount: 0,
   totalReferralEarnings: 0,
   rewardAmount: 0,
+  commissionPercent: 0,
+  shortReferralCode: "",
   totalInvited: 0,
   creditedCount: 0,
   pendingCount: 0,
@@ -63,6 +66,8 @@ export default function ReferEarnScreen() {
             referralCount: Number(next.referralCount) || 0,
             totalReferralEarnings: Number(next.totalReferralEarnings) || 0,
             rewardAmount: Number(next.rewardAmount) || 0,
+            commissionPercent: Number(next.commissionPercent) || 0,
+            shortReferralCode: String(next.shortReferralCode || ""),
             totalInvited: Number(next.totalInvited) || 0,
             creditedCount: Number(next.creditedCount) || 0,
             pendingCount: Number(next.pendingCount) || 0,
@@ -86,8 +91,8 @@ export default function ReferEarnScreen() {
 
   const referralLink = buildReferralLink(userProfile);
   const shareText = useMemo(
-    () => referralShareText(companyName, stats.rewardAmount),
-    [companyName, stats.rewardAmount],
+    () => referralShareText(companyName, stats.rewardAmount, stats.commissionPercent, stats.shortReferralCode),
+    [companyName, stats.rewardAmount, stats.commissionPercent, stats.shortReferralCode],
   );
 
   const handleShare = async () => {
@@ -105,6 +110,16 @@ export default function ReferEarnScreen() {
       });
     } catch {
       toast.error("Unable to share right now");
+    }
+  };
+
+  const handleCopyCode = async () => {
+    if (!stats.shortReferralCode) return;
+    try {
+      await Clipboard.setStringAsync(stats.shortReferralCode);
+      toast.success("Referral code copied");
+    } catch {
+      toast.error("Unable to copy code");
     }
   };
 
@@ -134,14 +149,17 @@ export default function ReferEarnScreen() {
 
       <View style={[styles.card, { backgroundColor: cardBg }]}>
         <Text style={[styles.intro, { color: isDark ? tw.gray300 : tw.gray600 }]}>
-          Invite friends and earn when they sign up.
+          {stats.commissionPercent > 0
+            ? "Invite friends and earn when their first order is delivered."
+            : "Invite friends and earn when they sign up."}
         </Text>
         <View style={styles.twoCol}>
           <View style={[styles.tile, { backgroundColor: tileBg }]}>
-            <Text style={[styles.tileLabel, { color: muted }]}>Reward per invite</Text>
+            <Text style={[styles.tileLabel, { color: muted }]}>
+              {stats.commissionPercent > 0 ? "Commission on first order" : "Reward per invite"}
+            </Text>
             <Text style={[styles.tileValue, { color: colors.primary }]}>
-              {"₹"}
-              {stats.rewardAmount}
+              {stats.commissionPercent > 0 ? `${stats.commissionPercent}%` : `₹${stats.rewardAmount}`}
             </Text>
           </View>
           <View style={[styles.tile, { backgroundColor: tileBg }]}>
@@ -160,6 +178,17 @@ export default function ReferEarnScreen() {
           <Share2 size={16} color="#ffffff" />
           <Text style={styles.shareText}>Share Invite</Text>
         </Pressable>
+        {stats.shortReferralCode ? (
+          <View style={[styles.codeBox, { backgroundColor: tileBg }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.tileLabel, { color: muted }]}>Or share this code - for when a link can't be tapped</Text>
+              <Text style={[styles.codeValue, { color: strong }]}>{stats.shortReferralCode}</Text>
+            </View>
+            <Pressable onPress={handleCopyCode} style={styles.copyBtn}>
+              <Text style={[styles.copyText, { color: colors.primary }]}>Copy</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.threeCol}>
@@ -238,6 +267,10 @@ const styles = StyleSheet.create({
   h1: { fontSize: 20, fontWeight: "700" },
   card: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 40, marginBottom: 12, ...shadow.sm },
   intro: { fontSize: 14 },
+  codeBox: { marginTop: 12, borderRadius: 12, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  codeValue: { fontSize: 18, fontWeight: "700", letterSpacing: 3 },
+  copyBtn: { paddingHorizontal: 12, paddingVertical: 8 },
+  copyText: { fontSize: 14, fontWeight: "600" },
   twoCol: { flexDirection: "row", gap: 8, marginTop: 12 },
   tile: { flex: 1, borderRadius: 12, padding: 12 },
   tileLabel: { fontSize: 11 },

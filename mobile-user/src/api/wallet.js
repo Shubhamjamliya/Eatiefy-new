@@ -18,7 +18,15 @@ export async function verifyWalletTopupPayment(body) {
   return res;
 }
 
-// data.stats: {referralCount, totalReferralEarnings, rewardAmount}
+// GET /food/auth/user/validate-referral?code= (public) -> data.valid. True for an empty code.
+export async function validateReferralCode(code) {
+  const value = typeof code === "string" ? code.trim() : "";
+  if (!value) return true;
+  const res = await api.get("/food/auth/user/validate-referral", { params: { code: value } });
+  return res?.data?.valid === true;
+}
+
+// data.stats: {referralCount, totalReferralEarnings, rewardAmount, commissionPercent, shortReferralCode}
 export function getReferralStats() {
   return api.get("/food/user/referrals/stats");
 }

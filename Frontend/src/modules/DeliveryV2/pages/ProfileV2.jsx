@@ -322,7 +322,7 @@ export const ProfileV2 = () => {
               <p className="text-gray-500 text-xs font-medium">Invite friends to join the delivery partner fleet.</p>
             </div>
             <button
-              onClick={handleShareReferral}
+              onClick={() => navigate("/food/delivery/profile/refer-and-earn")}
               className="shrink-0 bg-black text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest shadow-md"
             >
               Share

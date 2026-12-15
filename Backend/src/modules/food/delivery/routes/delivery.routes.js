@@ -24,6 +24,7 @@ import {
     getEmergencyHelpController, 
     getCashLimitController, 
     getDeliveryReferralStatsController, 
+    getDeliveryReferralDetailsController,
     getActiveEarningAddonsController,
     updateDriverLocationBatchController
 } from '../controllers/delivery.controller.js';
@@ -100,6 +101,7 @@ router.get('/pocket-details', authMiddleware, requireRoles('DELIVERY_PARTNER'), 
 router.get('/emergency-help', authMiddleware, requireRoles('DELIVERY_PARTNER'), getEmergencyHelpController);
 router.get('/cash-limit', authMiddleware, requireRoles('DELIVERY_PARTNER'), getCashLimitController);
 router.get('/referrals/stats', authMiddleware, requireRoles('DELIVERY_PARTNER'), getDeliveryReferralStatsController);
+router.get('/referrals/details', authMiddleware, requireRoles('DELIVERY_PARTNER'), getDeliveryReferralDetailsController);
 
 // Delete account (Bearer DELIVERY_PARTNER)
 router.delete('/account', authMiddleware, requireRoles('DELIVERY_PARTNER'), deleteDeliveryAccountController);

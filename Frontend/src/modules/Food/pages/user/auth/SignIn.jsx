@@ -49,6 +49,16 @@ const BotanicalLeaf = ({ className = "w-8 h-8", rotate = 0, opacity = 0.85 }) =>
 
 export default function SignIn() {
   const navigate = useNavigate()
+  const [referralCode, setReferralCode] = useState(() => {
+    const fromUrl = String(new URLSearchParams(window.location.search).get("ref") || "").trim()
+    if (fromUrl) return fromUrl
+    try {
+      return sessionStorage.getItem("userReferralCode") || ""
+    } catch {
+      return ""
+    }
+  })
+  const [referralError, setReferralError] = useState("")
   const [searchParams] = useSearchParams()
 
   const [formData, setFormData] = useState({
@@ -116,9 +126,29 @@ export default function SignIn() {
         return
       }
       const fullPhone = `${countryCode} ${phoneDigits}`
+      const ref = String(referralCode || searchParams.get("ref") || "").trim()
+      if (ref) {
+        let valid = true
+        try {
+          valid = await authAPI.validateReferralCode(ref)
+        } catch {
+          valid = true // network hiccup: let the server decide
+        }
+        if (!valid) {
+          setReferralError("Invalid referral code. Please check it or clear the field.")
+          setIsLoading(false)
+          submittingRef.current = false
+          return
+        }
+      }
+      try {
+        if (ref) sessionStorage.setItem("userReferralCode", ref)
+        else sessionStorage.removeItem("userReferralCode")
+      } catch {
+        // ignore
+      }
       await authAPI.sendOTP(fullPhone, "login", null)
 
-      const ref = String(searchParams.get("ref") || "").trim()
       const authData = {
         method: "phone",
         phone: fullPhone,
@@ -296,6 +326,26 @@ export default function SignIn() {
                     autoComplete="tel-national"
                   />
                 </div>
+              </div>
+
+              {/* Referral code (optional) */}
+              <div className="w-full mt-3">
+                <input
+                  id="referralCode"
+                  name="referralCode"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="Referral code (optional)"
+                  value={referralCode}
+                  onChange={(e) => {
+                    setReferralCode(e.target.value.trim())
+                    setReferralError("")
+                  }}
+                  className={`w-full h-[48px] bg-white rounded-full shadow-[0_4px_22px_rgba(0,0,0,0.04)] border px-5 outline-none text-[15px] font-semibold tracking-wider placeholder:font-normal placeholder:text-gray-400 ${referralError ? "border-red-400" : "border-gray-100/90"}`}
+                />
+                {referralError && (
+                  <p className="text-xs text-red-500 font-medium mt-1.5 text-center" role="alert">{referralError}</p>
+                )}
               </div>
 
               {error && (

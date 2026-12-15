@@ -284,7 +284,7 @@ export default function ProfileScreen() {
                 </Text>
                 <Text style={styles.shareSub}>Invite friends to join the delivery partner fleet.</Text>
               </View>
-              <Pressable onPress={handleShareReferral} style={styles.shareBtn}>
+              <Pressable onPress={() => router.push("/profile/refer-and-earn")} style={styles.shareBtn}>
                 <Text style={styles.shareBtnText}>Share</Text>
               </Pressable>
             </View>

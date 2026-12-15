@@ -32,6 +32,9 @@ export default function SignupStep1() {
       panNumber: "",
       aadharNumber: ""
     }
+    try {
+      base.ref = localStorage.getItem("deliverySignupRef") || ""
+    } catch (e) {}
     if (saved) {
       try {
         return { ...base, ...JSON.parse(saved) }
@@ -290,6 +293,21 @@ export default function SignupStep1() {
           </div>
 
           {/* Email */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Referral code <span className="text-gray-400">(optional)</span>
+            </label>
+            <input
+              type="text"
+              name="ref"
+              value={formData.ref}
+              onChange={handleChange}
+              autoComplete="off"
+              className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 border-gray-300"
+              placeholder="Enter referral code"
+            />
+          </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Email <span className="text-red-500">*</span>

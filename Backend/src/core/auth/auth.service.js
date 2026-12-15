@@ -46,7 +46,8 @@ const sanitizeUserForAuthResponse = (userDoc = {}) => {
     profileImage: toSafeImageUrl(userDoc?.profileImage),
     gender: userDoc?.gender || null,
     referralCode: userDoc?.referralCode || "",
-    refCode: userDoc?.referralCode || "",
+    shortReferralCode: userDoc?.shortReferralCode || "",
+    refCode: userDoc?.shortReferralCode || userDoc?.referralCode || "",
     referralCount: Number(userDoc?.referralCount || 0),
     walletAmount: Number(userDoc?.walletAmount || 0),
   };
@@ -93,6 +94,42 @@ const sanitizeDeliveryForAuthResponse = (deliveryDoc = {}) => {
     refCode: deliveryDoc?.referralCode || "",
     createdAt: deliveryDoc?.createdAt,
   };
+};
+
+// Excludes visually ambiguous characters (0/O, 1/I/L) so a code can be read
+// aloud or typed from memory without mix-ups.
+const SHORT_REFERRAL_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const SHORT_REFERRAL_CODE_LENGTH = 6;
+
+export async function generateUniqueShortReferralCode() {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    let code = "";
+    for (let i = 0; i < SHORT_REFERRAL_CODE_LENGTH; i += 1) {
+      code += SHORT_REFERRAL_CODE_ALPHABET[crypto.randomInt(SHORT_REFERRAL_CODE_ALPHABET.length)];
+    }
+    const existing = await FoodUser.findOne({ shortReferralCode: code }).select("_id").lean();
+    if (!existing) return code;
+  }
+  // Astronomically unlikely after 10 tries at 32^6 combinations - fall back to
+  // something guaranteed unique rather than looping forever.
+  return `U${Date.now().toString(36).toUpperCase()}`;
+}
+
+/**
+ * Resolves a user-typed referral code (Mongo _id or the short human code) to the
+ * referrer's _id, or null when it matches nobody.
+ */
+export const resolveUserReferrerId = async (refRaw) => {
+  const ref = typeof refRaw === "string" ? refRaw.trim() : "";
+  if (!ref) return null;
+  if (mongoose.Types.ObjectId.isValid(ref)) {
+    const byId = await FoodUser.findOne({ _id: ref, isActive: { $ne: false } }).select("_id").lean();
+    if (byId) return byId._id;
+  }
+  const byShortCode = await FoodUser.findOne({ shortReferralCode: ref.toUpperCase(), isActive: { $ne: false } })
+    .select("_id")
+    .lean();
+  return byShortCode ? byShortCode._id : null;
 };
 
 export const requestUserOtp = async (phone) => {
@@ -220,13 +257,17 @@ export const verifyUserOtpAndLogin = async (
     userDoc.referralCode = String(userDoc._id);
     await userDoc.save();
   }
+  if (!userDoc.shortReferralCode) {
+    userDoc.shortReferralCode = await generateUniqueShortReferralCode();
+    await userDoc.save();
+  }
 
   // Referral crediting: only for brand new accounts.
   const refRaw = typeof ref === "string" ? String(ref).trim() : "";
-  if (isNewUser && refRaw) {
+  const referrerId = await resolveUserReferrerId(refRaw);
+  if (isNewUser && referrerId) {
     try {
-      if (mongoose.Types.ObjectId.isValid(refRaw)) {
-        const referrerId = new mongoose.Types.ObjectId(refRaw);
+      {
         if (String(referrerId) !== String(userDoc._id)) {
           const [referrer, settingsDoc] = await Promise.all([
             FoodUser.findById(referrerId).select("_id referralCount").lean(),
@@ -236,7 +277,11 @@ export const verifyUserOtpAndLogin = async (
           ]);
 
           if (referrer && settingsDoc) {
-            const reward = Math.max(
+            const commissionPercent = Math.max(
+              0,
+              Number(settingsDoc.referralCommissionPercent) || 0,
+            );
+            const flatReward = Math.max(
               0,
               Number(settingsDoc.referralRewardUser) || 0,
             );
@@ -245,8 +290,23 @@ export const verifyUserOtpAndLogin = async (
               Number(settingsDoc.referralLimitUser) || 0,
             );
 
-            if (
-              reward > 0 &&
+            if (commissionPercent > 0) {
+              // Commission mode: nothing is paid at signup. The reward is a % of
+              // the referee's first DELIVERED order, paid out later by the
+              // order-delivery hook (order.model.js post('save') -> referral
+              // commission service), which also enforces referralLimitUser.
+              userDoc.referredBy = referrerId;
+              await userDoc.save();
+
+              await FoodReferralLog.create({
+                referrerId,
+                refereeId: userDoc._id,
+                role: "USER",
+                rewardAmount: 0,
+                status: "pending",
+              });
+            } else if (
+              flatReward > 0 &&
               limit > 0 &&
               Number(referrer.referralCount || 0) < limit
             ) {
@@ -257,7 +317,7 @@ export const verifyUserOtpAndLogin = async (
                 referrerId,
                 refereeId: userDoc._id,
                 role: "USER",
-                rewardAmount: reward,
+                rewardAmount: flatReward,
                 status: "credited",
               });
 
@@ -266,16 +326,10 @@ export const verifyUserOtpAndLogin = async (
                   { _id: referrerId },
                   { $inc: { referralCount: 1 } },
                 ),
-                creditReferralReward(referrerId, reward, {
+                creditReferralReward(referrerId, flatReward, {
                   role: "USER",
                   refereeId: String(userDoc._id),
                   referralLogId: String(log._id),
-                }),
-                creditReferralReward(userDoc._id, reward, {
-                  role: "USER",
-                  referrerId: String(referrerId),
-                  referralLogId: String(log._id),
-                  note: "Signup via referral bonus",
                 }),
               ]);
             } else {
@@ -283,10 +337,10 @@ export const verifyUserOtpAndLogin = async (
                 referrerId,
                 refereeId: userDoc._id,
                 role: "USER",
-                rewardAmount: reward,
+                rewardAmount: flatReward,
                 status: "rejected",
                 reason:
-                  reward <= 0
+                  flatReward <= 0
                     ? "reward_disabled"
                     : limit <= 0
                       ? "limit_disabled"

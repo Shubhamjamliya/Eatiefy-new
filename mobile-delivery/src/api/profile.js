@@ -54,6 +54,11 @@ export function getReferralStats() {
   return api.get("/food/delivery/referrals/stats");
 }
 
+// GET /food/delivery/referrals/details -> {stats:{..., totalInvited, creditedCount, pendingCount, rejectedCount}, invitedFriends:[{id,name,phone,status,earnedAmount,invitedAt}]}
+export function getReferralDetails() {
+  return api.get("/food/delivery/referrals/details");
+}
+
 // DELETE /food/delivery/account (#12) -> null. No backend guard for an active trip or cash in hand.
 export function deleteAccount() {
   return api.delete("/food/delivery/account");

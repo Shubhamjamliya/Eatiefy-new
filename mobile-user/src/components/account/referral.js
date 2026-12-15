@@ -9,9 +9,10 @@ export function buildReferralLink(userProfile) {
   return refId ? `${ASSET_ORIGIN}/food/user/auth/login?ref=${encodeURIComponent(String(refId))}` : "";
 }
 
-export function referralShareText(companyName, rewardAmount) {
-  const rewardText = rewardAmount > 0 ? `₹${rewardAmount}` : "rewards";
-  return `Join ${companyName} and earn ${rewardText}.`;
+export function referralShareText(companyName, rewardAmount, commissionPercent = 0, shortCode = "") {
+  const rewardText = commissionPercent > 0 ? `${commissionPercent}% rewards` : rewardAmount > 0 ? `₹${rewardAmount}` : "rewards";
+  const codeText = shortCode ? ` My code: ${shortCode}.` : "";
+  return `Join ${companyName} and earn ${rewardText}.${codeText}`;
 }
 
 /**
