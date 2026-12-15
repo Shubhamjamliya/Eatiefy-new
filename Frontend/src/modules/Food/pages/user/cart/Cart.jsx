@@ -411,8 +411,20 @@ export default function Cart() {
       : selectedAddress || savedAddress || currentLocationAddress || null
   }, [deliveryAddressMode, currentLocationAddress, selectedAddress, savedAddress])
 
-  const takeawayAvailable = restaurantData?.takeawaySettings?.isEnabled === true
-  const payAtPickupAvailable = takeawayAvailable && restaurantData?.takeawaySettings?.payAtPickupEnabled === true
+  const [customSwitches, setCustomSwitches] = useState({})
+  useEffect(() => {
+    let alive = true
+    publicAPI.getCustomizationSettings()
+      .then((res) => {
+        const d = res?.data?.data ?? res?.data ?? {}
+        if (alive) setCustomSwitches(d.settings || d || {})
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [])
+  const switchOn = (key) => customSwitches[key] !== false
+  const takeawayAvailable = restaurantData?.takeawaySettings?.isEnabled === true && switchOn("takeaway_enabled")
+  const payAtPickupAvailable = takeawayAvailable && restaurantData?.takeawaySettings?.payAtPickupEnabled === true && switchOn("takeaway_pay_at_pickup_enabled")
   const isTakeaway = orderType === "takeaway" && takeawayAvailable
   const wantsPayAtPickup = isTakeaway && payAtPickupAvailable && payAtPickup
   const pickupAddressText = [restaurantData?.addressLine1, restaurantData?.area, restaurantData?.city]
@@ -1215,14 +1227,17 @@ export default function Cart() {
   const savings = pricing?.savings ?? Math.max(0, totalBeforeDiscount - total)
 
   // Determine if COD should be hidden
-  const isCodHidden = isTakeaway || onlinePaymentOnly || (maxCodAmount > 0 && total > maxCodAmount) || userProfile?.codEnabled === false
+  const isCodHidden = isTakeaway || onlinePaymentOnly || !switchOn("cod_enabled") || !switchOn("delivery_cod_enabled") || (maxCodAmount > 0 && total > maxCodAmount) || userProfile?.codEnabled === false
 
   // Ensure valid payment method is selected
+  const isWalletHidden = !switchOn("wallet_payment_enabled")
+  const isOnlineHidden = !switchOn("online_payment_enabled")
   useEffect(() => {
-    if (isCodHidden && selectedPaymentMethod === "cash") {
-      setSelectedPaymentMethod("razorpay")
-    }
-  }, [isCodHidden, selectedPaymentMethod, total])
+    const hiddenMap = { cash: isCodHidden, wallet: isWalletHidden, razorpay: isOnlineHidden }
+    if (!hiddenMap[selectedPaymentMethod]) return
+    const next = ["razorpay", "wallet", "cash"].find((id) => !hiddenMap[id])
+    if (next) setSelectedPaymentMethod(next)
+  }, [isCodHidden, isWalletHidden, isOnlineHidden, selectedPaymentMethod, total])
 
   // Calculate platform pricing comparison savings
   const platformPricingSavings = useMemo(() => {
@@ -3735,7 +3750,8 @@ export default function Cart() {
                           icon: <Zap className="w-5 h-5" />,
                           color: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400',
                           selectedColor: 'bg-emerald-500 text-white',
-                          badge: 'SECURE'
+                          badge: 'SECURE',
+                          hidden: isOnlineHidden
                         },
                         {
                           id: 'wallet',
@@ -3746,7 +3762,8 @@ export default function Cart() {
                           selectedColor: 'bg-blue-500 text-white',
                           subInfo: `Bal: ${RUPEE_SYMBOL}${walletBalance.toFixed(0)}`,
                           disabled: walletBalance < total,
-                          disabledText: 'Low Balance'
+                          disabledText: 'Low Balance',
+                          hidden: isWalletHidden
                         },
                         {
                           id: 'cash',

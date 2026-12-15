@@ -681,6 +681,26 @@ export const adminAPI = {
   /** Restaurant report (admin). */
   getRestaurantReport: (params = {}) =>
     adminClient.get("/food/admin/reports/restaurants", { params: { page: 1, limit: 1000, ...params } }),
+  /** Customization Settings: platform on/off switches (takeaway, payments, onboarding fee ...). */
+  getCustomizationSettings: () =>
+    apiClient.get("/food/admin/customization-settings", { contextModule: "admin" }),
+  updateCustomizationSettings: (data) =>
+    apiClient.patch("/food/admin/customization-settings", data, { contextModule: "admin" }),
+  /** Restaurant wallets: per-restaurant earnings, withdrawals and balance. */
+  getRestaurantWallets: (params) =>
+    apiClient.get("/food/admin/restaurant-wallet", { params, contextModule: "admin" }),
+  /** Top Restaurants (per zone + type). Query: zoneId, type (delivery|takeaway) */
+  getTopRestaurants: (params = {}) =>
+    apiClient.get("/food/admin/top-restaurants", { params, contextModule: "admin" }),
+  /** Save ordered top restaurants. Body: { zoneId, type, restaurantIds: [] } */
+  saveTopRestaurants: (body = {}) =>
+    apiClient.put("/food/admin/top-restaurants", body ?? {}, { contextModule: "admin" }),
+  /** What the platform itself earns (commission, fees, taxes, subscriptions) minus what it pays out. */
+  getAdminEarnings: (params = {}) =>
+    apiClient.get("/food/admin/admin-earnings", { params, contextModule: "admin" }),
+  /** Restaurant Earnings (admin) */
+  getRestaurantEarnings: (params = {}) =>
+    apiClient.get("/food/admin/restaurants/earnings", { params, contextModule: "admin" }),
   getTransactionReport: (params = {}) =>
     adminClient.get("/food/admin/reports/transactions", { params: { page: 1, limit: 1000, ...params } }),
   getTaxReport: (params = {}) =>
@@ -2220,5 +2240,6 @@ export const publicAPI = {
   getPrivacy: (key = "privacy") => userClient.get(`/food/pages/${key}`),
   getTerms: (key = "terms") => userClient.get(`/food/pages/${key}`),
   getBusinessSettings: () => apiClient.get("/food/admin/business-settings/public"),
+  getCustomizationSettings: () => apiClient.get("/food/admin/customization-settings/public"),
 };
 

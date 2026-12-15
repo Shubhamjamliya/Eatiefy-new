@@ -482,6 +482,26 @@ export function buildRestaurantOrderCardData(orderDoc, offeredAt = Date.now()) {
   };
 }
 
+// The new-order push. Repeats carry the original offeredAt, so the card's countdown never restarts.
+export function buildRestaurantNewOrderPush(orderDoc, offeredAt = Date.now(), ttlSeconds = null) {
+  return {
+    title: "New order received",
+    body: `Order #${orderDoc.order_id || orderDoc._id} is waiting for review.`,
+    sound: "default",
+    // Android: data-only, so the restaurant app's own service shows the new-order card
+    // (modules/order-alert) instead of the system drawing a plain notification. iOS / web unchanged.
+    androidDataOnly: true,
+    androidTtl: `${ttlSeconds || Math.round(RESTAURANT_ACCEPT_WINDOW_MS / 1000)}s`,
+    data: {
+      type: "new_order",
+      orderId: orderDoc._id.toString(),
+      orderMongoId: orderDoc._id?.toString?.() || "",
+      link: `/restaurant/orders/${orderDoc._id?.toString?.() || ""}`,
+      ...buildRestaurantOrderCardData(orderDoc, offeredAt),
+    },
+  };
+}
+
 export async function notifyRestaurantNewOrder(orderDoc) {
   try {
     if (!orderDoc || !canExposeOrderToRestaurant(orderDoc)) return;
@@ -508,24 +528,23 @@ export async function notifyRestaurantNewOrder(orderDoc) {
       );
     }
 
+    // Start the accept window and the repeating alarm (restaurantAcceptTimeout.service).
+    const offeredAt = new Date();
+    try {
+      const { FoodOrder } = await import('../models/order.model.js');
+      const started = await FoodOrder.findOneAndUpdate(
+        { _id: orderDoc._id, restaurantNotifiedAt: null },
+        { $set: { restaurantNotifiedAt: offeredAt, 'restaurantAlarm.active': true, 'restaurantAlarm.lastRingAt': offeredAt, 'restaurantAlarm.ringCount': 1 } },
+        { new: false },
+      ).select('_id').lean();
+      if (started) orderDoc.restaurantNotifiedAt = offeredAt;
+    } catch {
+      // Alarm bookkeeping must never block the first push.
+    }
+
     await notifyOwnerUrgentlySafely(
       { ownerType: "RESTAURANT", ownerId: orderDoc.restaurantId },
-      {
-        title: "New order received",
-        body: `Order #${orderDoc.order_id || orderDoc._id} is waiting for review.`,
-        sound: "default",
-        // Android: data-only, so the restaurant app's own service shows the new-order card
-        // (modules/order-alert) instead of the system drawing a plain notification. iOS / web unchanged.
-        androidDataOnly: true,
-        androidTtl: `${Math.round(RESTAURANT_ACCEPT_WINDOW_MS / 1000)}s`,
-        data: {
-          type: "new_order",
-          orderId: orderDoc._id.toString(),
-          orderMongoId: orderDoc._id?.toString?.() || "",
-          link: `/restaurant/orders/${orderDoc._id?.toString?.() || ""}`,
-          ...buildRestaurantOrderCardData(orderDoc),
-        },
-      },
+      buildRestaurantNewOrderPush(orderDoc, offeredAt.getTime()),
     );
     const { scheduleRestaurantResponseDelayAlert } = await import('../../admin/services/restaurantDelayAlert.service.js');
     await scheduleRestaurantResponseDelayAlert(orderDoc);

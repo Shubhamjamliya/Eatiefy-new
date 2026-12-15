@@ -81,6 +81,10 @@ const DeliveryEarnings = lazy(() => import("@food/pages/admin/delivery-partners/
 // Report Management
 const DailySales = lazy(() => import("@food/pages/admin/reports/DailySales"));
 const TransactionReport = lazy(() => import("@food/pages/admin/reports/TransactionReport"));
+const TopRestaurants = lazy(() => import("@food/pages/admin/restaurant/TopRestaurants"));
+const RestaurantEarnings = lazy(() => import("@food/pages/admin/restaurant/RestaurantEarnings"));
+const RestaurantWallet = lazy(() => import("@food/pages/admin/RestaurantWallet"));
+const AdminEarning = lazy(() => import("@food/pages/admin/reports/AdminEarning"));
 const AdminEarningReport = lazy(() => import("@food/pages/admin/reports/AdminEarningReport"));
 const ExpenseReport = lazy(() => import("@food/pages/admin/reports/ExpenseReport"));
 const DisbursementReportRestaurants = lazy(() => import("@food/pages/admin/reports/DisbursementReportRestaurants"));
@@ -104,6 +108,8 @@ const SubAdminsList = lazy(() => import("@food/pages/admin/subAdmins/SubAdminsLi
 // Business Settings
 const BusinessSetup = lazy(() => import("@food/pages/admin/settings/BusinessSetup"));
 const EmailTemplate = lazy(() => import("@food/pages/admin/settings/EmailTemplate"));
+const SweetShops = lazy(() => import("@food/pages/admin/system/SweetShops"));
+const CustomizationSettings = lazy(() => import("@food/pages/admin/system/CustomizationSettings"));
 const ThemeSettings = lazy(() => import("@food/pages/admin/settings/ThemeSettings"));
 const Gallery = lazy(() => import("@food/pages/admin/settings/Gallery"));
 const LoginSetup = lazy(() => import("@food/pages/admin/settings/LoginSetup"));
@@ -284,6 +290,11 @@ export default function AdminRouter() {
             <Route path="global-settings/daily-sales" element={<DailySales />} />
             <Route path="transaction-report" element={<TransactionReport />} />
             <Route path="admin-earning-report" element={<AdminEarningReport />} />
+            <Route path="admin-earning" element={<AdminEarning />} />
+            <Route path="restaurants/top-restaurants" element={<TopRestaurants />} />
+            <Route path="restaurants/earnings" element={<RestaurantEarnings />} />
+            <Route path="restaurant-earnings" element={<Navigate to="/admin/food/restaurants/earnings" replace />} />
+            <Route path="restaurant-wallet" element={<RestaurantWallet />} />
             <Route path="expense-report" element={<ExpenseReport />} />
             <Route path="disbursement-report/restaurants" element={<DisbursementReportRestaurants />} />
             <Route path="disbursement-report/deliverymen" element={<DisbursementReportDeliverymen />} />
@@ -312,6 +323,8 @@ export default function AdminRouter() {
             <Route path="payment-reconciliation" element={<PaymentReconciliation />} />
             <Route path="email-template" element={<EmailTemplate />} />
             <Route path="theme-settings" element={<ThemeSettings />} />
+            <Route path="customization-settings" element={<CustomizationSettings />} />
+            <Route path="sweet-shops" element={<SweetShops />} />
             <Route path="gallery" element={<Gallery />} />
             <Route path="login-setup" element={<LoginSetup />} />
             <Route path="business-settings/fcm-index" element={<FirebaseNotification />} />

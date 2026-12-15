@@ -10,6 +10,7 @@ import {
   checkRiderAvailability,
   createOrder,
   getAddonsByRestaurantId,
+  getCustomizationSettings,
   getCouponsByItemIdPublic,
   getMenuByRestaurantId,
   getOrders,
@@ -228,8 +229,18 @@ export default function CartScreen() {
     [deliveryAddressMode, currentLocationAddress, selectedAddress, savedAddress],
   );
 
-  const takeawayAvailable = restaurantData?.takeawaySettings?.isEnabled === true;
-  const payAtPickupAvailable = takeawayAvailable && restaurantData?.takeawaySettings?.payAtPickupEnabled === true;
+  const [custom, setCustom] = useState({});
+  useEffect(() => {
+    let alive = true;
+    getCustomizationSettings().then((s) => alive && setCustom(s || {})).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const switchOn = (key) => custom[key] !== false;
+  const takeawayAvailable = restaurantData?.takeawaySettings?.isEnabled === true && switchOn("takeaway_enabled");
+  const payAtPickupAvailable =
+    takeawayAvailable && restaurantData?.takeawaySettings?.payAtPickupEnabled === true && switchOn("takeaway_pay_at_pickup_enabled");
   const isTakeaway = orderType === "takeaway" && takeawayAvailable;
   const wantsPayAtPickup = isTakeaway && payAtPickupAvailable && payAtPickup;
   const pickupAddressText = [restaurantData?.addressLine1, restaurantData?.area, restaurantData?.city].filter(Boolean).join(", ");
@@ -614,10 +625,19 @@ export default function CartScreen() {
   const freeDeliveryUpTo = Number((pricing?.freeDeliveryUpTo ?? feeSettings.freeDeliveryUpTo) || 0);
 
   const isCodHidden =
-    isTakeaway || onlinePaymentOnly || (maxCodAmount > 0 && total > maxCodAmount) || userProfile?.codEnabled === false;
+    isTakeaway || onlinePaymentOnly || !switchOn("cod_enabled") || !switchOn("delivery_cod_enabled") || (maxCodAmount > 0 && total > maxCodAmount) || userProfile?.codEnabled === false;
+  const isWalletHidden = !switchOn("wallet_payment_enabled");
+  const isOnlineHidden = !switchOn("online_payment_enabled");
   useEffect(() => {
-    if (isCodHidden && selectedPaymentMethod === "cash") setSelectedPaymentMethod("razorpay");
-  }, [isCodHidden, selectedPaymentMethod]);
+    const hidden = {
+      cash: isCodHidden,
+      wallet: isWalletHidden,
+      razorpay: isOnlineHidden,
+    };
+    if (!hidden[selectedPaymentMethod]) return;
+    const next = ["razorpay", "wallet", "cash"].find((id) => !hidden[id]);
+    if (next) setSelectedPaymentMethod(next);
+  }, [isCodHidden, isWalletHidden, isOnlineHidden, selectedPaymentMethod]);
 
   const platformPricingSavings = useMemo(() => computePlatformSavings(cart, total), [cart, total]);
   const selectedPaymentLabel =
@@ -1299,6 +1319,8 @@ export default function CartScreen() {
         walletBalance={walletBalance}
         total={total}
         isCodHidden={isCodHidden}
+        isWalletHidden={isWalletHidden}
+        isOnlineHidden={isOnlineHidden}
       />
 
       <GstDialog

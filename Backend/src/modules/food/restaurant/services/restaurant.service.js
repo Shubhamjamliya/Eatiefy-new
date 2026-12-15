@@ -8,6 +8,7 @@ import { uploadRestaurantImage, uploadFileBuffer, resolveStoredUploadPath } from
 import { ValidationError } from '../../../../core/auth/errors.js';
 import mongoose from 'mongoose';
 import { FoodZone } from '../../admin/models/zone.model.js';
+import { FoodTopRestaurant } from '../../admin/models/topRestaurant.model.js';
 import { FoodOffer } from '../../admin/models/offer.model.js';
 import { FoodDiningRestaurant } from '../../dining/models/diningRestaurant.model.js';
 import Promocode from '../../../../models/Promocode.js';
@@ -1606,6 +1607,41 @@ export const listApprovedRestaurants = async (query = {}) => {
     // Accept both radiusKm (preferred) and maxDistance (legacy frontend param).
     const radiusKm = toFiniteNumber(query.radiusKm) ?? toFiniteNumber(query.maxDistance);
     const sortBy = parseSortBy(query.sortBy);
+
+    if (query.isSweetShop === 'true' || query.isSweetShop === true) {
+        filter.isSweetShop = true;
+    }
+
+    // Takeaway browsing: only restaurants that accept takeaway orders.
+    if (query.orderType === 'takeaway') {
+        filter['takeawaySettings.isEnabled'] = true;
+    }
+
+    // Admin-curated "Top Restaurants": surfaced first, in their saved order, only for the
+    // DEFAULT sort and a known zone. Users never see a ranking label. Nothing curated = unchanged.
+    let topObjectIds = [];
+    if (sortBy === null && zoneIdRaw && mongoose.Types.ObjectId.isValid(zoneIdRaw) && query.orderType !== 'dining') {
+        const topDoc = await FoodTopRestaurant.findOne({
+            zoneId: new mongoose.Types.ObjectId(zoneIdRaw),
+            type: query.orderType === 'takeaway' ? 'takeaway' : 'delivery',
+        }).select('restaurants').lean();
+        topObjectIds = (Array.isArray(topDoc?.restaurants) ? topDoc.restaurants : []).map((id) => new mongoose.Types.ObjectId(String(id)));
+    }
+    const topOrderStage = topObjectIds.length
+        ? [{
+            $addFields: {
+                __topOrder: {
+                    $let: {
+                        vars: { idx: { $indexOfArray: [topObjectIds, '$_id'] } },
+                        in: { $cond: [{ $gte: ['$$idx', 0] }, '$$idx', 1000000] },
+                    },
+                },
+            },
+        }]
+        : [];
+    const withTopOrder = (sortStage) => (topObjectIds.length
+        ? { $sort: { __topOrder: 1, ...sortStage.$sort } }
+        : sortStage);
     
     const hasCityOrState = (query.city && String(query.city).trim()) || (query.state && String(query.state).trim());
     
@@ -1638,6 +1674,7 @@ export const listApprovedRestaurants = async (query = {}) => {
         takeawaySettings: 1,
         status: 1,
         pureVegRestaurant: 1,
+        isSweetShop: 1,
         createdAt: 1,
         location: 1,
         openingTime: 1,
@@ -1715,7 +1752,8 @@ export const listApprovedRestaurants = async (query = {}) => {
                     computedZoneRank: { $ifNull: ['$zoneRank', 999] }
                 }
             },
-            sortStage
+            ...topOrderStage,
+            withTopOrder(sortStage)
         ];
 
         const [pageDocs, totalDocs] = await Promise.all([
@@ -1851,7 +1889,8 @@ export const listApprovedRestaurants = async (query = {}) => {
         { $match: finalFilter },
         ...lookupStages,
         { $addFields: { computedZoneRank: { $ifNull: ['$zoneRank', 999] } } },
-        sort
+        ...topOrderStage,
+        withTopOrder(sort)
     ];
 
     const [pageDocs, totalDocs] = await Promise.all([

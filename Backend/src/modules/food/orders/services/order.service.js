@@ -40,6 +40,7 @@ import { clearDeliveryOffersForOrder } from './order-dispatch.firebase.js';
 import * as deliveryService from './order-delivery.service.js';
 import { getDeliveryPartnerOrderCapacity } from '../../delivery/services/deliveryMultiOrderSettings.service.js';
 import * as paymentService from './order-payment.service.js';
+import { loadCustomizationSettings } from '../../admin/services/moduleAccess.service.js';
 import {
   enqueueOrderEvent,
   haversineKm,
@@ -158,6 +159,27 @@ export async function createOrder(userId, dto) {
     }
     if (isPayAtPickup && takeawayMethod !== "razorpay") {
       throw new ValidationError("Pay at Pickup is paid online at the restaurant");
+    }
+  }
+
+  // Admin Customization switches: refuse what the admin has switched off (the apps hide these too).
+  {
+    const flags = await loadCustomizationSettings();
+    if (isTakeaway && !flags.takeaway_enabled) {
+      throw new ValidationError("Takeaway is currently unavailable");
+    }
+    if (isPayAtPickup && !flags.takeaway_pay_at_pickup_enabled) {
+      throw new ValidationError("Pay at Pickup is currently unavailable");
+    }
+    const chosen = dto.paymentMethod === "card" ? "razorpay" : dto.paymentMethod;
+    if (chosen === "cash" && !(flags.cod_enabled && flags.delivery_cod_enabled)) {
+      throw new ValidationError("Cash on Delivery is currently unavailable. Please choose another payment method.");
+    }
+    if (chosen === "wallet" && !flags.wallet_payment_enabled) {
+      throw new ValidationError("Wallet payment is currently unavailable. Please choose another payment method.");
+    }
+    if (chosen === "razorpay" && !flags.online_payment_enabled) {
+      throw new ValidationError("Online payment is currently unavailable. Please choose another payment method.");
     }
   }
 

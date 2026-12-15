@@ -13,6 +13,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { getCachedSettings, loadBusinessSettings } from "@food/utils/businessSettings"
 import { getPublicLandingSettings } from "@food/api"
 import { useAppLocation } from "@food/hooks/useAppLocation"
+import useCustomizationSwitches from "@food/hooks/useCustomizationSwitches"
 import { useAppLogo } from "@food/hooks/useAppLogo"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -22,6 +23,7 @@ const debugError = (...args) => {}
 // variant "fixed": pinned header used on the main tab pages (layout reserves md:pt-20 for it).
 // variant "static": same header in normal flow for inner pages, so their own sticky headers still work.
 export default function DesktopNavbar({ showLogo = true, variant = "fixed" }) {
+    const { sweetsEnabled } = useCustomizationSwitches()
     const isStatic = variant === "static"
     const location = useLocation()
     const navigate = useNavigate()
@@ -65,9 +67,10 @@ export default function DesktopNavbar({ showLogo = true, variant = "fixed" }) {
     // Check active routes - support both /user/* and /* paths
     const isDining = location.pathname === "/food/user/dining" || location.pathname === "/food/dining"
     const isUnder250 = location.pathname === "/food/user/under-250" || location.pathname === "/food/under-250"
+    const isSweets = location.pathname === "/food/user/sweets" || location.pathname === "/food/sweets"
     const isProfile = location.pathname.startsWith("/food/user/profile") || location.pathname.startsWith("/food/profile")
     const isOrders = location.pathname.startsWith("/food/user/orders") || location.pathname.startsWith("/food/orders")
-    const isDelivery = !isDining && !isUnder250 && !isProfile && !isOrders && (location.pathname === "/food/user" || location.pathname === "/food" || (location.pathname.startsWith("/food/user") && !location.pathname.includes("/dining") && !location.pathname.includes("/under-250") && !location.pathname.includes("/profile")))
+    const isDelivery = !isDining && !isSweets && !isUnder250 && !isProfile && !isOrders && (location.pathname === "/food/user" || location.pathname === "/food" || (location.pathname.startsWith("/food/user") && !location.pathname.includes("/dining") && !location.pathname.includes("/sweets") && !location.pathname.includes("/under-250") && !location.pathname.includes("/profile")))
     const isBannerRoute =
         !isStatic && (
             location.pathname === "/food/user" ||
@@ -79,6 +82,7 @@ export default function DesktopNavbar({ showLogo = true, variant = "fixed" }) {
     const navTabs = [
         { key: "delivery", to: "/food/user/", label: "Delivery", active: isDelivery },
         { key: "under250", to: "/food/user/under-250", label: `Under ₹${under250PriceLimit}`, active: isUnder250 },
+        ...(sweetsEnabled ? [{ key: "sweets", to: "/food/user/sweets", label: "Sweets", active: isSweets }] : []),
         { key: "orders", to: "/food/user/orders", label: "Orders", active: isOrders },
         { key: "profile", to: "/food/user/profile", label: "Profile", active: isProfile },
     ]

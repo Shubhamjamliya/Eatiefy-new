@@ -88,6 +88,12 @@ const restaurantSchema = new mongoose.Schema(
       required: true,
       default: false,
     },
+    // Browsing category (Sweets & Bakery tab), independent of the veg/non-veg type.
+    isSweetShop: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
     addressLine1: {
       type: String,
     },

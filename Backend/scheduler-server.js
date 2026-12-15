@@ -53,6 +53,23 @@ const startScheduler = async () => {
             logger.error(`Call alert poller startup error: ${err.message}`);
         }
         
+        // Restaurant accept window: auto-reject unanswered orders (30s) and repeat the new-order alarm (10s)
+        try {
+            const { expireUnacceptedRestaurantOrders, syncRestaurantOrderAlarms } = await import('./src/modules/food/orders/services/restaurantAcceptTimeout.service.js');
+            const guard = (name, fn) => async () => {
+                try {
+                    await fn();
+                } catch (err) {
+                    logger.error(`${name} error: ${err.message}`);
+                }
+            };
+            setInterval(guard('Accept timeout', expireUnacceptedRestaurantOrders), 30 * 1000);
+            setInterval(guard('Restaurant alarm', syncRestaurantOrderAlarms), 10 * 1000);
+            logger.info('Restaurant accept timeout + alarm sweeps initialized');
+        } catch (err) {
+            logger.error(`Accept timeout startup error: ${err.message}`);
+        }
+
         // Takeaway "Pay at Pickup": cancel orders the customer never paid (every minute)
         try {
             const { expireUnpaidPickupOrders } = await import('./src/modules/food/orders/services/pickupPaymentTimeout.service.js');

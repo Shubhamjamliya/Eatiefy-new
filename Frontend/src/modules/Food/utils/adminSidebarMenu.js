@@ -124,6 +124,10 @@ export const adminSidebarMenu = [
         icon: "UtensilsCrossed",
         subItems: [
           { label: "Restaurants List", path: "/admin/food/restaurants" },
+          { label: "Top Restaurants", path: "/admin/food/restaurants/top-restaurants" },
+          { label: "Sweet Shops", path: "/admin/food/sweet-shops" },
+          { label: "Restaurant Earning", path: "/admin/food/restaurants/earnings" },
+          { label: "Restaurant Wallet", path: "/admin/food/restaurant-wallet" },
           { label: "Menu Bulk Upload", path: "/admin/food/restaurants/menu-bulk-upload" },
           { label: "New Joining Request", path: "/admin/food/restaurants/joining-request" },
           { label: "Restaurant Commission", path: "/admin/food/restaurants/commission" },
@@ -187,6 +191,7 @@ export const adminSidebarMenu = [
       { type: "link", label: "Delivery & Platform Fee", path: "/admin/food/fee-settings", icon: "DollarSign" },
       { type: "link", label: "Cash limit settlement", path: "/admin/food/cash-limit-settlement", icon: "Receipt" },
       { type: "link", label: "Delivery Withdrawal", path: "/admin/food/delivery-withdrawal", icon: "Wallet" },
+      { type: "link", label: "Admin Earning", path: "/admin/food/admin-earning", icon: "Wallet" },
       { type: "link", label: "Delivery boy Wallet", path: "/admin/food/delivery-boy-wallet", icon: "PiggyBank" },
       { type: "link", label: "Delivery Boy Commission", path: "/admin/food/delivery-boy-commission", icon: "DollarSign" },
       { type: "link", label: "Delivery Emergency Help", path: "/admin/food/delivery-emergency-help", icon: "Phone" },
@@ -278,6 +283,7 @@ export const adminSidebarMenu = [
       { type: "link", label: "Toggle Management", path: "/admin/food/toggle-management", icon: "ToggleLeft" },
       { type: "link", label: "Business Setup", path: "/admin/food/business-setup", icon: "Settings" },
       { type: "link", label: "Theme Settings", path: "/admin/food/theme-settings", icon: "Palette" },
+      { type: "link", label: "Customization Settings", path: "/admin/food/customization-settings", icon: "SlidersHorizontal" },
     ],
   },
   {

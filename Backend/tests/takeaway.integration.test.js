@@ -235,3 +235,57 @@ test('delivery orders are unaffected: address still required, fee still charged'
         assert.ok(saved.deliveryAddress?.street);
     }
 });
+
+test('admin Customization switches: takeaway / pay-at-pickup / payment methods can be switched off', opts, async () => {
+    const custom = await import('../src/modules/food/admin/services/customizationSettings.service.js');
+    const defaults = await custom.loadCustomizationSettings();
+    assert.equal(defaults.takeaway_enabled, true);
+    assert.equal(defaults.restaurant_onboarding_razorpay_enabled, true); // fee is charged unless switched off
+    assert.equal(defaults.sweets_enabled, false);
+
+    await assert.rejects(custom.updateCustomizationSettings({ takeaway_enabled: 'no' }), /must be a boolean/);
+    await assert.rejects(custom.updateCustomizationSettings({ not_a_switch: true }), /No valid customization keys/);
+
+    try {
+        await custom.updateCustomizationSettings({ takeaway_enabled: false });
+        await assert.rejects(placeTakeaway({ payAtPickup: false }), /Takeaway is currently unavailable/);
+        await custom.updateCustomizationSettings({ takeaway_enabled: true, takeaway_pay_at_pickup_enabled: false });
+        await assert.rejects(placeTakeaway({ payAtPickup: true }), /Pay at Pickup is currently unavailable/);
+        await custom.updateCustomizationSettings({ takeaway_pay_at_pickup_enabled: true, online_payment_enabled: false });
+        await assert.rejects(placeTakeaway({ payAtPickup: false }), /Online payment is currently unavailable/);
+    } finally {
+        await custom.updateCustomizationSettings({ takeaway_enabled: true, takeaway_pay_at_pickup_enabled: true, online_payment_enabled: true });
+    }
+    assert.equal((await custom.loadCustomizationSettings()).online_payment_enabled, true);
+});
+
+test('restaurant accept window: auto-reject after the window, alarm repeats until then', opts, async () => {
+    const timeout = await import('../src/modules/food/orders/services/restaurantAcceptTimeout.service.js');
+    const o = await placeTakeaway({ payAtPickup: true });
+    await financeService.capturePayment(o._id, { method: 'razorpay', source: 'test', actor: { role: 'USER' } });
+    const now = Date.now();
+
+    // Notified just now: not rejected, alarm not yet due again.
+    await FoodOrder.collection.updateOne({ _id: o._id }, { $set: {
+        restaurantNotifiedAt: new Date(now - 60_000),
+        restaurantAlarm: { active: true, lastRingAt: new Date(now - 5_000), ringCount: 1 },
+    } });
+    assert.equal(await timeout.expireUnacceptedRestaurantOrders({ now }), 0);
+    let r = await timeout.syncRestaurantOrderAlarms({ now });
+    assert.equal(r.rung, 0);
+
+    // Last ring was long enough ago: rings again and counts it.
+    await FoodOrder.collection.updateOne({ _id: o._id }, { $set: { 'restaurantAlarm.lastRingAt': new Date(now - 40_000) } });
+    r = await timeout.syncRestaurantOrderAlarms({ now });
+    assert.equal(r.rung, 1);
+    assert.equal((await FoodOrder.findById(o._id).lean()).restaurantAlarm.ringCount, 2);
+
+    // Window over: alarm stops and the order is auto-rejected.
+    await FoodOrder.collection.updateOne({ _id: o._id }, { $set: { restaurantNotifiedAt: new Date(now - 10 * 60_000) } });
+    r = await timeout.syncRestaurantOrderAlarms({ now });
+    assert.equal(r.stopped, 1);
+    assert.ok((await timeout.expireUnacceptedRestaurantOrders({ now })) >= 1);
+    const after = await FoodOrder.findById(o._id).lean();
+    assert.equal(after.orderStatus, 'cancelled_by_restaurant');
+    assert.equal(after.restaurantAlarm.active, false);
+});

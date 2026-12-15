@@ -343,6 +343,15 @@ const orderSchema = new mongoose.Schema(
         sendCutlery: { type: Boolean, default: true },
         deliveryFleet: { type: String, default: 'standard', trim: true },
         scheduledAt: { type: Date, default: null },
+        /** When the restaurant was first shown this order; the accept window counts from here. */
+        restaurantNotifiedAt: { type: Date, default: null },
+        /** Repeating new-order alarm state (restaurantAcceptTimeout.service). */
+        restaurantAlarm: {
+            active: { type: Boolean, default: false },
+            lastRingAt: { type: Date, default: null },
+            ringCount: { type: Number, default: 0 },
+            stoppedAt: { type: Date, default: null },
+        },
         riderEarning: { type: Number, default: 0, min: 0 },
         /** Restaurant -> customer distance (km) riderEarning was calculated from at order time. */
         deliveryDistanceKm: { type: Number, default: null, min: 0 },

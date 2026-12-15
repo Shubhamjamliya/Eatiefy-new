@@ -307,12 +307,15 @@ export async function getRestaurants(query) {
     if (query.zoneId) {
         filter.zoneId = query.zoneId;
     }
+    if (query.isSweetShop === true || query.isSweetShop === 'true') {
+        filter.isSweetShop = true;
+    }
     const [restaurants, total] = await Promise.all([
         FoodRestaurant.find(filter)
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit)
-            .select('restaurantName location area city profileImage coverImages menuImages menuPdf status rejectionReason rejectedAt isBanned ownerName ownerPhone zoneId zoneRank rating discount itemDiscounts discountRules openingTime closingTime deliveryTimings onboarding openDays estimatedDeliveryTime isActive')
+            .select('isSweetShop restaurantName location area city profileImage coverImages menuImages menuPdf status rejectionReason rejectedAt isBanned ownerName ownerPhone zoneId zoneRank rating discount itemDiscounts discountRules openingTime closingTime deliveryTimings onboarding openDays estimatedDeliveryTime isActive')
             .populate('zoneId', 'name zoneName')
             .lean(),
         FoodRestaurant.countDocuments(filter)
@@ -2601,6 +2604,9 @@ export async function updateRestaurantById(id, body = {}) {
 
     if (body.pureVegRestaurant !== undefined) {
         doc.pureVegRestaurant = parseBooleanLike(body.pureVegRestaurant, 'pureVegRestaurant');
+    }
+    if (body.isSweetShop !== undefined) {
+        doc.isSweetShop = parseBooleanLike(body.isSweetShop, 'isSweetShop');
     }
 
     if (body.isAcceptingOrders !== undefined) {

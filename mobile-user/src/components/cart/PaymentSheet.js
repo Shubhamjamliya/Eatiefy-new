@@ -6,7 +6,7 @@ import { radius, shadow, tw } from "../../theme/tokens";
 import { RUPEE } from "../../screens/cart/cartUtils";
 import { useCartPalette } from "./palette";
 
-export default function PaymentSheet({ visible, onClose, selected, onSelect, walletBalance, total, isCodHidden }) {
+export default function PaymentSheet({ visible, onClose, selected, onSelect, walletBalance, total, isCodHidden, isWalletHidden, isOnlineHidden }) {
   const p = useCartPalette();
   const options = [
     {
@@ -17,6 +17,7 @@ export default function PaymentSheet({ visible, onClose, selected, onSelect, wal
       bg: p.isDark ? "rgba(6,78,59,0.4)" : "#ecfdf5",
       fg: p.isDark ? "#00d492" : "#009966",
       badge: "SECURE",
+      hidden: isOnlineHidden,
     },
     {
       id: "wallet",
@@ -28,6 +29,7 @@ export default function PaymentSheet({ visible, onClose, selected, onSelect, wal
       subInfo: `Bal: ${RUPEE}${walletBalance.toFixed(0)}`,
       disabled: walletBalance < total,
       disabledText: "Low Balance",
+      hidden: isWalletHidden,
     },
     {
       id: "cash",

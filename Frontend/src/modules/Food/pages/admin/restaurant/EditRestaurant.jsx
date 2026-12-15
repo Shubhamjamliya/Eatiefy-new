@@ -71,6 +71,7 @@ const normalizeDetailsFormFromRestaurant = (restaurant) => {
       typeof restaurant?.pureVegRestaurant === "boolean"
         ? restaurant.pureVegRestaurant
         : false,
+    isSweetShop: restaurant?.isSweetShop === true,
     ownerName: restaurant?.ownerName || "",
     ownerEmail: restaurant?.ownerEmail || "",
     ownerPhone: restaurant?.ownerPhone || "",
@@ -303,6 +304,7 @@ export default function EditRestaurant() {
       const payload = {
         name: detailsForm.name,
         pureVegRestaurant: detailsForm.pureVegRestaurant === true,
+        isSweetShop: detailsForm.isSweetShop === true,
         ownerName: detailsForm.ownerName,
         ownerEmail: detailsForm.ownerEmail,
         ownerPhone: detailsForm.ownerPhone,
@@ -454,6 +456,25 @@ export default function EditRestaurant() {
                           ? "bg-slate-900 text-white border-slate-900"
                           : "bg-white text-slate-700 border-slate-300"
                       }`}
+                    >
+                      No
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <Label>Sweet Shop / Bakery</Label>
+                  <div className="mt-2 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDetailsForm((p) => ({ ...p, isSweetShop: true }))}
+                      className={`px-3 py-1.5 text-xs rounded-full border ${detailsForm.isSweetShop === true ? "bg-pink-600 text-white border-pink-600" : "bg-white text-slate-700 border-slate-300"}`}
+                    >
+                      Yes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDetailsForm((p) => ({ ...p, isSweetShop: false }))}
+                      className={`px-3 py-1.5 text-xs rounded-full border ${detailsForm.isSweetShop !== true ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-300"}`}
                     >
                       No
                     </button>

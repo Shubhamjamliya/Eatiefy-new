@@ -15,6 +15,8 @@ import * as appIntroAdController from '../controllers/appIntroAd.controller.js';
 import * as restaurantDelayAlertController from '../controllers/restaurantDelayAlert.controller.js';
 import * as payoutsController from '../controllers/payouts.controller.js';
 import * as dailySalesController from '../controllers/dailySales.controller.js';
+import * as restaurantMoneyController from '../controllers/restaurantMoney.controller.js';
+import * as customizationSettingsController from '../controllers/customizationSettings.controller.js';
 import { upload } from '../../../../middleware/upload.js';
 import menuBulkRoutes from './menuBulk.routes.js';
 import { getUploadSettings, updateUploadSettings } from '../../../../controllers/admin/uploadSettingController.js';
@@ -28,6 +30,9 @@ router.use('/menu', menuBulkRoutes);
 // ----- Public Business Settings (No Admin Required) -----
 router.get('/business-settings/public', businessSettingsController.getBusinessSettings);
 
+// ----- Public Customization switches (No Admin Required): apps hide takeaway / payment options with these -----
+router.get('/customization-settings/public', customizationSettingsController.getCustomizationSettings);
+
 // ----- Public Fee Settings (No Admin Required) -----
 router.get('/fee-settings/public', adminController.getFeeSettings);
 
@@ -35,6 +40,10 @@ import { requireAdmin, requireSuperAdmin } from '../../../../core/auth/auth.midd
 import * as inquiryController from '../../inquiry/controllers/partnerInquiry.controller.js';
 
 router.use(requireAdmin);
+
+// ----- Customization Settings (on/off switches) -----
+router.get('/customization-settings', customizationSettingsController.getCustomizationSettings);
+router.patch('/customization-settings', requireSuperAdmin, customizationSettingsController.patchCustomizationSettings);
 
 // ----- Upload provider (local / cloudinary) -----
 router.get('/upload-settings', getUploadSettings);
@@ -86,6 +95,13 @@ router.patch('/restaurants/complaints/:id', adminController.updateRestaurantComp
 
 // ----- Restaurants -----
 router.get('/restaurants', adminController.getRestaurants);
+// Money views and curated lists. Registered before '/restaurants/:id' so they are not read as an id.
+router.get('/restaurants/earnings', restaurantMoneyController.getRestaurantEarnings);
+router.get('/admin-earnings', restaurantMoneyController.getAdminEarnings);
+router.get('/top-restaurants', restaurantMoneyController.getTopRestaurants);
+router.put('/top-restaurants', restaurantMoneyController.saveTopRestaurants);
+// Path matches the page (/admin/food/restaurant-wallet) so sub-admin permissions apply.
+router.get('/restaurant-wallet', restaurantMoneyController.getRestaurantWallets);
 router.get('/dashboard-stats', adminController.getDashboardStats);
 router.get('/reports/restaurants', adminController.getRestaurantReport);
 router.get('/reports/transactions', adminController.getTransactionReport);

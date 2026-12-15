@@ -16,6 +16,14 @@ export function publicGetOnce(url, config = {}) {
   return genericGetCache.getOrCreate(key, () => api.get(safeUrl, { params, ...rest }));
 }
 
+// Admin on/off switches (takeaway, COD, wallet, online payment, ...). Missing keys mean "on".
+export function getCustomizationSettings() {
+  return publicGetOnce("/food/admin/customization-settings/public").then((res) => {
+    const d = res?.data?.data ?? res?.data ?? res ?? {};
+    return d.settings || d;
+  });
+}
+
 const zoneParams = (zoneId) => (zoneId ? { zoneId } : {});
 
 // Resolves to the settings doc: showHeroBanners, showUnder250, showDining, showExploreIcons, showTop10,

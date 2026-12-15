@@ -1,8 +1,9 @@
 import { Link, useLocation } from "react-router-dom"
-import { Tag, User, Home as HomeIcon, UtensilsCrossed, ShoppingBag } from "lucide-react"
+import { Tag, User, Home as HomeIcon, UtensilsCrossed, ShoppingBag, Cookie } from "lucide-react"
 import { useState, useEffect } from "react"
 import { getPublicLandingSettings } from "@food/api"
 import { useAppLocation } from "@food/hooks/useAppLocation"
+import useCustomizationSwitches from "@food/hooks/useCustomizationSwitches"
 
 export default function BottomNavigation() {
   const location = useLocation()
@@ -10,6 +11,8 @@ export default function BottomNavigation() {
   const { zoneId } = useAppLocation()
   const [under250PriceLimit, setUnder250PriceLimit] = useState(250)
   const [showDining, setShowDining] = useState(true)
+  const { sweetsEnabled } = useCustomizationSwitches()
+  const itemW = sweetsEnabled ? "w-[18%]" : "w-[22%]"
 
   // Fetch landing settings to get dynamic price limit and features
   useEffect(() => {
@@ -36,10 +39,12 @@ export default function BottomNavigation() {
   // Check active routes - support both /user/* and /* paths
   const isDining = pathname === "/food/dining" || pathname.startsWith("/food/user/dining")
   const isUnder250 = pathname === "/food/under-250" || pathname.startsWith("/food/user/under-250")
+  const isSweets = pathname === "/food/sweets" || pathname.startsWith("/food/user/sweets")
   const isOrders = pathname === "/food/orders" || pathname.startsWith("/food/user/orders")
   const isProfile = pathname === "/food/profile" || pathname.startsWith("/food/user/profile")
   const isHome =
     !isDining &&
+    !isSweets &&
     !isUnder250 &&
     !isOrders &&
     !isProfile &&
@@ -57,7 +62,7 @@ export default function BottomNavigation() {
         {/* Home Tab */}
         <Link
           to="/food/user/"
-          className={`flex flex-col items-center justify-center gap-1 w-[22%] py-2 rounded-[1.5rem] transition-all duration-300 ${isHome
+          className={`flex flex-col items-center justify-center gap-1 ${itemW} py-2 rounded-[1.5rem] transition-all duration-300 ${isHome
               ? "bg-[#ffeef2] dark:bg-primary/20 text-primary"
               : "text-slate-500 dark:text-gray-400"
             }`}
@@ -71,7 +76,7 @@ export default function BottomNavigation() {
         {/* Under 250 Tab */}
         <Link
           to="/food/user/under-250"
-          className={`flex flex-col items-center justify-center gap-1 w-[22%] py-2 rounded-[1.5rem] transition-all duration-300 ${isUnder250
+          className={`flex flex-col items-center justify-center gap-1 ${itemW} py-2 rounded-[1.5rem] transition-all duration-300 ${isUnder250
               ? "bg-[#ffeef2] dark:bg-primary/20 text-primary"
               : "text-slate-500 dark:text-gray-400"
             }`}
@@ -85,7 +90,7 @@ export default function BottomNavigation() {
         {/* Orders Tab */}
         <Link
           to="/food/user/orders"
-          className={`flex flex-col items-center justify-center gap-1 w-[22%] py-2 rounded-[1.5rem] transition-all duration-300 ${isOrders
+          className={`flex flex-col items-center justify-center gap-1 ${itemW} py-2 rounded-[1.5rem] transition-all duration-300 ${isOrders
               ? "bg-[#ffeef2] dark:bg-primary/20 text-primary"
               : "text-slate-500 dark:text-gray-400"
             }`}
@@ -97,9 +102,23 @@ export default function BottomNavigation() {
         </Link>
 
         {/* Profile Tab */}
+        {sweetsEnabled && (
+          <Link
+            to="/food/user/sweets"
+            className={`flex flex-col items-center justify-center gap-1 ${itemW} py-2 rounded-[1.5rem] transition-all duration-300 ${isSweets
+                ? "bg-[#ffeef2] dark:bg-primary/20 text-primary"
+                : "text-slate-500 dark:text-gray-400"
+              }`}
+          >
+            <Cookie className={`h-5 w-5 ${isSweets ? "text-primary" : "text-slate-500 dark:text-gray-400"}`} strokeWidth={isSweets ? 2.5 : 2} />
+            <span className={`text-[10px] sm:text-xs font-bold ${isSweets ? "text-primary" : "text-slate-500 dark:text-gray-400 font-semibold"}`}>
+              Sweets
+            </span>
+          </Link>
+        )}
         <Link
           to="/food/user/profile"
-          className={`flex flex-col items-center justify-center gap-1 w-[22%] py-2 rounded-[1.5rem] transition-all duration-300 ${isProfile
+          className={`flex flex-col items-center justify-center gap-1 ${itemW} py-2 rounded-[1.5rem] transition-all duration-300 ${isProfile
               ? "bg-[#ffeef2] dark:bg-primary/20 text-primary"
               : "text-slate-500 dark:text-gray-400"
             }`}
