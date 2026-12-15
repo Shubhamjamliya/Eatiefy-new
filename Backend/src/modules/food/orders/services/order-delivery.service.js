@@ -347,6 +347,7 @@ export async function listOrdersAvailableDelivery(deliveryPartnerId, query) {
           $elemMatch: { partnerId: new mongoose.Types.ObjectId(deliveryPartnerId), action: 'offered' },
         },
         orderStatus: { $in: ['confirmed', 'preparing', 'ready_for_pickup'] },
+        orderType: { $ne: 'takeaway' },
       },
       activeOwnOrderFilter,
     ],
@@ -426,9 +427,10 @@ export async function acceptOrderDelivery(orderId, deliveryPartnerId) {
   const partnerId = new mongoose.Types.ObjectId(deliveryPartnerId);
 
   const existingOrder = await FoodOrder.findOne(identity)
-    .select('pricing payment dispatch orderStatus')
+    .select('pricing payment dispatch orderStatus orderType')
     .lean();
   if (!existingOrder) throw new NotFoundError('Order not found');
+  if (existingOrder.orderType === 'takeaway') throw new ValidationError('Takeaway orders are not delivered by riders');
 
   if (
     existingOrder.dispatch?.status === 'accepted' &&

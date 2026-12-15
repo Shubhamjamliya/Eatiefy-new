@@ -71,11 +71,15 @@ const paymentSchema = new mongoose.Schema(
                 'paid',
                 'failed',
                 'refunded',
-                'pending_qr'
+                'pending_qr',
+                // Takeaway "Pay at Pickup": order placed, online payment still owed at the counter.
+                'awaiting_pickup_payment'
             ],
             default: 'cod_pending'
         },
         amountDue: { type: Number, min: 0 },
+        /** True for takeaway orders placed with "Pay at Pickup (online)". Kept after payment for the record. */
+        payAtPickup: { type: Boolean, default: false },
         razorpay: {
             orderId: { type: String },
             paymentId: { type: String },
@@ -274,9 +278,17 @@ const orderSchema = new mongoose.Schema(
             required: true,
             validate: (v) => Array.isArray(v) && v.length > 0
         },
+        /** delivery = rider brings it; takeaway = customer collects at the restaurant (no address, no rider). */
+        orderType: {
+            type: String,
+            enum: ['delivery', 'takeaway'],
+            default: 'delivery',
+            index: true
+        },
         deliveryAddress: {
             type: deliveryAddressSchema,
-            required: true
+            // Takeaway orders are collected in person, so there is no address to store.
+            required: function () { return this.orderType !== 'takeaway'; }
         },
         customerName: { type: String, default: '', trim: true },
         customerPhone: { type: String, default: '', trim: true },

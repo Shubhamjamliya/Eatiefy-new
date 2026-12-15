@@ -91,6 +91,14 @@ export const getMediaUrl = (path) => {
       if (!isLocalHost && !looksLikeUpload) {
         return trimmed;
       }
+      // Local dev against the live database: the files live on the remote host, and the local
+      // backend has no copy of them. Rewriting to localhost would make every food image 404.
+      if (!isLocalHost && looksLikeUpload) {
+        const apiOrigin = getBackendOrigin();
+        let apiHost = '';
+        try { apiHost = apiOrigin ? new URL(apiOrigin).hostname : ''; } catch {}
+        if (LOCAL_HOSTS.has(apiHost)) return trimmed;
+      }
       normalizedUploadsPath = toUploadsPath(`${url.pathname}${url.search}`);
       if (!normalizedUploadsPath) {
         return trimmed;

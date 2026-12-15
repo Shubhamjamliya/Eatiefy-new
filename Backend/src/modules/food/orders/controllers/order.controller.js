@@ -1,4 +1,5 @@
 import { sendResponse } from '../../../../utils/response.js';
+import { ValidationError } from '../../../../core/auth/errors.js';
 import * as orderService from '../services/order.service.js';
 import * as foodOrderPaymentService from '../services/foodOrderPayment.service.js';
 import { checkRidersAvailabilityInZone } from '../services/order-dispatch.service.js';
@@ -52,6 +53,39 @@ export async function verifyPaymentController(req, res, next) {
         const dto = validateVerifyPaymentDto(req.body);
         const result = await orderService.verifyPayment(userId, dto);
         return sendResponse(res, 200, 'Payment verified', result);
+    } catch (err) {
+        next(err);
+    }
+}
+
+// --- Takeaway: pay a "Pay at Pickup" order when the customer reaches the restaurant ---
+export async function initiatePickupPaymentController(req, res, next) {
+    try {
+        const result = await orderService.initiatePickupPayment(req.user?.userId, req.params?.orderId);
+        return sendResponse(res, 200, 'Pickup payment initiated', result);
+    } catch (err) {
+        next(err);
+    }
+}
+
+export async function verifyPickupPaymentController(req, res, next) {
+    try {
+        // Same verification as a normal online payment, bound to the order in the URL.
+        const dto = validateVerifyPaymentDto({ ...req.body, orderId: req.params?.orderId });
+        const result = await orderService.verifyPayment(req.user?.userId, dto);
+        return sendResponse(res, 200, 'Payment verified', result);
+    } catch (err) {
+        next(err);
+    }
+}
+
+// --- Takeaway: restaurant hands over the order after checking the customer's OTP ---
+export async function completeTakeawayOrderRestaurantController(req, res, next) {
+    try {
+        const otp = String(req.body?.otp ?? '').trim();
+        if (!/^\d{4}$/.test(otp)) throw new ValidationError('Enter the 4-digit pickup OTP');
+        const order = await orderService.completeTakeawayOrderRestaurant(req.params.orderId, req.user?.userId, otp);
+        return sendResponse(res, 200, 'Takeaway order completed', { order });
     } catch (err) {
         next(err);
     }

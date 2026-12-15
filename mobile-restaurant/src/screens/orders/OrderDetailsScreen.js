@@ -217,6 +217,7 @@ function transformOrder(order) {
         : []),
     ],
     pickupOtp: order.pickupOtp || null,
+    isTakeaway: order.orderType === "takeaway",
   };
 }
 
@@ -468,6 +469,7 @@ export default function OrderDetailsScreen() {
                 {orderData.date}, {orderData.time}
               </Text>
               {(orderData.status === "PREPARING" || orderData.status === "READY" || orderData.status === "CONFIRMED") &&
+              !orderData.isTakeaway &&
               orderData.dispatchStatus !== "accepted" ? (
                 <View style={{ marginTop: 8 }}>
                   <ResendNotificationButton orderId={orderId} onSuccess={() => setReloadKey((k) => k + 1)} />

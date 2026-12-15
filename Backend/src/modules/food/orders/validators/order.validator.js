@@ -48,6 +48,7 @@ export function validateCalculateOrderDto(body) {
     const schema = z.object({
         items: z.array(orderItemSchema).min(1, 'At least one item required'),
         restaurantId: z.string().nullable().optional(),
+        orderType: z.enum(['delivery', 'takeaway']).optional().default('delivery'),
         deliveryAddress: z
             .object({
                 location: z
@@ -76,7 +77,11 @@ export function validateCalculateOrderDto(body) {
 export function validateCreateOrderDto(body) {
     const schema = z.object({
         items: z.array(orderItemSchema).min(1, 'At least one item required'),
-        address: addressSchema,
+        // Required for delivery; takeaway is collected in person and has no address (checked below).
+        address: addressSchema.optional(),
+        orderType: z.enum(['delivery', 'takeaway']).optional().default('delivery'),
+        // Takeaway only: place the order now and pay online at the counter.
+        payAtPickup: z.boolean().optional().default(false),
         restaurantId: z.string().min(1, 'Restaurant id required'),
         restaurantName: z.string().optional(),
         customerName: z.string().optional(),
@@ -95,6 +100,12 @@ export function validateCreateOrderDto(body) {
     if (!result.success) {
         const msg = result.error.errors?.[0]?.message || 'Validation failed';
         throw new ValidationError(msg);
+    }
+    if (result.data.orderType !== 'takeaway' && !result.data.address) {
+        throw new ValidationError('Delivery address required');
+    }
+    if (result.data.orderType === 'takeaway' && ['cash', 'razorpay_qr'].includes(result.data.paymentMethod)) {
+        throw new ValidationError('Takeaway orders must be paid online');
     }
     return result.data;
 }

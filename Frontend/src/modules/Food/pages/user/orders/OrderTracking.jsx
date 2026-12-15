@@ -39,6 +39,8 @@ import { useLocation as useUserLocation } from "@food/hooks/useLocation"
 import DeliveryTrackingMap from "@food/components/user/DeliveryTrackingMap"
 import { orderAPI, restaurantAPI } from "@food/api"
 import { useCompanyName } from "@food/hooks/useCompanyName"
+import { initRazorpayPayment } from "@food/utils/razorpay"
+import { getCompanyNameAsync } from "@food/utils/businessSettings"
 import { useUserNotifications } from "@food/hooks/useUserNotifications"
 import {
   patchOrderFromSocketPayload,
@@ -394,6 +396,7 @@ const transformOrderForTracking = (apiOrder, previousOrder = null, explicitResta
     subtotal: apiOrder?.pricing?.subtotal || apiOrder?.subtotal || 0,
     paymentMethod: apiOrder?.paymentMethod || apiOrder?.payment?.method || previousOrder?.paymentMethod || null,
     payment: apiOrder?.payment || previousOrder?.payment || null,
+    orderType: apiOrder?.orderType || previousOrder?.orderType || 'delivery',
     // Preserve delivery OTP code received via socket event.
     // API responses intentionally strip the secret code for security,
     // so without preserving it the UI would lose the OTP on each poll refresh.
@@ -1520,6 +1523,53 @@ export default function OrderTracking() {
   }
 
   const currentStatus = statusConfig[orderStatus] || statusConfig.placed
+  const isTakeawayOrder = order?.orderType === 'takeaway'
+  const needsPickupPayment =
+    isTakeawayOrder &&
+    order?.payment?.status === 'awaiting_pickup_payment' &&
+    !['cancelled', 'dead', 'delivered'].includes(orderStatus)
+  const [isPayingAtPickup, setIsPayingAtPickup] = useState(false)
+
+  // Takeaway "Pay at Pickup": the customer pays online when they reach the restaurant.
+  const handlePayAtPickup = async () => {
+    const payOrderId = order?.mongoId || order?._id || order?.id
+    if (!payOrderId || isPayingAtPickup) return
+    setIsPayingAtPickup(true)
+    try {
+      const res = await orderAPI.initiatePickupPayment(payOrderId)
+      const rz = res?.data?.data
+      if (!rz?.orderId || !rz?.key) throw new Error('Could not start the payment')
+      const companyName = await getCompanyNameAsync()
+      await initRazorpayPayment({
+        key: rz.key,
+        amount: rz.amount,
+        currency: rz.currency || 'INR',
+        order_id: rz.orderId,
+        name: companyName,
+        description: `Takeaway order ${order?.orderId || payOrderId}`,
+        handler: async (response) => {
+          try {
+            await orderAPI.verifyPickupPayment(payOrderId, {
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            })
+            toast.success('Payment received. The restaurant is preparing your order.')
+            window.location.reload()
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Payment could not be verified. If money was deducted it will be refunded.')
+            setIsPayingAtPickup(false)
+          }
+        },
+        onError: () => setIsPayingAtPickup(false),
+        onClose: () => setIsPayingAtPickup(false),
+      })
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Could not start the payment')
+      setIsPayingAtPickup(false)
+    }
+  }
+
   const isScheduledOrder = Boolean(order?.scheduledAt) && !['delivered', 'cancelled'].includes(orderStatus)
   const scheduledDateFormatted = order?.scheduledAt
     ? new Date(order.scheduledAt).toLocaleString("en-IN", {
@@ -1704,6 +1754,18 @@ export default function OrderTracking() {
       <div className="max-w-4xl mx-auto px-4 md:px-6 lg:px-8 py-4 md:py-6 space-y-4 md:space-y-6 pb-24 md:pb-32">
         {/* Cancellation window removed as per user request to hide immediately after acceptance */}
 
+        {needsPickupPayment && (
+          <div className="bg-amber-50 dark:bg-amber-900/10 rounded-xl p-4 shadow-sm border border-amber-200 dark:border-amber-900/30">
+            <p className="text-xs font-semibold text-amber-800 dark:text-amber-400 uppercase tracking-wide">Payment pending</p>
+            <p className="text-sm text-amber-900 dark:text-amber-200 mt-1">
+              Pay when you reach the restaurant. The kitchen starts preparing your order once you have paid.
+            </p>
+            <Button className="mt-3 w-full" onClick={handlePayAtPickup} disabled={isPayingAtPickup}>
+              {isPayingAtPickup ? 'Please wait...' : 'Pay now'}
+            </Button>
+          </div>
+        )}
+
         {customerDeliveryOtp && orderStatus !== 'delivered' && orderStatus !== 'cancelled' && orderStatus !== 'dead' && (
           <motion.div
             className="bg-blue-50 dark:bg-blue-900/10 rounded-xl p-4 shadow-sm border border-blue-100 dark:border-blue-900/30"
@@ -1711,9 +1773,9 @@ export default function OrderTracking() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.28 }}
           >
-            <p className="text-xs font-semibold text-blue-700 dark:text-blue-400 uppercase tracking-wide">Delivery OTP</p>
+            <p className="text-xs font-semibold text-blue-700 dark:text-blue-400 uppercase tracking-wide">{isTakeawayOrder ? 'Pickup OTP' : 'Delivery OTP'}</p>
             <p className="text-2xl font-extrabold text-blue-900 dark:text-blue-200 mt-1 tracking-widest">{customerDeliveryOtp}</p>
-            <p className="text-xs text-blue-700 dark:text-blue-400 mt-1">Share this 4-digit OTP with your delivery partner at drop-off.</p>
+            <p className="text-xs text-blue-700 dark:text-blue-400 mt-1">{isTakeawayOrder ? 'Show this 4-digit OTP at the restaurant counter to collect your order.' : 'Share this 4-digit OTP with your delivery partner at drop-off.'}</p>
           </motion.div>
         )}
 

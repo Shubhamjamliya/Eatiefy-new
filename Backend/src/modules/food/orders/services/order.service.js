@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import { FoodOrder, FoodSettings } from '../models/order.model.js';
 // import { paymentSnapshotFromOrder } from './foodOrderPayment.service.js';
@@ -134,9 +135,31 @@ export async function calculateOrder(userId, dto) {
 // ----- Create order -----
 export async function createOrder(userId, dto) {
   const restaurant = await FoodRestaurant.findById(dto.restaurantId)
-    .select("status restaurantName zoneId location isAcceptingOrders")
+    .select("status restaurantName zoneId location isAcceptingOrders takeawaySettings")
     .lean();
   if (!restaurant) throw new ValidationError("Restaurant not found");
+
+  // Takeaway = the customer collects the food in person: no address, no delivery fee, no rider.
+  const orderType = dto.orderType === "takeaway" ? "takeaway" : "delivery";
+  const isTakeaway = orderType === "takeaway";
+  // "Pay at Pickup": place the order now, pay online at the counter. Online only (never cash)
+  // and only where the restaurant has opted in.
+  const isPayAtPickup = isTakeaway && dto.payAtPickup === true;
+  if (isTakeaway) {
+    if (restaurant.takeawaySettings?.isEnabled !== true) {
+      throw new ValidationError("Takeaway is not available for this restaurant");
+    }
+    if (isPayAtPickup && restaurant.takeawaySettings?.payAtPickupEnabled !== true) {
+      throw new ValidationError("Pay at Pickup is not available for this restaurant");
+    }
+    const takeawayMethod = dto.paymentMethod === "card" ? "razorpay" : dto.paymentMethod;
+    if (!["razorpay", "wallet"].includes(takeawayMethod)) {
+      throw new ValidationError("Takeaway orders must be paid online");
+    }
+    if (isPayAtPickup && takeawayMethod !== "razorpay") {
+      throw new ValidationError("Pay at Pickup is paid online at the restaurant");
+    }
+  }
 
   const businessSettings = await FoodBusinessSettings.findOne().select('maintenanceMode').lean();
   if (businessSettings?.maintenanceMode) {
@@ -158,7 +181,7 @@ export async function createOrder(userId, dto) {
     throw new ValidationError("Restaurant not accepting orders");
 
   // Check if delivery partners are available online in the zone (for immediate orders)
-  if (!dto.scheduledAt) {
+  if (!isTakeaway && !dto.scheduledAt) {
     const riderAvailability = await dispatchService.checkRidersAvailabilityInZone({
       restaurantId: dto.restaurantId,
       zoneId: dto.zoneId || restaurant.zoneId,
@@ -173,7 +196,7 @@ export async function createOrder(userId, dto) {
   const settings = await getDispatchSettings();
   const dispatchMode = settings.dispatchMode;
 
-  const deliveryAddress = {
+  const deliveryAddress = isTakeaway ? undefined : {
     label: dto.address?.label || "Home",
     name: dto.address?.name || dto.address?.fullName || dto.customerName || "",
     fullName: dto.address?.fullName || dto.address?.name || dto.customerName || "",
@@ -211,7 +234,7 @@ export async function createOrder(userId, dto) {
     subtotal: Number(dto.pricing?.subtotal ?? computedSubtotal),
     tax: Number(dto.pricing?.tax ?? 0),
     packagingFee: Number(dto.pricing?.packagingFee ?? 0),
-    deliveryFee: Number(dto.pricing?.deliveryFee ?? 0),
+    deliveryFee: isTakeaway ? 0 : Number(dto.pricing?.deliveryFee ?? 0),
     platformFee: Number(dto.pricing?.platformFee ?? 0),
     discount: Number(dto.pricing?.discount ?? 0),
     total: Number(dto.pricing?.total ?? 0),
@@ -245,7 +268,10 @@ export async function createOrder(userId, dto) {
 
   const payment = {
     method: paymentMethod,
-    status: isCash ? "cod_pending" : isWallet ? "paid" : "created",
+    status: isPayAtPickup
+      ? "awaiting_pickup_payment"
+      : isCash ? "cod_pending" : isWallet ? "paid" : "created",
+    payAtPickup: isPayAtPickup,
     amountDue: normalizedPricing.total ?? 0,
     razorpay: {},
     qr: {},
@@ -253,6 +279,7 @@ export async function createOrder(userId, dto) {
 
   let distanceKm = null;
   if (
+    !isTakeaway &&
     restaurant.location?.coordinates?.length === 2 &&
     dto.address?.location?.coordinates?.length === 2
   ) {
@@ -274,17 +301,18 @@ export async function createOrder(userId, dto) {
       const d = haversineKm(rLat, rLng, dLat, dLng);
       distanceKm = Number.isFinite(d) ? d : null;
     }
-  } else {
+  } else if (!isTakeaway) {
     console.warn(
       `Food order: distance not available, rider earning set to 0`,
     );
   }
 
-  let riderEarning = await getRiderEarning(distanceKm);
+  // No rider on a takeaway order, so no rider earning or delivery bonus.
+  let riderEarning = isTakeaway ? 0 : await getRiderEarning(distanceKm);
   
   // Apply delivery bonus from fee settings
   const feeSettings = await FoodFeeSettings.findOne({ isActive: true }).lean();
-  const deliveryBonusAmount = Number(feeSettings?.deliveryBonusAmount || 0);
+  const deliveryBonusAmount = isTakeaway ? 0 : Number(feeSettings?.deliveryBonusAmount || 0);
   if (deliveryBonusAmount > 0) {
     riderEarning += deliveryBonusAmount;
   }
@@ -320,9 +348,10 @@ export async function createOrder(userId, dto) {
       ? new mongoose.Types.ObjectId(dto.zoneId)
       : restaurant.zoneId,
     items: dto.items,
-    deliveryAddress,
-    customerName: dto.customerName || deliveryAddress.fullName || "",
-    customerPhone: dto.customerPhone || deliveryAddress.phone || "",
+    orderType,
+    ...(deliveryAddress ? { deliveryAddress } : {}),
+    customerName: dto.customerName || deliveryAddress?.fullName || "",
+    customerPhone: dto.customerPhone || deliveryAddress?.phone || "",
     pricing: normalizedPricing,
     payment,
     orderStatus: "created",
@@ -349,7 +378,7 @@ export async function createOrder(userId, dto) {
 
   let razorpayPayload = null;
 
-  if (paymentMethod === "razorpay" && isRazorpayConfigured()) {
+  if (paymentMethod === "razorpay" && isRazorpayConfigured() && !isPayAtPickup) {
     const amountPaise = Math.round((normalizedPricing.total ?? 0) * 100);
     if (amountPaise < 100)
       throw new ValidationError("Amount too low for online payment");
@@ -411,10 +440,14 @@ export async function createOrder(userId, dto) {
       String(paymentMethod || "").toLowerCase() === "razorpay" &&
       String(payment?.status || "").toLowerCase() !== "paid";
     await notifyOwnersSafely([{ ownerType: "USER", ownerId: userId }], {
-      title: isAwaitingOnlinePayment
-        ? "Complete Payment to Confirm Order"
-        : "Order Confirmed! 🍔",
-      body: isAwaitingOnlinePayment
+      title: isPayAtPickup
+        ? "Takeaway Order Placed"
+        : isAwaitingOnlinePayment
+          ? "Complete Payment to Confirm Order"
+          : "Order Confirmed! 🍔",
+      body: isPayAtPickup
+        ? `Order #${order.order_id || order._id} is saved. Pay at ${restaurant.restaurantName || "the restaurant"} when you arrive and the kitchen will start preparing it.`
+        : isAwaitingOnlinePayment
         ? `Order #${order.order_id || order._id} is created. Please complete payment to send it to ${restaurant.restaurantName || "the restaurant"}.`
         : `Your order #${order.order_id || order._id} from ${restaurant.restaurantName || "the restaurant"} has been placed successfully.`,
       image: "https://eatiefy.com/logo.png",
@@ -469,6 +502,7 @@ export async function createOrder(userId, dto) {
     "picked_up",
   ];
   if (
+    !isTakeaway &&
     dispatchMode === "auto" &&
     (isCash ||
       order.payment.status === "paid" ||
@@ -486,6 +520,165 @@ export async function createOrder(userId, dto) {
   return { order: saved, razorpay: razorpayPayload };
 }
 
+
+// ----- Takeaway: pay an EXISTING "Pay at Pickup" order when the customer reaches the counter -----
+// Creates the Razorpay order for the amount stored on the order (never an amount from the client)
+// and binds it to the order and its ledger row. The normal verifyPayment() then captures the payment
+// and only THEN tells the restaurant, so an unpaid order is never shown to the kitchen.
+export async function initiatePickupPayment(userId, orderId) {
+  const identity = buildOrderIdentityFilter(orderId);
+  if (!identity) throw new ValidationError("Order id required");
+
+  const order = await FoodOrder.findOne({
+    ...identity,
+    userId: new mongoose.Types.ObjectId(userId),
+  });
+  if (!order) throw new NotFoundError("Order not found");
+
+  if (order.orderType !== "takeaway" || order.payment?.payAtPickup !== true) {
+    throw new ValidationError("This order is not a Pay at Pickup order");
+  }
+  if (order.payment?.status === "paid") {
+    throw new ValidationError("This order is already paid");
+  }
+  if (order.payment?.status !== "awaiting_pickup_payment" || order.orderStatus !== "created") {
+    throw new ValidationError("This order cannot be paid now");
+  }
+  if (!isRazorpayConfigured()) {
+    throw new ValidationError("Payment gateway is not configured");
+  }
+
+  const amountPaise = Math.round(Number(order.payment?.amountDue ?? order.pricing?.total ?? 0) * 100);
+  if (amountPaise < 100) throw new ValidationError("Amount too low for online payment");
+
+  let rzOrder;
+  try {
+    rzOrder = await createRazorpayOrder(amountPaise, "INR", order._id.toString());
+  } catch (err) {
+    throw new ValidationError(err?.message || "Payment gateway error");
+  }
+
+  order.payment.razorpay = { orderId: rzOrder.id, paymentId: "", signature: "" };
+  order.markModified("payment");
+  await order.save();
+  // The finance ledger checks the gateway order id on capture, so keep it in step.
+  await FoodTransaction.updateOne(
+    { orderId: order._id },
+    { $set: { "payment.razorpay.orderId": rzOrder.id, "gateway.razorpayOrderId": rzOrder.id } },
+  );
+
+  return {
+    key: getRazorpayKeyId(),
+    orderId: rzOrder.id,
+    amount: rzOrder.amount,
+    currency: rzOrder.currency || "INR",
+  };
+}
+
+/** Constant-time comparison of two 4-digit OTPs. */
+function otpMatches(expected, given) {
+  const a = Buffer.from(String(expected || "").trim());
+  const b = Buffer.from(String(given || "").trim());
+  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// ----- Takeaway: the restaurant hands over the food after checking the customer's OTP -----
+export async function completeTakeawayOrderRestaurant(orderId, restaurantId, otp) {
+  const identity = buildOrderIdentityFilter(orderId);
+  if (!identity) throw new ValidationError("Order id required");
+
+  const order = await FoodOrder.findOne({
+    ...identity,
+    restaurantId: new mongoose.Types.ObjectId(restaurantId),
+  }).select("+deliveryOtp");
+  if (!order) throw new NotFoundError("Order not found");
+  if (order.orderType !== "takeaway") {
+    throw new ValidationError("Only takeaway orders are completed with a pickup OTP");
+  }
+  if (order.orderStatus === "delivered") return normalizeOrderForClient(order);
+  if (!["confirmed", "preparing", "ready_for_pickup"].includes(order.orderStatus)) {
+    throw new ValidationError("Accept the order before handing it over");
+  }
+  if (order.payment?.status !== "paid") {
+    throw new ValidationError("Payment has not been received for this order");
+  }
+  if (!otpMatches(order.deliveryOtp, otp)) {
+    throw new ValidationError("Invalid OTP");
+  }
+
+  const from = order.orderStatus;
+  order.orderStatus = "delivered";
+  order.deliveryOtp = "";
+  order.deliveryVerification = {
+    ...(order.deliveryVerification?.toObject?.() || order.deliveryVerification || {}),
+    dropOtp: { required: true, verified: true },
+  };
+  order.markModified("deliveryVerification");
+  order.deliveryState = {
+    ...(order.deliveryState?.toObject?.() || order.deliveryState || {}),
+    currentPhase: "delivered",
+    status: "delivered",
+    deliveredAt: new Date(),
+  };
+  pushStatusHistory(order, {
+    byRole: "RESTAURANT",
+    byId: restaurantId,
+    from,
+    to: "delivered",
+    note: "Takeaway order handed over. Pickup OTP verified.",
+  });
+  await order.save();
+
+  // Already paid, so this only makes sure the ledger row is settled (idempotent).
+  try {
+    await financeService.capturePayment(order._id, {
+      method: order.payment?.method || "razorpay",
+      source: "takeaway_pickup",
+      actor: { role: "RESTAURANT", id: restaurantId },
+      note: "Takeaway order picked up.",
+    });
+  } catch (err) {
+    logger.warn(`Takeaway ledger sync failed for order ${order._id}: ${err?.message || err}`);
+  }
+
+  try {
+    const io = getIO();
+    if (io) {
+      const payload = {
+        orderMongoId: order._id.toString(),
+        orderId: order._id.toString(),
+        orderStatus: "delivered",
+        title: "Order picked up",
+        message: "You have picked up your order. Enjoy your meal!",
+      };
+      io.to(rooms.restaurant(restaurantId)).emit("order_status_update", payload);
+      io.to(rooms.user(order.userId)).emit("order_status_update", payload);
+    }
+    await notifyOwnersSafely([{ ownerType: "USER", ownerId: order.userId }], {
+      title: "Order picked up",
+      body: `Your takeaway order #${order.order_id || order._id} has been picked up. Enjoy your meal!`,
+      data: {
+        type: "order_status_update",
+        orderId: order._id.toString(),
+        orderMongoId: order._id.toString(),
+        orderStatus: "delivered",
+        link: `/food/user/orders/${order._id.toString()}`,
+      },
+    });
+  } catch (err) {
+    logger.warn(`Takeaway pickup notification failed: ${err?.message || err}`);
+  }
+
+  enqueueOrderEvent("restaurant_order_status_updated", {
+    orderMongoId: order._id.toString(),
+    orderId: order._id.toString(),
+    restaurantId,
+    from,
+    to: "delivered",
+  });
+
+  return normalizeOrderForClient(order);
+}
 
 /** Customer-facing sentence describing what happened to their money on cancellation. */
 function describeRefund(settlement) {
@@ -598,7 +791,7 @@ export async function afterOnlinePaymentCaptured(orderInput) {
     "ready",
     "picked_up",
   ];
-  if (settings.dispatchMode === "auto" && dispatchableStatuses.includes(order.orderStatus)) {
+  if (order.orderType !== "takeaway" && settings.dispatchMode === "auto" && dispatchableStatuses.includes(order.orderStatus)) {
     try {
       await tryAutoAssign(order._id);
     } catch {}
@@ -733,7 +926,9 @@ export async function getDropOtpUser(orderId, userId) {
   if (!order) throw new NotFoundError("Order not found");
 
   const phase = order.deliveryState?.currentPhase;
-  const isEligible = phase === "at_drop";
+  const isEligible =
+    phase === "at_drop" ||
+    (order.orderType === "takeaway" && ["confirmed", "preparing", "ready_for_pickup"].includes(order.orderStatus));
 
   if (!isEligible) {
     throw new ValidationError(
@@ -1228,13 +1423,35 @@ export async function updateOrderStatusRestaurant(
   let order = await FoodOrder.findOne({
     ...identity,
     restaurantId: new mongoose.Types.ObjectId(restaurantId),
-  });
+  }).select("+deliveryOtp");
   if (!order) throw new NotFoundError("Order not found");
+  const isTakeawayOrder = order.orderType === "takeaway";
+  if (isTakeawayOrder) {
+    // A takeaway order is finished by verifying the customer's pickup OTP, never by a plain status change.
+    if (["reached_pickup", "picked_up", "reached_drop", "delivered"].includes(orderStatus)) {
+      throw new ValidationError("Complete a takeaway order by entering the customer's pickup OTP.");
+    }
+    // Pay at Pickup orders stay hidden from the kitchen until the customer has paid at the counter.
+    if (order.payment?.status === "awaiting_pickup_payment" && !String(orderStatus).includes("cancel")) {
+      throw new ValidationError("This order is not paid yet. The customer pays at pickup.");
+    }
+  }
   const from = order.orderStatus;
   if (!isStatusAdvance(from, orderStatus)) {
       throw new ValidationError(`Current order status '${from}' is further ahead than '${orderStatus}'. Order cannot be moved backwards.`);
   }
   order.orderStatus = orderStatus;
+  // The customer shows this OTP at the counter. Created once on accept and kept for the whole order.
+  if (isTakeawayOrder && ["confirmed", "preparing", "ready_for_pickup"].includes(orderStatus)) {
+    if (!String(order.deliveryOtp || "").trim()) {
+      order.deliveryOtp = generateFourDigitDeliveryOtp();
+    }
+    order.deliveryVerification = {
+      ...(order.deliveryVerification?.toObject?.() || order.deliveryVerification || {}),
+      dropOtp: { required: true, verified: false },
+    };
+    order.markModified("deliveryVerification");
+  }
   pushStatusHistory(order, {
     byRole: "RESTAURANT",
     byId: restaurantId,
@@ -1250,13 +1467,17 @@ export async function updateOrderStatusRestaurant(
 
   if (orderStatus === "confirmed") {
     title = "Order Accepted! 🧑‍🍳";
-    body = "The restaurant has accepted your order and is starting to prepare it.";
+    body = isTakeawayOrder
+      ? "The restaurant has accepted your takeaway order. Your pickup OTP is in the order details."
+      : "The restaurant has accepted your order and is starting to prepare it.";
   } else if (orderStatus === "preparing") {
     title = "Food is being prepared! 🍳";
     body = "Your food is currently being prepared by the restaurant.";
   } else if (orderStatus === "ready_for_pickup") {
     title = "Food is ready! 🛍️";
-    body = "Your order is ready and waiting to be picked up.";
+    body = isTakeawayOrder
+      ? "Your takeaway order is ready. Show your pickup OTP at the counter."
+      : "Your order is ready and waiting to be picked up.";
   } else if (String(orderStatus).includes("cancel")) {
     const isOnlinePaid = order.payment.method === "razorpay" && (order.payment.status === "paid" || order.payment.status === "refunded");
     const refundDetail = isOnlinePaid ? ` Your refund of ₹${order.pricing.total} is being processed and will be credited to your original payment method within 5-7 working days.` : "";
@@ -1355,6 +1576,7 @@ export async function updateOrderStatusRestaurant(
     if (io) {
       // On accept (confirmed or preparing) -> request delivery partners via central logic
       if (
+        !isTakeawayOrder &&
         (String(orderStatus) === "preparing" || String(orderStatus) === "confirmed") && 
         (String(from) !== "preparing" && String(from) !== "confirmed")
       ) {
@@ -1382,7 +1604,7 @@ export async function updateOrderStatusRestaurant(
       }
 
             // When ready for pickup -> ping assigned delivery partner.
-            if (String(orderStatus) === 'ready_for_pickup' && String(from) !== 'ready_for_pickup') {
+            if (!isTakeawayOrder && String(orderStatus) === 'ready_for_pickup' && String(from) !== 'ready_for_pickup') {
                 console.log(`[DEBUG] Order ${order._id.toString()} changed to 'ready_for_pickup'.`);
                 const assignedId = order.dispatch?.deliveryPartnerId?.toString?.() || order.dispatch?.deliveryPartnerId;
                 if (assignedId) {
@@ -1590,6 +1812,10 @@ export async function listOrdersAdmin(query) {
         break;
     }
   }
+
+  const orderTypeRaw = typeof query.orderType === "string" ? query.orderType.trim().toLowerCase() : "";
+  if (orderTypeRaw === "takeaway") filter.orderType = "takeaway";
+  else if (orderTypeRaw === "delivery") filter.orderType = { $ne: "takeaway" };
 
   if (cancelledBy) {
     if (cancelledBy === "restaurant") {

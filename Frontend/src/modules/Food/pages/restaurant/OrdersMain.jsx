@@ -83,7 +83,7 @@ const transformOrderForList = (order) => ({
   mongoId: order._id,
   status: order.status || "pending",
   customerName: order.userId?.name || order.customerName || "Customer",
-  type: "Home Delivery",
+  type: order.orderType === "takeaway" ? "Takeaway" : "Home Delivery",
   tableOrToken: null,
   timePlaced: new Date(getAllOrdersTimestamp(order)).toLocaleDateString(
     "en-US",
@@ -124,7 +124,7 @@ function CompletedOrders({ onSelectOrder, refreshToken = 0 }) {
     mongoId: order._id,
     status: order.status || "delivered",
     customerName: order.userId?.name || order.customerName || "Customer",
-    type: "Home Delivery",
+    type: order.orderType === "takeaway" ? "Takeaway" : "Home Delivery",
     tableOrToken: null,
     timePlaced: new Date(order.createdAt).toLocaleTimeString("en-US", {
       hour: "2-digit",
@@ -285,7 +285,7 @@ function CancelledOrders({ onSelectOrder, refreshToken = 0 }) {
     mongoId: order._id,
     status: order.status || "cancelled",
     customerName: order.userId?.name || order.customerName || "Customer",
-    type: "Home Delivery",
+    type: order.orderType === "takeaway" ? "Takeaway" : "Home Delivery",
     tableOrToken: null,
     timePlaced: new Date(order.createdAt).toLocaleTimeString("en-US", {
       hour: "2-digit",
@@ -470,7 +470,7 @@ function DeadOrders({ onSelectOrder, refreshToken = 0 }) {
     mongoId: order._id,
     status: "dead",
     customerName: order.userId?.name || order.customerName || "Customer",
-    type: "Home Delivery",
+    type: order.orderType === "takeaway" ? "Takeaway" : "Home Delivery",
     tableOrToken: null,
     timePlaced: new Date(order.createdAt).toLocaleTimeString("en-US", {
       hour: "2-digit",
@@ -3560,6 +3560,7 @@ export default function OrdersMain() {
                   {/* Delivery Resend Button - Only for preparing/ready orders with no partner */}
                   {(String(selectedOrder.status).toLowerCase() === "preparing" ||
                     String(selectedOrder.status).toLowerCase() === "ready") &&
+                    selectedOrder.type !== "Takeaway" &&
                     !selectedOrder.deliveryPartnerId && (
                       <div className="mt-1">
                         <ResendNotificationButton
@@ -3671,6 +3672,61 @@ export default function OrdersMain() {
 
 
 // Order Card Component
+// Takeaway: the restaurant hands the food over after the customer shows their 4-digit pickup OTP.
+function TakeawayHandover({ mongoId, orderId }) {
+  const [otp, setOtp] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const submit = async (e) => {
+    e.stopPropagation();
+    if (!/^\d{4}$/.test(otp)) {
+      toast.error("Enter the 4-digit pickup OTP");
+      return;
+    }
+    try {
+      setBusy(true);
+      await restaurantAPI.completeTakeawayOrder(mongoId || orderId, otp);
+      setDone(true);
+      toast.success("Order handed over");
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Could not verify the OTP");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (done) {
+    return (
+      <div className="mb-2 px-2 py-1.5 bg-emerald-50 border border-emerald-100 rounded text-center text-[10px] font-black text-emerald-700 uppercase">
+        Handed over
+      </div>
+    );
+  }
+  return (
+    <div className="mb-2 px-2 py-1.5 bg-amber-50 border border-amber-100 rounded flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+      <input
+        value={otp}
+        onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 4))}
+        inputMode="numeric"
+        maxLength={4}
+        placeholder="Pickup OTP"
+        aria-label="Customer pickup OTP"
+        className="w-24 rounded border border-amber-200 bg-white px-2 py-1 text-center text-[13px] font-black tracking-[0.2em] outline-none focus:border-amber-400"
+      />
+      <button
+        type="button"
+        onClick={submit}
+        disabled={busy || otp.length !== 4}
+        className="flex-1 rounded-lg px-2 py-1.5 text-[9px] font-black text-white disabled:opacity-50"
+        style={{ backgroundColor: "#7e3866" }}
+      >
+        {busy ? "..." : "HAND OVER"}
+      </button>
+    </div>
+  );
+}
+
 function OrderCard({
   orderId,
   mongoId,
@@ -3699,6 +3755,7 @@ function OrderCard({
   const normalizedStatus = String(status || "").toLowerCase();
   const isReady = normalizedStatus === "ready";
   const isPreparing = normalizedStatus === "preparing";
+  const isTakeaway = type === "Takeaway";
   const brandColor = "#7e3866";
 
   let statusLabel = String(status || "")
@@ -3777,6 +3834,12 @@ function OrderCard({
             <span className="whitespace-nowrap">{type}</span>
           </div>
 
+          {isTakeaway && (
+            <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[8px] font-black uppercase tracking-wider">
+              Takeaway · customer collects
+            </span>
+          )}
+
           {/* Items Summary - One line only */}
           <p className="text-[10px] text-slate-600 font-bold truncate italic mb-1">
             {itemsSummary}
@@ -3800,6 +3863,8 @@ function OrderCard({
             <div className="mb-2 px-2 py-1 bg-gray-50 border border-gray-100 rounded flex justify-center items-center">
               <span className="text-[8px] font-bold text-gray-500 uppercase tracking-wider text-center">OTP shown upon rider arrival</span>
             </div>
+          ) : isTakeaway && (isReady || isPreparing) ? (
+            <TakeawayHandover mongoId={mongoId} orderId={orderId} />
           ) : null}
 
           {/* Bottom Actions Row - Clean Grid/Flex */}
@@ -3832,7 +3897,7 @@ function OrderCard({
             <div className="flex items-center gap-1.5 flex-shrink-0">
               {(isPreparing || isReady || normalizedStatus === "confirmed") && (
                 <>
-                  {deliveryPartnerId && (
+                  {!isTakeaway && deliveryPartnerId && (
                     <div className="h-5 w-5 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600" title="Driver Assigned">
                       <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                         <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
@@ -3840,13 +3905,13 @@ function OrderCard({
                     </div>
                   )}
 
-                  {!deliveryPartnerId && isPreparing && (
+                  {!isTakeaway && !deliveryPartnerId && isPreparing && (
                     <div className="px-1.5 py-0.5 rounded bg-slate-50 text-slate-400 text-[7px] font-black border border-slate-100 uppercase tracking-tighter">
                       No Rider
                     </div>
                   )}
 
-                  {dispatchStatus !== "accepted" && (
+                  {!isTakeaway && dispatchStatus !== "accepted" && (
                     <ResendNotificationButton
                       orderId={orderId}
                       mongoId={mongoId}
@@ -3919,9 +3984,11 @@ function PreparingOrders({
         status: order.status || "preparing",
         customerName: order.userId?.name || "Customer",
         type:
-          order.deliveryFleet === "standard"
-            ? "Home Delivery"
-            : "Express Delivery",
+          order.orderType === "takeaway"
+            ? "Takeaway"
+            : order.deliveryFleet === "standard"
+              ? "Home Delivery"
+              : "Express Delivery",
         tableOrToken: null,
         timePlaced: new Date(order.createdAt).toLocaleTimeString("en-US", {
           hour: "2-digit",

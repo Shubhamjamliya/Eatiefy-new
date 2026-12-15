@@ -101,7 +101,7 @@ export const transformOrderForList = (order) => ({
   mongoId: order._id,
   status: order.status || "pending",
   customerName: order.userId?.name || order.customerName || "Customer",
-  type: "Home Delivery",
+  type: order.orderType === "takeaway" ? "Takeaway" : "Home Delivery",
   tableOrToken: null,
   timePlaced: fmtMonthDayTime(getAllOrdersTimestamp(order)),
   eta: null,
@@ -126,7 +126,8 @@ export const transformActiveOrder = (order, fallbackStatus) => ({
   mongoId: order._id,
   status: order.status || fallbackStatus,
   customerName: order.userId?.name || "Customer",
-  type: order.deliveryFleet === "standard" ? "Home Delivery" : "Express Delivery",
+  type:
+    order.orderType === "takeaway" ? "Takeaway" : order.deliveryFleet === "standard" ? "Home Delivery" : "Express Delivery",
   tableOrToken: null,
   timePlaced: fmtTime(order.createdAt),
   eta: null,

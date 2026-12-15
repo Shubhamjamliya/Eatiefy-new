@@ -805,6 +805,16 @@ export const restaurantAPI = {
         restaurantCurrentCacheTime = Date.now();
         return res;
       }),
+  updateTakeawaySettings: (body) =>
+    restaurantClient
+      .patch("/food/restaurant/takeaway-settings", body ?? {})
+      .then((res) => {
+        restaurantCurrentCached = res;
+        restaurantCurrentCacheTime = Date.now();
+        return res;
+      }),
+  completeTakeawayOrder: (orderId, otp) =>
+    restaurantClient.post(`/food/restaurant/orders/${encodeURIComponent(orderId)}/complete-takeaway`, { otp }),
   requestDiningUpdate: (body) =>
     restaurantClient.post("/food/restaurant/dining-settings/request", body ?? {}),
   getPendingDiningRequest: () =>
@@ -2065,6 +2075,11 @@ export const orderAPI = {
     userClient.post("/food/orders", payload ?? {}),
   verifyPayment: (body) =>
     userClient.post("/food/orders/verify-payment", body ?? {}),
+  // Takeaway "Pay at Pickup": pay an existing unpaid order when the customer reaches the restaurant.
+  initiatePickupPayment: (orderId) =>
+    userClient.post(`/food/orders/${encodeURIComponent(orderId)}/pay-initiate`, {}),
+  verifyPickupPayment: (orderId, body) =>
+    userClient.post(`/food/orders/${encodeURIComponent(orderId)}/pay-verify`, body ?? {}),
   getOrders: (params = {}) =>
     userClient
       .get("/food/orders", {

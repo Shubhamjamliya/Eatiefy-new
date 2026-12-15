@@ -291,6 +291,8 @@ export async function tryAutoAssign(orderId, options = {}) {
     {
       _id: new mongoose.Types.ObjectId(orderId),
       orderStatus: { $in: Array.from(dispatchableStatuses) },
+      // Takeaway orders are collected by the customer; they never get a rider.
+      orderType: { $ne: 'takeaway' },
       $or: [
         { 'dispatch.status': 'unassigned' },
         {

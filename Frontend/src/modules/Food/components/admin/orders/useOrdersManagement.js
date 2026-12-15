@@ -167,7 +167,7 @@ export function useOrdersManagement(orders, statusKey, title) {
 
     if (filters.deliveryType) {
       result = result.filter(
-        (order) => String(order.deliveryType || "").toLowerCase() === filters.deliveryType.toLowerCase(),
+        (order) => String(order.deliveryType || "").toLowerCase().replace(/[^a-z]/g, "") === String(filters.deliveryType).toLowerCase().replace(/[^a-z]/g, ""),
       )
     }
 

@@ -97,6 +97,7 @@ export function transformListOrder(order) {
     restaurantSlug: order.restaurantId?.slug || null,
     restaurantImage: order.restaurantId?.profileImage?.url || order.restaurantId?.profileImage || null,
     restaurantLocation:
+      (order.orderType === "takeaway" ? "Takeaway · Pick up at restaurant" : "") ||
       order.restaurantId?.location?.area ||
       order.restaurantId?.location?.city ||
       order.address?.city ||
@@ -275,6 +276,7 @@ export function transformOrderForTracking(apiOrder, previousOrder = null, explic
     subtotal: apiOrder?.pricing?.subtotal || apiOrder?.subtotal || 0,
     paymentMethod: apiOrder?.paymentMethod || apiOrder?.payment?.method || previousOrder?.paymentMethod || null,
     payment: apiOrder?.payment || previousOrder?.payment || null,
+    orderType: apiOrder?.orderType || previousOrder?.orderType || "delivery",
     deliveryVerification,
     cancellationReason: apiOrder?.cancellationReason || previousOrder?.cancellationReason || null,
     ratings: apiOrder?.ratings || previousOrder?.ratings || {},

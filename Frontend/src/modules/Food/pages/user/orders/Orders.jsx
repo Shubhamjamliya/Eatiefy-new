@@ -313,7 +313,7 @@ export default function Orders() {
               restaurantId: order.restaurantId?._id || order.restaurantId,
               restaurantSlug: order.restaurantId?.slug || null,
               restaurantImage: order.restaurantId?.profileImage?.url || order.restaurantId?.profileImage || null,
-              restaurantLocation: order.restaurantId?.location?.area || order.restaurantId?.location?.city || order.address?.city || order.deliveryAddress?.city || '',
+              restaurantLocation: order.orderType === 'takeaway' ? 'Takeaway · Pick up at restaurant' : order.restaurantId?.location?.area || order.restaurantId?.location?.city || order.address?.city || order.deliveryAddress?.city || '',
               restaurantRating,
               deliveryPartnerRating,
               ratings: order.ratings || {},

@@ -190,6 +190,10 @@ const toRestaurantProfile = (doc) => {
             maxGuests: Math.max(1, parseInt(doc.diningSettings?.maxGuests, 10) || 6),
             diningType: String(doc.diningSettings?.diningType || 'family-dining').trim() || 'family-dining'
         },
+        takeawaySettings: {
+            isEnabled: doc.takeawaySettings?.isEnabled === true,
+            payAtPickupEnabled: doc.takeawaySettings?.payAtPickupEnabled === true
+        },
         isAcceptingOrders: doc.isAcceptingOrders !== false,
         status: doc.status || null,
         createdAt: doc.createdAt,
@@ -711,6 +715,7 @@ export const getCurrentRestaurantProfile = async (restaurantId) => {
                 'estimatedDeliveryTime',
                 'estimatedDeliveryTimeMinutes',
                 'diningSettings',
+                'takeawaySettings',
                 'isAcceptingOrders',
                 'status',
                 'approvedAt',
@@ -775,6 +780,7 @@ export const updateRestaurantAcceptingOrders = async (restaurantId, isAcceptingO
                 'closingTime',
                 'openDays',
                 'diningSettings',
+                'takeawaySettings',
                 'isAcceptingOrders',
                 'status',
                 'approvedAt',
@@ -881,6 +887,7 @@ export const updateCurrentRestaurantDiningSettings = async (restaurantId, body =
                 'estimatedDeliveryTime',
                 'estimatedDeliveryTimeMinutes',
                 'diningSettings',
+                'takeawaySettings',
                 'isAcceptingOrders',
                 'status',
                 'approvedAt',
@@ -889,6 +896,44 @@ export const updateCurrentRestaurantDiningSettings = async (restaurantId, body =
                 'updatedAt'
             ].join(' ')
         }
+    ).lean();
+
+    return toRestaurantProfile(doc);
+};
+
+export const updateCurrentRestaurantTakeawaySettings = async (restaurantId, body = {}) => {
+    if (!restaurantId) {
+        throw new ValidationError('Invalid restaurant id');
+    }
+
+    const current = await FoodRestaurant.findById(restaurantId).select('takeawaySettings status').lean();
+    if (!current) {
+        throw new ValidationError('Restaurant not found');
+    }
+    const currentSettings =
+        current.takeawaySettings && typeof current.takeawaySettings === 'object' ? current.takeawaySettings : {};
+
+    const parseBoolean = (value, fallback = false) => {
+        if (value === undefined || value === null) return Boolean(fallback);
+        if (typeof value === 'boolean') return value;
+        const normalized = String(value).trim().toLowerCase();
+        if (['true', '1', 'yes'].includes(normalized)) return true;
+        if (['false', '0', 'no'].includes(normalized)) return false;
+        return Boolean(fallback);
+    };
+
+    const isEnabled = parseBoolean(
+        body.isEnabled !== undefined ? body.isEnabled : body.isTakeawayEnabled,
+        currentSettings.isEnabled
+    );
+    // Pay at Pickup only makes sense while takeaway itself is on.
+    const payAtPickupEnabled =
+        isEnabled && parseBoolean(body.payAtPickupEnabled, currentSettings.payAtPickupEnabled);
+
+    const doc = await FoodRestaurant.findByIdAndUpdate(
+        restaurantId,
+        { $set: { 'takeawaySettings.isEnabled': isEnabled, 'takeawaySettings.payAtPickupEnabled': payAtPickupEnabled } },
+        { new: true, runValidators: true }
     ).lean();
 
     return toRestaurantProfile(doc);
@@ -1590,6 +1635,7 @@ export const listApprovedRestaurants = async (query = {}) => {
         rating: 1,
         totalRatings: 1,
         isAcceptingOrders: 1,
+        takeawaySettings: 1,
         status: 1,
         pureVegRestaurant: 1,
         createdAt: 1,

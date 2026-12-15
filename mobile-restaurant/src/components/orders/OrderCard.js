@@ -2,7 +2,9 @@
 // search results) and the history card shared by the Completed, Cancelled and Dead tabs.
 // Both sit in a restaurant-bento-card surface.
 import { Calendar, Check } from "lucide-react-native";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { completeTakeawayOrder } from "../../api";
 import { mixWithWhite, tw } from "../../theme/tokens";
 import AppImage from "../ui/AppImage";
 import Text from "../ui/Text";
@@ -19,6 +21,49 @@ export const bentoCard = {
   boxShadow: "0px 1px 2px rgba(15,23,42,0.04), 0px 8px 24px -10px rgba(15,23,42,0.08)",
   overflow: "hidden",
 };
+
+// Takeaway handover: the customer reads out their 4-digit pickup OTP; a correct code completes the order.
+function TakeawayHandover({ mongoId, orderId }) {
+  const [otp, setOtp] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async () => {
+    if (otp.length !== 4 || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await completeTakeawayOrder(mongoId || orderId, otp);
+      setOtp("");
+    } catch (e) {
+      setError((!e?.isNetworkError && e?.data?.message) || "Could not complete the order");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={styles.handover}>
+      <Text style={styles.otpLabel}>CUSTOMER PICKUP OTP</Text>
+      <View style={styles.handoverRow}>
+        <TextInput
+          value={otp}
+          onChangeText={(t) => setOtp(t.replace(/\D/g, "").slice(0, 4))}
+          keyboardType="number-pad"
+          maxLength={4}
+          placeholder="----"
+          style={styles.handoverInput}
+        />
+        <Pressable
+          onPress={submit}
+          disabled={otp.length !== 4 || busy}
+          style={[styles.markReady, { backgroundColor: BRAND }, (otp.length !== 4 || busy) && { opacity: 0.5 }]}
+        >
+          <Text style={styles.markReadyText}>{busy ? "..." : "HAND OVER"}</Text>
+        </Pressable>
+      </View>
+      {error ? <Text style={styles.handoverError}>{error}</Text> : null}
+    </View>
+  );
+}
 
 export function OrderCard({
   orderId,
@@ -82,6 +127,7 @@ export function OrderCard({
     });
 
   const activeish = isPreparing || isReady || normalizedStatus === "confirmed";
+  const isTakeaway = type === "Takeaway";
 
   return (
     <View style={[bentoCard, styles.card]}>
@@ -138,7 +184,9 @@ export function OrderCard({
             </View>
           ) : null}
 
-          {pickupOtp ? (
+          {isTakeaway && activeish ? <TakeawayHandover mongoId={mongoId} orderId={orderId} /> : null}
+
+          {isTakeaway ? null : pickupOtp ? (
             // stopPropagation on web: tapping the OTP does not open the order sheet.
             <Pressable onPress={() => {}} style={styles.otp}>
               <Text style={styles.otpLabel}>PICKUP OTP</Text>
@@ -169,7 +217,7 @@ export function OrderCard({
             )}
 
             <View style={styles.actions}>
-              {activeish ? (
+              {activeish && !isTakeaway ? (
                 <>
                   {deliveryPartnerId ? (
                     <View style={styles.driver} accessibilityLabel="Driver Assigned">
@@ -302,6 +350,20 @@ export function HistoryOrderCard({ order, kind, onSelect }) {
 }
 
 const styles = StyleSheet.create({
+  handover: { marginTop: 8, gap: 6 },
+  handoverRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  handoverInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: pal.slate100,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    fontSize: 16,
+    letterSpacing: 6,
+    textAlign: "center",
+  },
+  handoverError: { fontSize: 11, color: pal.rose600 },
   fill: { width: "100%", height: "100%" },
   card: { width: "100%", padding: 12, marginBottom: 12 },
   accent: { position: "absolute", top: 0, left: 0, bottom: 0, width: 4 },

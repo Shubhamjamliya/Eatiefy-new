@@ -17,6 +17,16 @@ export function createOrder(payload) {
   return api.post("/food/orders", payload ?? {});
 }
 
+// Takeaway "Pay at Pickup": pay an existing unpaid order when the customer reaches the restaurant.
+// initiate data: {key, orderId, amount (paise), currency}; verify body: {razorpayOrderId, razorpayPaymentId, razorpaySignature}
+export function initiatePickupPayment(orderId) {
+  return api.post(`/food/orders/${encodeURIComponent(String(orderId))}/pay-initiate`, {});
+}
+
+export function verifyPickupPayment(orderId, body) {
+  return api.post(`/food/orders/${encodeURIComponent(String(orderId))}/pay-verify`, body ?? {});
+}
+
 // Body: {orderId (Mongo _id), razorpayOrderId, razorpayPaymentId, razorpaySignature}
 export function verifyPayment(body) {
   return api.post("/food/orders/verify-payment", body ?? {});

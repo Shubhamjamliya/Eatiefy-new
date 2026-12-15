@@ -53,6 +53,22 @@ const startScheduler = async () => {
             logger.error(`Call alert poller startup error: ${err.message}`);
         }
         
+        // Takeaway "Pay at Pickup": cancel orders the customer never paid (every minute)
+        try {
+            const { expireUnpaidPickupOrders } = await import('./src/modules/food/orders/services/pickupPaymentTimeout.service.js');
+            const runPickupExpiry = async () => {
+                try {
+                    await expireUnpaidPickupOrders();
+                } catch (err) {
+                    logger.error(`Pickup payment expiry error: ${err.message}`);
+                }
+            };
+            runPickupExpiry();
+            setInterval(runPickupExpiry, 60 * 1000);
+        } catch (err) {
+            logger.error(`Pickup payment expiry startup error: ${err.message}`);
+        }
+
         // Payment reconciliation: self-heal every 10 min, full check (incl. Razorpay + wallets) hourly.
         // Each run is lock-protected, idempotent, and writes a report (payment_reconciliation_reports).
         try {

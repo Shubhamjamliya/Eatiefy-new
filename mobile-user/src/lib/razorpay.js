@@ -3,7 +3,7 @@
 import { Platform } from "react-native";
 import RazorpayCheckout from "react-native-razorpay";
 import { getProfile } from "../api/profile";
-import { cancelOrder, verifyPayment } from "../api/orders";
+import { cancelOrder, initiatePickupPayment, verifyPayment, verifyPickupPayment } from "../api/orders";
 import { verifyWalletTopupPayment } from "../api/wallet";
 import { getCompanyNameAsync } from "../context/AppSettingsContext";
 import { ASSET_ORIGIN } from "../config";
@@ -133,6 +133,38 @@ export async function payForOrder({ order, razorpay, restaurantId, userId, prefi
   const verify = await verifyPayment({ orderId: orderRef, ...result });
   if (!verify?.success) throw new Error(verify?.message || "Payment verification failed");
   return { status: "paid", order, verify };
+}
+
+/**
+ * Takeaway "Pay at Pickup": pay an order that was already placed. Unlike payForOrder, closing the
+ * payment window does NOT cancel the order: the customer can simply tap Pay again.
+ * Resolves {status: "paid"|"cancelled"|"failed", message}. Verification errors throw.
+ */
+export async function payForPickupOrder({ orderId, prefill = {} }) {
+  const init = await initiatePickupPayment(orderId);
+  const razorpay = init?.data;
+  if (!razorpay?.orderId || !razorpay?.key) throw new Error(init?.message || "Could not start the payment");
+  const companyName = await getCompanyNameAsync();
+  let result;
+  try {
+    result = await openRazorpayCheckout({
+      razorpay,
+      name: companyName,
+      description: `Takeaway order - ₹${(Number(razorpay.amount || 0) / 100).toFixed(2)}`,
+      prefill: { name: prefill.name || "", email: prefill.email || "", contact: lastTenDigits(prefill.phone) },
+      notes: { orderId: String(orderId), type: "pay_at_pickup" },
+    });
+  } catch (err) {
+    const cancelled = isPaymentCancelled(err);
+    return {
+      status: cancelled ? "cancelled" : "failed",
+      cancelled,
+      message: cancelled ? "Payment was not completed. You can pay again any time before the order expires." : err.message,
+    };
+  }
+  const verify = await verifyPickupPayment(orderId, result);
+  if (!verify?.success) throw new Error(verify?.message || "Payment verification failed");
+  return { status: "paid", verify };
 }
 
 /**

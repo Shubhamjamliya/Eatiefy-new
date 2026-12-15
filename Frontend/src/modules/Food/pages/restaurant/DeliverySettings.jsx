@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom"
 import useRestaurantBackNavigation from "@food/hooks/useRestaurantBackNavigation"
 import { motion, AnimatePresence } from "framer-motion"
 import Lenis from "lenis"
-import { ArrowLeft, Truck, X, CheckCircle, AlertCircle } from "lucide-react"
+import { ArrowLeft, Truck, X, CheckCircle, AlertCircle, ShoppingBag } from "lucide-react"
 import { Switch } from "@food/components/ui/switch"
 import { Card, CardContent } from "@food/components/ui/card"
 import { restaurantAPI } from "@food/api"
@@ -26,6 +26,10 @@ export default function DeliverySettings() {
   const [showSuccessToast, setShowSuccessToast] = useState(false)
   const [toastMessage, setToastMessage] = useState("")
   const [savingStatus, setSavingStatus] = useState(false)
+  // Takeaway: customers order online and collect at the restaurant.
+  const [takeawayEnabled, setTakeawayEnabled] = useState(false)
+  const [payAtPickupEnabled, setPayAtPickupEnabled] = useState(false)
+  const [savingTakeaway, setSavingTakeaway] = useState(false)
 
   // Lenis smooth scrolling
   useEffect(() => {
@@ -74,6 +78,8 @@ export default function DeliverySettings() {
           null
         const nextStatus = restaurant?.isAcceptingOrders === true
         if (!cancelled) {
+          setTakeawayEnabled(restaurant?.takeawaySettings?.isEnabled === true)
+          setPayAtPickupEnabled(restaurant?.takeawaySettings?.payAtPickupEnabled === true)
           setDeliveryStatus(nextStatus)
           syncStatusLocally(nextStatus)
         }
@@ -186,6 +192,23 @@ export default function DeliverySettings() {
     }
   }
 
+  const saveTakeaway = async (next) => {
+    const previous = { takeawayEnabled, payAtPickupEnabled }
+    setTakeawayEnabled(next.isEnabled)
+    setPayAtPickupEnabled(next.payAtPickupEnabled)
+    try {
+      setSavingTakeaway(true)
+      await restaurantAPI.updateTakeawaySettings(next)
+      showToast(next.isEnabled ? "Takeaway is on" : "Takeaway is off")
+    } catch (error) {
+      setTakeawayEnabled(previous.takeawayEnabled)
+      setPayAtPickupEnabled(previous.payAtPickupEnabled)
+      showToast(error?.response?.data?.message || "Could not update takeaway settings")
+    } finally {
+      setSavingTakeaway(false)
+    }
+  }
+
   const handleConfirmStatusChange = () => {
     void saveDeliveryStatusToBackend(pendingStatus)
     setShowConfirmDialog(false)
@@ -283,6 +306,54 @@ export default function DeliverySettings() {
                   checked={deliveryStatus}
                   onCheckedChange={handleDeliveryStatusChange}
                   disabled={savingStatus}
+                  className="shrink-0 data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-gray-300"
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Takeaway */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.05 }}
+          className="mt-4"
+        >
+          <Card className="bg-white border-gray-200 shadow-sm">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-2 bg-gray-100 rounded-lg">
+                  <ShoppingBag className="w-5 h-5 text-gray-900" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-gray-900">Takeaway</h2>
+                  <p className="text-sm text-gray-500">Customers order online and collect at your counter</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <p className="text-base font-bold text-gray-900 mb-1">Accept takeaway orders</p>
+                  <p className="text-sm text-gray-500">No rider is sent. The customer shows a pickup OTP when they arrive.</p>
+                </div>
+                <Switch
+                  checked={takeawayEnabled}
+                  onCheckedChange={(checked) => saveTakeaway({ isEnabled: checked, payAtPickupEnabled: checked ? payAtPickupEnabled : false })}
+                  disabled={savingTakeaway}
+                  className="shrink-0 data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-gray-300"
+                />
+              </div>
+
+              <div className={`flex items-center justify-between gap-4 mt-5 pt-5 border-t border-gray-100 ${takeawayEnabled ? "" : "opacity-50"}`}>
+                <div className="flex-1 min-w-0">
+                  <p className="text-base font-bold text-gray-900 mb-1">Allow pay at pickup</p>
+                  <p className="text-sm text-gray-500">The customer places the order first and pays online at your counter. You only see the order after they have paid.</p>
+                </div>
+                <Switch
+                  checked={payAtPickupEnabled}
+                  onCheckedChange={(checked) => saveTakeaway({ isEnabled: takeawayEnabled, payAtPickupEnabled: checked })}
+                  disabled={savingTakeaway || !takeawayEnabled}
                   className="shrink-0 data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-gray-300"
                 />
               </div>

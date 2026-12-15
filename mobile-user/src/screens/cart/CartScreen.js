@@ -24,6 +24,7 @@ import CartItemsCard from "../../components/cart/CartItemsCard";
 import { GstDialog, ShareDialog } from "../../components/cart/CartDialogs";
 import CouponSection from "../../components/cart/CouponSection";
 import DeliveryAddressSection from "../../components/cart/DeliveryAddressSection";
+import TakeawaySection from "../../components/cart/TakeawaySection";
 import DeliveryTimeSection from "../../components/cart/DeliveryTimeSection";
 import NoteSection from "../../components/cart/NoteSection";
 import { OrderSuccess, SavingsCongrats } from "../../components/cart/OrderPlacedOverlays";
@@ -132,6 +133,9 @@ export default function CartScreen() {
   const [orderSuccessSavingsAmount, setOrderSuccessSavingsAmount] = useState(0);
   const [placedOrderId, setPlacedOrderId] = useState(null);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
+  // Takeaway: the customer collects the order at the restaurant (no address, no delivery fee, no rider).
+  const [orderType, setOrderType] = useState("delivery");
+  const [payAtPickup, setPayAtPickup] = useState(false);
 
   const [restaurantData, setRestaurantData] = useState(null);
   const [loadingRestaurant, setLoadingRestaurant] = useState(false);
@@ -224,7 +228,13 @@ export default function CartScreen() {
     [deliveryAddressMode, currentLocationAddress, selectedAddress, savedAddress],
   );
 
-  const hasSavedAddress = Boolean(defaultAddress && formatFullAddress(defaultAddress));
+  const takeawayAvailable = restaurantData?.takeawaySettings?.isEnabled === true;
+  const payAtPickupAvailable = takeawayAvailable && restaurantData?.takeawaySettings?.payAtPickupEnabled === true;
+  const isTakeaway = orderType === "takeaway" && takeawayAvailable;
+  const wantsPayAtPickup = isTakeaway && payAtPickupAvailable && payAtPickup;
+  const pickupAddressText = [restaurantData?.addressLine1, restaurantData?.area, restaurantData?.city].filter(Boolean).join(", ");
+  // A takeaway order needs no delivery location.
+  const hasSavedAddress = isTakeaway || Boolean(defaultAddress && formatFullAddress(defaultAddress));
   const recipientName = String(recipientDetails.name || "").trim() || userProfile?.name || "Your Name";
   const recipientPhone = sanitizeRecipientPhone(recipientDetails.phone || "") || userProfile?.phone || "";
 
@@ -512,6 +522,7 @@ export default function CartScreen() {
     appliedCoupon?.code,
     couponCode,
     restaurantData?.restaurantId || restaurantData?._id || restaurantId,
+    isTakeaway,
   ]);
   useEffect(() => {
     let active = true;
@@ -523,7 +534,8 @@ export default function CartScreen() {
     calculateOrder({
       items: toPricingItems(cart, { withOriginalPrice: false }),
       restaurantId: restaurantData?.restaurantId || restaurantData?._id || restaurantId || undefined,
-      deliveryAddress: defaultAddress,
+      deliveryAddress: isTakeaway ? undefined : defaultAddress,
+      orderType: isTakeaway ? "takeaway" : "delivery",
       couponCode: applied?.code || couponCode || undefined,
     })
       .then((res) => {
@@ -602,7 +614,7 @@ export default function CartScreen() {
   const freeDeliveryUpTo = Number((pricing?.freeDeliveryUpTo ?? feeSettings.freeDeliveryUpTo) || 0);
 
   const isCodHidden =
-    onlinePaymentOnly || (maxCodAmount > 0 && total > maxCodAmount) || userProfile?.codEnabled === false;
+    isTakeaway || onlinePaymentOnly || (maxCodAmount > 0 && total > maxCodAmount) || userProfile?.codEnabled === false;
   useEffect(() => {
     if (isCodHidden && selectedPaymentMethod === "cash") setSelectedPaymentMethod("razorpay");
   }, [isCodHidden, selectedPaymentMethod]);
@@ -733,7 +745,8 @@ export default function CartScreen() {
       const res = await calculateOrder({
         items: toPricingItems(cart),
         restaurantId: pricingRestaurantId,
-        deliveryAddress: defaultAddress,
+        deliveryAddress: isTakeaway ? undefined : defaultAddress,
+      orderType: isTakeaway ? "takeaway" : "delivery",
         couponCode: coupon.code,
       });
       const pricingData = res?.data?.pricing;
@@ -777,7 +790,8 @@ export default function CartScreen() {
       const res = await calculateOrder({
         items: toPricingItems(cart),
         restaurantId: pricingRestaurantId,
-        deliveryAddress: defaultAddress,
+        deliveryAddress: isTakeaway ? undefined : defaultAddress,
+      orderType: isTakeaway ? "takeaway" : "delivery",
         couponCode: inputCode,
       });
       const pricingData = res?.data?.pricing;
@@ -816,7 +830,8 @@ export default function CartScreen() {
         const res = await calculateOrder({
           items: toPricingItems(cart, { vegRule: "explicit" }),
           restaurantId: pricingRestaurantId,
-          deliveryAddress: defaultAddress,
+          deliveryAddress: isTakeaway ? undefined : defaultAddress,
+      orderType: isTakeaway ? "takeaway" : "delivery",
           couponCode: null,
         });
         if (res?.success && res?.data?.pricing) setPricing(res.data.pricing);
@@ -945,12 +960,17 @@ export default function CartScreen() {
 
       const orderPayload = {
         items: orderItems,
-        address: {
-          ...defaultAddress,
-          phone: recipientPhone || defaultAddress?.phone || "",
-          name: recipientName,
-          fullName: recipientName,
-        },
+        orderType: isTakeaway ? "takeaway" : "delivery",
+        payAtPickup: wantsPayAtPickup,
+        // Takeaway is collected in person, so no address is sent.
+        address: isTakeaway
+          ? undefined
+          : {
+              ...defaultAddress,
+              phone: recipientPhone || defaultAddress?.phone || "",
+              name: recipientName,
+              fullName: recipientName,
+            },
         customerName: recipientName,
         customerPhone: recipientPhone || defaultAddress?.phone || "",
         restaurantId: finalRestaurantId,
@@ -972,7 +992,7 @@ export default function CartScreen() {
         return;
       }
 
-      if (!isScheduled) {
+      if (!isScheduled && !isTakeaway) {
         try {
           const avail = await checkRiderAvailability({
             restaurantId: finalRestaurantId,
@@ -995,8 +1015,10 @@ export default function CartScreen() {
       const orderResponse = await createOrder(orderPayload);
       const { order, razorpay } = orderResponse?.data || {};
 
-      if (selectedPaymentMethod === "cash") {
-        toast.success("Order placed with Cash on Delivery");
+      if (selectedPaymentMethod === "cash" || orderPayload.payAtPickup) {
+        toast.success(
+          orderPayload.payAtPickup ? "Takeaway order placed. Pay at the restaurant when you pick it up." : "Order placed with Cash on Delivery",
+        );
         finishPlacedOrder(order, { clearNote: true });
         setIsPlacingOrder(false);
         return;
@@ -1203,6 +1225,19 @@ export default function CartScreen() {
             slots={availableTimeSlots}
           />
 
+          {takeawayAvailable ? (
+            <TakeawaySection
+              orderType={orderType}
+              onChangeOrderType={setOrderType}
+              restaurantName={restaurantData?.name}
+              pickupAddress={pickupAddressText}
+              payAtPickupAvailable={payAtPickupAvailable}
+              payAtPickup={payAtPickup}
+              onChangePayAtPickup={setPayAtPickup}
+            />
+          ) : null}
+
+          {!isTakeaway ? (
           <DeliveryAddressSection
             deliveryAddressMode={deliveryAddressMode}
             currentLocationLoading={currentLocationLoading}
@@ -1215,6 +1250,7 @@ export default function CartScreen() {
             onSelectAddress={handleSelectSavedAddress}
             onOpenSelector={openLocationSelector}
           />
+          ) : null}
 
           <RecipientSection
             recipientName={recipientName}

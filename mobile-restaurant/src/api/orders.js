@@ -165,3 +165,12 @@ export function getRestaurantBookings(candidate) {
 export function updateBookingStatusRestaurant(bookingId, status) {
   return api.patch(`/food/dining/bookings/${String(bookingId)}/status`, { status });
 }
+
+// POST /food/restaurant/orders/:orderId/complete-takeaway { otp }: the customer shows a 4-digit pickup OTP
+// at the counter; a correct OTP on a paid takeaway order marks it delivered.
+export function completeTakeawayOrder(orderId, otp) {
+  return api.post(`/food/restaurant/orders/${String(orderId)}/complete-takeaway`, { otp: String(otp) }).then((res) => {
+    invalidateOrders();
+    return res;
+  });
+}

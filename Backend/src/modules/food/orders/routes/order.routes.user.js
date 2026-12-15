@@ -10,7 +10,9 @@ import {
     cancelOrderController,
     submitOrderRatingsController,
     getOrderDropOtpUserController,
-    updateOrderInstructionsController
+    updateOrderInstructionsController,
+    initiatePickupPaymentController,
+    verifyPickupPaymentController
 } from '../controllers/order.controller.js';
 
 const router = express.Router();
@@ -19,6 +21,9 @@ router.get('/check-rider-availability', checkRiderAvailabilityController);
 router.post('/calculate', calculateOrderController);
 router.post('/', createOrderController);
 router.post('/verify-payment', verifyPaymentController);
+// Takeaway "Pay at Pickup": pay an existing unpaid order on arrival.
+router.post('/:orderId/pay-initiate', initiatePickupPaymentController);
+router.post('/:orderId/pay-verify', verifyPickupPaymentController);
 router.get('/', listOrdersUserController);
 router.get('/:orderId/payments', getOrderPaymentsUserController);
 router.get('/:orderId/drop-otp', getOrderDropOtpUserController);

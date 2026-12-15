@@ -82,8 +82,11 @@ export async function calculateOrderPricing(userId, dto) {
   }
 
   const freeUpTo = Number(feeSettings.freeDeliveryUpTo || 0);
+  // Takeaway is collected in person: no delivery distance, no delivery fee.
+  const isTakeaway = dto?.orderType === "takeaway";
   let distanceKm = null;
   if (
+    !isTakeaway &&
     restaurant?.location?.coordinates?.length === 2 &&
     dto?.deliveryAddress?.location?.coordinates?.length === 2
   ) {
@@ -109,9 +112,10 @@ export async function calculateOrderPricing(userId, dto) {
   let deliveryFee = 0;
   let deliveryFeeBreakdown = null;
   if (
-    Number.isFinite(freeUpTo) &&
-    freeUpTo > 0 &&
-    subtotal >= freeUpTo
+    isTakeaway ||
+    (Number.isFinite(freeUpTo) &&
+      freeUpTo > 0 &&
+      subtotal >= freeUpTo)
   ) {
     deliveryFee = 0;
   } else {

@@ -51,6 +51,7 @@ import { useOrders } from "../../context/OrdersContext";
 import { useProfile } from "../../context/ProfileContext";
 import { useNotificationEvent, useUserNotifications } from "../../context/UserNotificationContext";
 import useLatest from "../../hooks/useLatest";
+import { payForPickupOrder } from "../../lib/razorpay";
 import { goTo, useAppBack } from "../../navigation/back";
 import { withProtected } from "../../navigation/Protected";
 import { useTheme } from "../../theme/ThemeContext";
@@ -665,6 +666,35 @@ function OrderTrackingScreen() {
 
   const customerDeliveryOtp = isFinal ? null : order?.deliveryVerification?.dropOtp?.code ?? socketDropOtpCode;
 
+  // Takeaway: the customer collects the order at the restaurant and shows this OTP at the counter.
+  const isTakeawayOrder = order?.orderType === "takeaway";
+  const needsPickupPayment =
+    isTakeawayOrder && order?.payment?.status === "awaiting_pickup_payment" && !isFinal && orderStatus !== "dead";
+  const [isPayingAtPickup, setIsPayingAtPickup] = useState(false);
+
+  // "Pay at Pickup": pay online when the customer reaches the restaurant. Closing the payment window keeps the order.
+  const handlePayAtPickup = async () => {
+    const payOrderId = order?.mongoId || order?._id || order?.id;
+    if (!payOrderId || isPayingAtPickup) return;
+    setIsPayingAtPickup(true);
+    try {
+      const result = await payForPickupOrder({
+        orderId: payOrderId,
+        prefill: { name: profile?.name || "", email: profile?.email || "", phone: profile?.phone || "" },
+      });
+      if (result.status === "paid") {
+        toast.success("Payment received. The restaurant is preparing your order.");
+        handleRefresh();
+      } else {
+        toast.info(result.message || "Payment was not completed.");
+      }
+    } catch (err) {
+      toast.error(err?.message || "Payment could not be verified. If money was deducted it will be refunded.");
+    } finally {
+      setIsPayingAtPickup(false);
+    }
+  };
+
   const handleCallRestaurant = () =>
     dialPhone(
       order?.restaurantPhone ||
@@ -910,6 +940,24 @@ function OrderTrackingScreen() {
         ) : null}
 
         <View style={styles.content}>
+          {needsPickupPayment ? (
+            <FadeIn
+              delay={0.26}
+              style={[
+                styles.otpCard,
+                { backgroundColor: isDark ? "rgba(120,53,15,0.15)" : "#fffbeb", borderColor: isDark ? "rgba(120,53,15,0.4)" : "#fde68a" },
+              ]}
+            >
+              <Text style={{ fontSize: 12, fontWeight: "600", letterSpacing: 0.6, color: isDark ? "#fbbf24" : "#92400e" }}>PAYMENT PENDING</Text>
+              <Text style={{ fontSize: 14, marginTop: 4, color: isDark ? "#fde68a" : "#78350f" }}>
+                Pay when you reach the restaurant. The kitchen starts preparing your order once you have paid.
+              </Text>
+              <View style={{ marginTop: 12 }}>
+                <Button title="Pay now" loading={isPayingAtPickup} disabled={isPayingAtPickup} onPress={handlePayAtPickup} />
+              </View>
+            </FadeIn>
+          ) : null}
+
           {customerDeliveryOtp && orderStatus !== "dead" ? (
             <FadeIn
               delay={0.28}
@@ -918,12 +966,14 @@ function OrderTrackingScreen() {
                 { backgroundColor: isDark ? "rgba(30,58,138,0.1)" : "#eff6ff", borderColor: isDark ? "rgba(30,58,138,0.3)" : "#dbeafe" },
               ]}
             >
-              <Text style={{ fontSize: 12, fontWeight: "600", letterSpacing: 0.6, color: isDark ? "#51a2ff" : "#1447e6" }}>DELIVERY OTP</Text>
+              <Text style={{ fontSize: 12, fontWeight: "600", letterSpacing: 0.6, color: isDark ? "#51a2ff" : "#1447e6" }}>{isTakeawayOrder ? "PICKUP OTP" : "DELIVERY OTP"}</Text>
               <Text style={{ fontSize: 24, fontWeight: "800", letterSpacing: 2.4, marginTop: 4, color: isDark ? "#bedbff" : "#1c398e" }}>
                 {String(customerDeliveryOtp)}
               </Text>
               <Text style={{ fontSize: 12, marginTop: 4, color: isDark ? "#51a2ff" : "#1447e6" }}>
-                Share this 4-digit OTP with your delivery partner at drop-off.
+                {isTakeawayOrder
+                  ? "Show this 4-digit OTP at the restaurant counter to collect your order."
+                  : "Share this 4-digit OTP with your delivery partner at drop-off."}
               </Text>
             </FadeIn>
           ) : null}

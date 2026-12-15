@@ -196,6 +196,9 @@ export default function Cart() {
   const [placedOrderId, setPlacedOrderId] = useState(null)
   const [placedOrder, setPlacedOrder] = useState(null)
   const [selectedAddressId, setSelectedAddressId] = useState(null)
+  // Takeaway: the customer collects the order at the restaurant (no address, no delivery fee, no rider).
+  const [orderType, setOrderType] = useState("delivery")
+  const [payAtPickup, setPayAtPickup] = useState(false)
   const [deliveryAddressMode, setDeliveryAddressMode] = useState(() => {
     if (typeof window === "undefined") return "saved"
     return readDeliveryAddressMode()
@@ -408,7 +411,15 @@ export default function Cart() {
       : selectedAddress || savedAddress || currentLocationAddress || null
   }, [deliveryAddressMode, currentLocationAddress, selectedAddress, savedAddress])
 
-  const hasSavedAddress = Boolean(defaultAddress && formatFullAddress(defaultAddress))
+  const takeawayAvailable = restaurantData?.takeawaySettings?.isEnabled === true
+  const payAtPickupAvailable = takeawayAvailable && restaurantData?.takeawaySettings?.payAtPickupEnabled === true
+  const isTakeaway = orderType === "takeaway" && takeawayAvailable
+  const wantsPayAtPickup = isTakeaway && payAtPickupAvailable && payAtPickup
+  const pickupAddressText = [restaurantData?.addressLine1, restaurantData?.area, restaurantData?.city]
+    .filter(Boolean)
+    .join(", ")
+  // A takeaway order needs no delivery location.
+  const hasSavedAddress = isTakeaway || Boolean(defaultAddress && formatFullAddress(defaultAddress))
   const recipientName = String(recipientDetails.name || "").trim() || userProfile?.name || "Your Name"
   const recipientPhone = sanitizeRecipientPhone(recipientDetails.phone || "") || userProfile?.phone || ""
   const selectedAddressCoordinates = defaultAddress?.location?.coordinates
@@ -1020,7 +1031,8 @@ export default function Cart() {
         const response = await orderAPI.calculateOrder({
           items,
           restaurantId: resolvedRestaurantId,
-          deliveryAddress: defaultAddress,
+          deliveryAddress: isTakeaway ? undefined : defaultAddress,
+          orderType: isTakeaway ? "takeaway" : "delivery",
           couponCode: resolvedCouponCode
         })
 
@@ -1057,7 +1069,7 @@ export default function Cart() {
     }
 
     calculatePricing()
-  }, [cart, defaultAddress, appliedCoupon, couponCode, restaurantId])
+  }, [cart, defaultAddress, appliedCoupon, couponCode, restaurantId, isTakeaway])
 
   // Fetch wallet balance
   useEffect(() => {
@@ -1180,7 +1192,7 @@ export default function Cart() {
 
     return Number(feeSettings.deliveryFee || 0)
   })()
-  const deliveryFee = pricing != null ? (pricing.deliveryFee ?? 0) : fallbackDeliveryFee
+  const deliveryFee = isTakeaway ? 0 : (pricing != null ? (pricing.deliveryFee ?? 0) : fallbackDeliveryFee)
   const deliveryFeeBreakdown = pricing?.deliveryFeeBreakdown || null
   const hasDistanceDeliveryBreakdown =
     deliveryFeeBreakdown?.source === "distance" &&
@@ -1203,7 +1215,7 @@ export default function Cart() {
   const savings = pricing?.savings ?? Math.max(0, totalBeforeDiscount - total)
 
   // Determine if COD should be hidden
-  const isCodHidden = onlinePaymentOnly || (maxCodAmount > 0 && total > maxCodAmount) || userProfile?.codEnabled === false
+  const isCodHidden = isTakeaway || onlinePaymentOnly || (maxCodAmount > 0 && total > maxCodAmount) || userProfile?.codEnabled === false
 
   // Ensure valid payment method is selected
   useEffect(() => {
@@ -1498,7 +1510,8 @@ export default function Cart() {
         const response = await orderAPI.calculateOrder({
           items,
           restaurantId: restaurantData?.restaurantId || restaurantData?._id || restaurantId || null,
-          deliveryAddress: defaultAddress,
+          deliveryAddress: isTakeaway ? undefined : defaultAddress,
+          orderType: isTakeaway ? "takeaway" : "delivery",
           couponCode: coupon.code
         })
 
@@ -1567,7 +1580,8 @@ export default function Cart() {
       const response = await orderAPI.calculateOrder({
         items,
         restaurantId: restaurantData?.restaurantId || restaurantData?._id || restaurantId || null,
-        deliveryAddress: defaultAddress,
+        deliveryAddress: isTakeaway ? undefined : defaultAddress,
+          orderType: isTakeaway ? "takeaway" : "delivery",
         couponCode: inputCode
       })
 
@@ -1633,7 +1647,8 @@ export default function Cart() {
         const response = await orderAPI.calculateOrder({
           items,
           restaurantId: restaurantData?.restaurantId || restaurantData?._id || restaurantId || null,
-          deliveryAddress: defaultAddress,
+          deliveryAddress: isTakeaway ? undefined : defaultAddress,
+          orderType: isTakeaway ? "takeaway" : "delivery",
           couponCode: null
         })
 
@@ -1885,7 +1900,10 @@ export default function Cart() {
 
       const orderPayload = {
         items: orderItems,
-        address: {
+        orderType: isTakeaway ? "takeaway" : "delivery",
+        payAtPickup: wantsPayAtPickup,
+        // Takeaway is collected in person, so no address is sent.
+        address: isTakeaway ? undefined : {
           ...defaultAddress,
           phone: recipientPhone || defaultAddress?.phone || "",
           name: recipientName,
@@ -1921,7 +1939,7 @@ export default function Cart() {
       }
 
       // Check if any delivery partners are available online in the zone (for immediate orders)
-      if (!isScheduled) {
+      if (!isScheduled && !isTakeaway) {
         try {
           const availRes = await orderAPI.checkRiderAvailability({
             restaurantId: finalRestaurantId,
@@ -1950,8 +1968,8 @@ export default function Cart() {
       const { order, razorpay } = orderResponse.data.data
 
       // Cash flow: order placed without online payment
-      if (selectedPaymentMethod === "cash") {
-        toast.success("Order placed with Cash on Delivery")
+      if (selectedPaymentMethod === "cash" || orderPayload.payAtPickup) {
+        toast.success(orderPayload.payAtPickup ? "Takeaway order placed. Pay at the restaurant when you pick it up." : "Order placed with Cash on Delivery")
         setPlacedOrderId(order?._id || order?.orderId || order?.id || null)
         setPlacedOrder(order || null)
         setOrderSuccessSavingsAmount(platformPricingSavings.totalSavings > 0 ? platformPricingSavings.totalSavings : 0)
@@ -2922,8 +2940,64 @@ export default function Cart() {
                 )}
               </div>
 
-              {/* Delivery Address */}
-              <div className="bg-white dark:bg-[#1a1a1a] px-4 md:px-6 py-5 rounded-2xl shadow-sm border border-slate-100 dark:border-gray-800">
+              {/* Delivery or Takeaway */}
+              {takeawayAvailable && (
+                <div className="bg-white dark:bg-[#1a1a1a] px-4 md:px-6 py-4 rounded-2xl shadow-sm border border-slate-100 dark:border-gray-800">
+                  <div className="grid grid-cols-2 gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-xl" role="tablist" aria-label="Order type">
+                    {[
+                      { id: "delivery", label: "Delivery" },
+                      { id: "takeaway", label: "Takeaway" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={orderType === opt.id}
+                        onClick={() => setOrderType(opt.id)}
+                        className={`h-10 rounded-lg text-sm font-bold transition-colors ${
+                          orderType === opt.id
+                            ? "bg-primary text-white shadow"
+                            : "text-gray-600 dark:text-gray-300 hover:bg-white/60 dark:hover:bg-white/5"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  {isTakeaway && (
+                    <div className="mt-3 text-sm text-gray-700 dark:text-gray-300 space-y-1.5">
+                      <p>
+                        Pick up from <span className="font-semibold">{restaurantData?.name || "the restaurant"}</span>
+                      </p>
+                      {pickupAddressText && (
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{pickupAddressText}</p>
+                      )}
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        No delivery fee. You will get a pickup OTP once the restaurant accepts your order.
+                      </p>
+                      {payAtPickupAvailable && (
+                        <label className="mt-2 flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 h-4 w-4 accent-primary"
+                            checked={payAtPickup}
+                            onChange={(e) => setPayAtPickup(e.target.checked)}
+                          />
+                          <span>
+                            <span className="block text-sm font-semibold text-gray-800 dark:text-gray-100">Pay at pickup</span>
+                            <span className="block text-xs text-gray-500 dark:text-gray-400">
+                              Place the order now and pay online when you reach the restaurant. The kitchen starts preparing once you have paid.
+                            </span>
+                          </span>
+                        </label>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Delivery Address (not needed for takeaway) */}
+              <div className={`bg-white dark:bg-[#1a1a1a] px-4 md:px-6 py-5 rounded-2xl shadow-sm border border-slate-100 dark:border-gray-800 ${isTakeaway ? "hidden" : ""}`}>
                 <div className="flex items-start justify-between w-full text-left">
                   <div className="flex items-start gap-4 flex-1">
                      <div className="bg-[#7e386605] dark:bg-[#7e386610] p-2 rounded-xl mt-0.5">

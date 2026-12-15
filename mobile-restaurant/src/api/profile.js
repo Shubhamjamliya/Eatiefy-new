@@ -134,3 +134,12 @@ export function deleteAccount() {
     return res;
   });
 }
+
+// PATCH /food/restaurant/takeaway-settings { isEnabled, payAtPickupEnabled }. Pay-at-pickup is forced off when takeaway is off.
+export function updateTakeawaySettings(body) {
+  return api.patch("/food/restaurant/takeaway-settings", body ?? {}).then((res) => {
+    // Refresh the cached profile so the screen shows the saved values on next open.
+    getCurrentRestaurant({ noCache: true }).catch(() => {});
+    return res;
+  });
+}

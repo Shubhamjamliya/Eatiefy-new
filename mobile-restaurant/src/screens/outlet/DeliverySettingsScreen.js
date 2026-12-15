@@ -2,10 +2,10 @@
 // switch (PATCH /availability, applied first and rolled back on error). Turning it off asks for
 // confirmation in a RestaurantModal. The value is mirrored into the navbar's Online/Offline pill.
 // The web's "outside outlet timings" branches are dead (canEnableDelivery is always true).
-import { AlertCircle, Truck } from "lucide-react-native";
+import { AlertCircle, ShoppingBag, Truck } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { getCurrentRestaurant, updateAcceptingOrders } from "../../api";
+import { getCurrentRestaurant, updateAcceptingOrders, updateTakeawaySettings } from "../../api";
 import { DarkToast, PageHeader, ShadSwitch, extra } from "../../components/outlet/common";
 import { FadeUp } from "../../components/outlet/ExploreParts";
 import { useShellBottomInset } from "../../components/shell/BottomNavOrders";
@@ -78,6 +78,40 @@ export default function DeliverySettingsScreen() {
   useEffect(() => {
     Animated.timing(scale, { toValue: deliveryStatus ? 1.05 : 1, duration: 200, useNativeDriver: true }).start();
   }, [deliveryStatus, scale]);
+
+  const [takeaway, setTakeaway] = useState({ isEnabled: false, payAtPickupEnabled: false });
+  const [savingTakeaway, setSavingTakeaway] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getCurrentRestaurant()
+      .then((res) => {
+        const t = (res?.data?.restaurant || res?.data || res)?.takeawaySettings;
+        if (active && t) setTakeaway({ isEnabled: Boolean(t.isEnabled), payAtPickupEnabled: Boolean(t.payAtPickupEnabled) });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const saveTakeaway = async (patch) => {
+    if (savingTakeaway) return;
+    const previous = takeaway;
+    const next = { ...takeaway, ...patch };
+    if (!next.isEnabled) next.payAtPickupEnabled = false;
+    setTakeaway(next);
+    try {
+      setSavingTakeaway(true);
+      await updateTakeawaySettings(next);
+      showToast(next.isEnabled ? "Takeaway orders are ON" : "Takeaway orders are OFF");
+    } catch (error) {
+      setTakeaway(previous);
+      showToast((!error?.isNetworkError && error?.data?.message) || "Could not update takeaway settings");
+    } finally {
+      setSavingTakeaway(false);
+    }
+  };
 
   const showToast = (message) => {
     setToastMessage(message);
@@ -154,6 +188,40 @@ export default function DeliverySettingsScreen() {
               </View>
               <ShadSwitch checked={deliveryStatus} onCheckedChange={handleDeliveryStatusChange} disabled={savingStatus} />
             </View>
+          </View>
+        </FadeUp>
+
+        <FadeUp delay={0.05} style={styles.infoWrap}>
+          <View style={styles.card}>
+            <View style={styles.cardHead}>
+              <View style={styles.iconBox}>
+                <ShoppingBag size={20} color={tw.gray900} />
+              </View>
+              <View style={styles.flexShrink}>
+                <Text style={styles.cardTitle}>Takeaway</Text>
+                <Text style={styles.cardSub}>Let customers order and pick up at your outlet</Text>
+              </View>
+            </View>
+            <View style={styles.toggleRow}>
+              <View style={styles.toggleText}>
+                <Text style={styles.toggleTitle} numberOfLines={1}>Accept takeaway orders</Text>
+                <Text style={styles.statusText}>{takeaway.isEnabled ? "Takeaway is on" : "Takeaway is off"}</Text>
+              </View>
+              <ShadSwitch checked={takeaway.isEnabled} onCheckedChange={(v) => saveTakeaway({ isEnabled: v })} disabled={savingTakeaway} />
+            </View>
+            {takeaway.isEnabled ? (
+              <View style={[styles.toggleRow, { marginTop: 20 }]}>
+                <View style={styles.toggleText}>
+                  <Text style={styles.toggleTitle} numberOfLines={1}>Allow pay at pickup</Text>
+                  <Text style={styles.statusText}>Customer pays online when they arrive</Text>
+                </View>
+                <ShadSwitch
+                  checked={takeaway.payAtPickupEnabled}
+                  onCheckedChange={(v) => saveTakeaway({ payAtPickupEnabled: v })}
+                  disabled={savingTakeaway}
+                />
+              </View>
+            ) : null}
           </View>
         </FadeUp>
 
