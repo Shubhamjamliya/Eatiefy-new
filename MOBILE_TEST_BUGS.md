@@ -7,7 +7,7 @@ Testing done on 2026-12-04 (several sessions). Live test order: FOD-1566343 (But
 
 Status key: FIXED = changed in code and checked on the phone, OPEN = not fixed yet, CHECK = seen once, needs confirming, DATA = wrong or missing data in admin, not a code bug.
 
-## User app (com.hungryman.user)
+## User app (com.eatiefy.user)
 
 | # | Status | Bug | Where seen |
 |---|---|---|---|
@@ -26,7 +26,7 @@ Status key: FIXED = changed in code and checked on the phone, OPEN = not fixed y
 | U8 | DATA | Categories "Panner Kolhapuri" and "South Indian" have no image (grey placeholder), and "Panner" is misspelled (should be "Paneer"). Pizza and Paneer Kolhapuri categories have no restaurants, so they show empty. | Home, categories |
 | U14 | DATA | "Under ₹250" page: top banner is an empty pink box because no banner is uploaded for this page in admin. | Under ₹250 |
 
-## Restaurant app (com.hungryman.restaurant)
+## Restaurant app (com.eatiefy.restaurant)
 
 | # | Status | Bug | Where seen |
 |---|---|---|---|
@@ -37,7 +37,7 @@ Status key: FIXED = changed in code and checked on the phone, OPEN = not fixed y
 | R3 | OPEN | Feedback, Reviews tab: no "No reviews" empty state; search box and filter button do nothing (same as the web version). | Feedback tab |
 | R6 | DATA | Order list shows grey boxes instead of some photos (images missing on server, see B3). "Hot Gulab Jamun" uses a crepe/strawberry photo. | Orders list |
 
-## Delivery app (com.hungryman.delivery)
+## Delivery app (com.eatiefy.delivery)
 
 | # | Status | Bug | Where seen |
 |---|---|---|---|
@@ -72,11 +72,11 @@ Status key: FIXED = changed in code and checked on the phone, OPEN = not fixed y
 |---|---|---|---|
 | B7 | FIXED | Push notifications reached Android phones with no title and no text (Android notification block had no text). Affected order updates for users and all rider alerts. Fixed in `Backend/src/core/notifications/firebase.service.js`. | All push notifications |
 | B8 | FIXED | Saving the push token right after login gave a 500 error (`VersionError`) because the app sends the token twice at once. Backend now re-reads and retries. Same file. | Login |
-| B9 | FIXED | "SenderId mismatch": the apps and the backend used different Firebase projects. All now use `hungryman-a464c`. | Push notifications |
+| B9 | FIXED | "SenderId mismatch": the apps and the backend used different Firebase projects. All now use `eatiefy-11306`. | Push notifications |
 | B10 | FIXED (needs restart + phone check) | New orders reached the restaurant, and offers reached the rider, only after a refresh or app reopen. Cause: the API (`server.js`) does not run Socket.IO; it sends events through a Redis emitter to `socket-server.js`. With `REDIS_ENABLED=false`, `getIO()` returned a do-nothing mock, so every real-time event (new_order, order_status_update, new_order_available, OTPs) was dropped silently. The apps stayed connected to port 5001, so the restaurant app's fallback poll (runs only while the socket is down) never started. Firebase RTDB, the rider's other channel, is also off (B2). Fix: without Redis, `getIO()` now forwards emits over localhost to `POST /internal/emit` on the socket server (loopback only, key derived from the JWT secret). `src/config/socket.js`, `socket-server.js`. Tested with a test socket on port 5099. | All apps |
 | B1 | OPEN | `POST /food/orders/calculate` fails with 400 "Base delivery fee is not configured by admin", but the order is still placed. FOD-1566343 was saved with `deliveryFee: 0`, total ₹45. Admin needs to set the base delivery fee, and the app should stop checkout when pricing fails instead of placing the order. | User app checkout |
 | B6 | CHECK | Rider was credited ₹35 earnings for FOD-1566343, while the order's delivery fee was ₹0 (see B1). The platform pays the rider out of its own margin on a ₹45 order. Check rider commission rules and fix B1. | Delivery completion |
-| B4 | OPEN | Dispatch offered the Indore order to riders named "Hungryman Rider Punjab / Mumbai / Bangalore" as well as the Indore rider (`dispatch.offeredTo`, attempt 2). Either their saved locations are near Indore (test data) or the radius filter is not applied. Check rider locations and `listNearbyOnlineDeliveryPartners`. | Backend dispatch |
+| B4 | OPEN | Dispatch offered the Indore order to riders named "Test Rider Punjab / Mumbai / Bangalore" as well as the Indore rider (`dispatch.offeredTo`, attempt 2). Either their saved locations are near Indore (test data) or the radius filter is not applied. Check rider locations and `listNearbyOnlineDeliveryPartners`. | Backend dispatch |
 | B2 | OPEN | Firebase init error on backend start: "Can't determine Firebase Database URL" (`VITE_FIREBASE_DATABASE_URL` empty in Admin, Environment). Needed for live rider tracking. | Backend log |
 | B3 | OPEN | Uploaded images missing on server (404): `img_1a27adad02.webp`, `img_287a413eb5.webp`, `img_fd0635adbd.webp`, `img_a4d9b0daba.webp`, and the main logo `img_360b596cca.webp`. Re-upload from admin. | All apps |
 | B5 | INFO | BullMQ/Redis not available locally, so dispatch timeouts use the `setTimeout` fallback. Fine for local testing; production needs Redis. | Backend log |

@@ -21,7 +21,7 @@ Evidence:
 | Web source | `Frontend/src/modules/DeliveryV2` (about 13.8k lines) | Repo |
 | Flutter wrapper | None exists | Same as the other apps |
 | App name | Eatiefy Delivery | Same pattern as the other two apps |
-| Package | `com.eatiefy.delivery` | User's `google-services.json` (project `cityfood-69559`) |
+| Package | `com.eatiefy.delivery` | User's `google-services.json` (project `eatiefy-11306`) |
 | Version | 1.0.0 (versionCode 1) | Fresh start |
 | Icon and splash | Eatiefy logo | `Frontend/public/logo.png` (the rider login uses the same logo) |
 | API | `https://eatiefy.com/api/v1`; socket `https://eatiefy.com` | Shared |

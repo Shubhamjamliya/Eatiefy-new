@@ -29,7 +29,7 @@ Related documents:
 | Socket URL | `https://eatiefy.com` (path `/socket.io`) | Web `socketOrigin.js` uses the API origin on HTTPS. The live handshake works. |
 | Google Maps key | Copied from `Frontend/.env` (`VITE_GOOGLE_MAPS_API_KEY`) into `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` | `Frontend/.env` |
 | Razorpay | Key comes from the server with each order. Production returned a **test** key (`rzp_test_`). | Live wallet top-up order response |
-| Firebase / FCM | `mobile-user/google-services.json` (project `cityfood-69559`; includes `com.eatiefy.user`, plus the restaurant and delivery apps) | Provided by the user on 2026-10-19. Same project as the backend's service account. |
+| Firebase / FCM | `mobile-user/google-services.json` (project `eatiefy-11306`; includes `com.eatiefy.user`, plus the restaurant and delivery apps) | Provided by the user on 2026-10-19. Same project as the backend's service account. |
 | Runtime theme | `GET /app-config/user_app`: primary `#B80B3D`, secondary `#66001D`, font Poppins | Live API, `themeSettings.js` |
 | Test login | Phone **9755633147**, OTP **123456** | `Backend/src/core/otp/otp.service.js:106`. Verified on the emulator. |
 | Expo account | **Not logged in** | `npx eas-cli whoami` |

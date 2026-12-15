@@ -21,7 +21,7 @@ Evidence:
 | Web source | `Frontend/src/modules/Food/pages/restaurant`, `components/restaurant` (about 31k lines) | Repo |
 | Flutter wrapper | None exists | Same as the user app, confirmed by the user |
 | App name | Eatiefy Restaurant | Chosen by the user |
-| Package | `com.eatiefy.restaurant` | User's `google-services.json` (project `cityfood-69559`) |
+| Package | `com.eatiefy.restaurant` | User's `google-services.json` (project `eatiefy-11306`) |
 | Version | 1.0.0 (versionCode 1) | Fresh start |
 | Icon and splash | Eatiefy logo (`Frontend/src/assets/logo.png`), the same logo the restaurant login uses | `pages/restaurant/auth/Login.jsx:29` |
 | API | `https://eatiefy.com/api/v1`; socket `https://eatiefy.com` | Shared with the user app |
