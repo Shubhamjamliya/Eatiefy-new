@@ -137,8 +137,10 @@ export async function fetchDrivingRoute(origin, destination) {
     const json = await res.json();
     if (json?.status !== "OK") return null;
     const route = json.routes?.[0];
+    // The overview line is simplified and cuts corners; the step lines follow the road.
+    const detailed = (route?.legs || []).flatMap((leg) => leg.steps || []).flatMap((step) => decodePolyline(step.polyline?.points));
     return {
-      path: decodePolyline(route?.overview_polyline?.points),
+      path: detailed.length ? detailed : decodePolyline(route?.overview_polyline?.points),
       durationText: route?.legs?.[0]?.duration?.text || null,
     };
   } catch {

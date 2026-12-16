@@ -1,17 +1,15 @@
-// Port of components/user/DeliveryTrackingMap.jsx: Google map with restaurant, customer and
-// rider markers, the route split into traveled (dashed grey) and remaining (solid) parts,
-// live rider location over the shared socket, and fit-to-bounds camera.
-import { Navigation } from "lucide-react-native";
+// Live order tracking: a plain map, one solid road line from the rider to the destination and three
+// image pins (restaurant, customer, rider). Markers are bundled PNGs, not custom views, so they stay
+// light and always draw on Android. A dashed straight line stands in while there is no road route.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Image, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { GOOGLE_MAPS_API_KEY } from "../../config";
 import useLatest from "../../hooks/useLatest";
 import { subscribeToOrder } from "../../lib/socket";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow } from "../../theme/tokens";
-import { resolveMediaUrl, Text } from "../ui";
-import { CustomerPinIcon, RestaurantPinIcon } from "./MapIcons";
+import { Text } from "../ui";
 import {
   decodePolyline,
   distanceToPathMeters,
@@ -22,128 +20,25 @@ import {
   resolveRiderHeading,
 } from "./mapGeo";
 
-const RIDER_IMAGE = require("../../../assets/images/MapRider.png");
+const RIDER_PIN = require("../../../assets/images/pin-rider.png");
+const RESTAURANT_PIN = require("../../../assets/images/pin-restaurant.png");
+const CUSTOMER_PIN = require("../../../assets/images/pin-customer.png");
+// The pin artwork ends a little above the bottom edge (its shadow sits there).
+const PIN_ANCHOR = { x: 0.5, y: 0.96 };
 const OFF_ROUTE_THRESHOLD_M = 120;
 const LIVE_ROUTE_RECALC_MS = 15000;
 const MAP_STYLE = [
+  { elementType: "geometry", stylers: [{ color: "#f3f4f6" }] },
+  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#8a8f98" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#f3f4f6" }] },
   { featureType: "poi", stylers: [{ visibility: "off" }] },
   { featureType: "transit", stylers: [{ visibility: "off" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#d6e6f2" }] },
 ];
-const PIN_BOX = 128; // room for the 64px pulse ring scaled to 2x
-const PIN_SIZE = 44;
-const PIN_ANCHOR = { x: 0.5, y: (PIN_BOX / 2 + PIN_SIZE / 2) / PIN_BOX };
 
 const toLatLng = (p) => ({ latitude: p.lat, longitude: p.lng });
-
-function imageSource(value) {
-  return typeof value === "string" && value.trim() ? resolveMediaUrl(value) : null;
-}
-
-function PulseRing({ color }) {
-  const [anim] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.timing(anim, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: true }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [anim]);
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        styles.pulse,
-        {
-          borderColor: color,
-          opacity: anim.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
-          transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 2] }) }],
-        },
-      ]}
-    />
-  );
-}
-
-// Circular pin with an image (or the SVG pin), a pointer below and an optional pulse.
-function PinMarker({ coordinate, borderColor, pulseColor, pulse, uri, Fallback }) {
-  const [failed, setFailed] = useState(false);
-  const [settled, setSettled] = useState(!uri);
-  const [frozen, setFrozen] = useState(false);
-  useEffect(() => {
-    if (!settled || pulse) return undefined;
-    const t = setTimeout(() => setFrozen(true), 400);
-    return () => clearTimeout(t);
-  }, [settled, pulse]);
-  const showImage = uri && !failed;
-  return (
-    <Marker coordinate={coordinate} anchor={PIN_ANCHOR} tracksViewChanges={pulse || !frozen}>
-      <View style={styles.pinBox}>
-        {pulse ? <PulseRing color={pulseColor} /> : null}
-        <View style={[styles.pinCircle, { borderColor }]}>
-          <View style={styles.pinInner}>
-            {showImage ? (
-              <Image
-                source={{ uri }}
-                style={styles.fill}
-                resizeMode="contain"
-                onLoad={() => setSettled(true)}
-                onError={() => {
-                  setFailed(true);
-                  setSettled(true);
-                }}
-              />
-            ) : (
-              <Fallback size={32} />
-            )}
-          </View>
-        </View>
-        <View style={[styles.pointer, { borderTopColor: borderColor }]} />
-      </View>
-    </Marker>
-  );
-}
-
-function RiderMarker({ location }) {
-  const [loaded, setLoaded] = useState(false);
-  return (
-    <Marker
-      coordinate={toLatLng(location)}
-      anchor={{ x: 0.5, y: 0.5 }}
-      rotation={location.heading || 0}
-      tracksViewChanges={!loaded}
-      zIndex={20}
-    >
-      <Image source={RIDER_IMAGE} style={styles.rider} resizeMode="contain" onLoad={() => setLoaded(true)} />
-    </Marker>
-  );
-}
-
-function EtaBadge({ eta, color }) {
-  const [blink] = useState(() => new Animated.Value(1));
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(blink, { toValue: 0.5, duration: 1000, useNativeDriver: true }),
-        Animated.timing(blink, { toValue: 1, duration: 1000, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [blink]);
-  return (
-    <View pointerEvents="none" style={styles.etaWrap}>
-      <View style={[styles.eta, { backgroundColor: color + "F2" }]}>
-        <Text style={styles.etaLabel}>ARRIVAL</Text>
-        <View style={styles.etaRow}>
-          <Text style={styles.etaValue}>{String(eta)}</Text>
-          <View style={styles.etaIcons}>
-            <Animated.View style={[styles.etaDot, { opacity: blink }]} />
-            <Navigation size={12} color="#ffffff" style={{ transform: [{ rotate: "45deg" }] }} />
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-}
 
 export default function DeliveryTrackingMap({
   orderId,
@@ -369,18 +264,15 @@ export default function DeliveryTrackingMap({
     });
   }, [mapReady, riderLocation, restaurantCoords, customerCoords, isOrderPickedUp]);
 
-  const { traveledPath, remainingPath } = useMemo(() => {
-    if (!fullRoutePath || fullRoutePath.length < 2) return { traveledPath: [], remainingPath: [] };
-    if (!displayRiderLocation) return { traveledPath: [], remainingPath: fullRoutePath };
+  // Only what is still ahead is drawn: the line shortens as the rider moves.
+  const remainingPath = useMemo(() => {
+    if (!fullRoutePath || fullRoutePath.length < 2) return [];
+    if (!displayRiderLocation) return fullRoutePath;
     const splitIdx = findClosestPointIndex(fullRoutePath, displayRiderLocation);
     const here = { lat: displayRiderLocation.lat, lng: displayRiderLocation.lng };
-    return {
-      traveledPath: [...fullRoutePath.slice(0, splitIdx + 1), here],
-      remainingPath: [here, ...fullRoutePath.slice(splitIdx + 1)],
-    };
+    return [here, ...fullRoutePath.slice(splitIdx + 1)];
   }, [fullRoutePath, displayRiderLocation]);
 
-  const remainingColor = isOrderPickedUp ? "#2b7fff" : "#00c950";
   const center = isOrderPickedUp ? customerCoords || { lat: 0, lng: 0 } : restaurantCoords || { lat: 0, lng: 0 };
   const [initialCamera] = useState(() => ({ center: toLatLng(center), zoom: 15, heading: 0, pitch: 0 }));
 
@@ -392,8 +284,10 @@ export default function DeliveryTrackingMap({
     );
   }
 
-  const restaurantUri = imageSource(order?.restaurantLogo || order?.restaurantId?.logo || order?.restaurantId?.profileImage);
-  const customerUri = imageSource(order?.customerImage || order?.userId?.profileImage || order?.userId?.avatar);
+  const route = remainingPath.length > 1 ? remainingPath.map(toLatLng) : null;
+  const fallbackFrom = displayRiderLocation || restaurantCoords;
+  const fallbackTo = displayRiderLocation ? routeDestination : customerCoords;
+  const fallback = !route && fallbackFrom && fallbackTo ? [fallbackFrom, fallbackTo].map(toLatLng) : null;
 
   return (
     <View style={styles.container}>
@@ -404,49 +298,45 @@ export default function DeliveryTrackingMap({
         initialCamera={initialCamera}
         onMapReady={() => setMapReady(true)}
         customMapStyle={MAP_STYLE}
-        zoomControlEnabled
         toolbarEnabled={false}
+        showsCompass={false}
+        showsMyLocationButton={false}
+        showsIndoors={false}
         rotateEnabled={false}
         pitchEnabled={false}
         showsPointsOfInterests={false}
       >
-        {traveledPath.length > 1 ? (
-          <Polyline
-            coordinates={traveledPath.map(toLatLng)}
-            strokeColor="rgba(156,163,175,0.85)"
-            strokeWidth={5}
-            lineDashPattern={[12, 10]}
-            zIndex={6}
-          />
+        {route ? (
+          <Polyline coordinates={route} strokeColor="#ffffff" strokeWidth={8} lineCap="round" lineJoin="round" zIndex={6} />
         ) : null}
-        {remainingPath.length > 1 ? (
-          <Polyline coordinates={remainingPath.map(toLatLng)} strokeColor={remainingColor} strokeWidth={6} zIndex={8} />
+        {route ? (
+          <Polyline coordinates={route} strokeColor={colors.primary} strokeWidth={5} lineCap="round" lineJoin="round" zIndex={8} />
+        ) : null}
+        {fallback ? (
+          <Polyline coordinates={fallback} strokeColor={colors.primary} strokeWidth={3} lineDashPattern={[12, 8]} geodesic zIndex={7} />
         ) : null}
         {restaurantCoords ? (
-          <PinMarker
-            key={`r|${restaurantUri}|${!isOrderPickedUp}`}
-            coordinate={toLatLng(restaurantCoords)}
-            borderColor={colors.primary}
-            pulseColor={colors.primary + "80"}
-            pulse={!isOrderPickedUp}
-            uri={restaurantUri}
-            Fallback={RestaurantPinIcon}
-          />
+          <Marker coordinate={toLatLng(restaurantCoords)} anchor={PIN_ANCHOR} image={RESTAURANT_PIN} zIndex={15} />
         ) : null}
         {customerCoords ? (
-          <PinMarker
-            key={`c|${customerUri}|${isOrderPickedUp}`}
-            coordinate={toLatLng(customerCoords)}
-            borderColor="#00c950"
-            pulseColor="rgba(34,197,94,0.5)"
-            pulse={isOrderPickedUp}
-            uri={customerUri}
-            Fallback={CustomerPinIcon}
+          <Marker coordinate={toLatLng(customerCoords)} anchor={PIN_ANCHOR} image={CUSTOMER_PIN} zIndex={15} />
+        ) : null}
+        {displayRiderLocation ? (
+          <Marker
+            coordinate={toLatLng(displayRiderLocation)}
+            anchor={{ x: 0.5, y: 0.5 }}
+            rotation={displayRiderLocation.heading || 0}
+            flat
+            image={RIDER_PIN}
+            zIndex={20}
           />
         ) : null}
-        {displayRiderLocation ? <RiderMarker location={displayRiderLocation} /> : null}
       </MapView>
-      {riderLocation && currentEta ? <EtaBadge eta={currentEta} color={colors.primary} /> : null}
+      {riderLocation && currentEta ? (
+        <View pointerEvents="none" style={styles.eta}>
+          <Text style={styles.etaText}>Arriving in {String(currentEta)}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -467,60 +357,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 16,
   },
-  fill: { width: "100%", height: "100%" },
-  pinBox: { width: PIN_BOX, height: PIN_BOX, alignItems: "center", justifyContent: "center" },
-  pulse: {
+  eta: {
     position: "absolute",
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 4,
-    left: (PIN_BOX - 64) / 2,
-    top: (PIN_BOX - 64) / 2,
-  },
-  pinCircle: {
-    width: PIN_SIZE,
-    height: PIN_SIZE,
-    borderRadius: PIN_SIZE / 2,
-    borderWidth: 2,
+    top: 12,
+    left: 12,
     backgroundColor: "#ffffff",
-    padding: 4,
-    overflow: "hidden",
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     ...shadow.xl,
   },
-  pinInner: {
-    flex: 1,
-    borderRadius: 999,
-    overflow: "hidden",
-    backgroundColor: "#f9fafb",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pointer: {
-    position: "absolute",
-    top: PIN_BOX / 2 + PIN_SIZE / 2 - 4,
-    left: PIN_BOX / 2 - 6,
-    width: 0,
-    height: 0,
-    borderLeftWidth: 6,
-    borderRightWidth: 6,
-    borderTopWidth: 12,
-    borderLeftColor: "transparent",
-    borderRightColor: "transparent",
-  },
-  rider: { width: 64, height: 64 },
-  etaWrap: { position: "absolute", top: 16, left: 16 },
-  eta: {
-    borderRadius: 16,
-    padding: 12,
-    minWidth: 90,
-    borderWidth: 1,
-    borderColor: "rgba(251,146,60,0.5)",
-    boxShadow: "0px 10px 30px rgba(249,115,22,0.4)",
-  },
-  etaLabel: { fontSize: 9, color: "rgba(255,255,255,0.8)", fontWeight: "900", letterSpacing: 1.8, marginBottom: 2 },
-  etaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  etaValue: { fontSize: 20, fontWeight: "900", color: "#ffffff", lineHeight: 24, letterSpacing: -0.5 },
-  etaIcons: { flexDirection: "row", alignItems: "center", gap: 6, opacity: 0.8 },
-  etaDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#ffffff" },
+  etaText: { fontSize: 13, fontWeight: "800", color: "#111827" },
 });
