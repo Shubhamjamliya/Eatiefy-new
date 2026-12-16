@@ -49,9 +49,15 @@ export async function fetchDrivingRoute(origin, destination) {
   try {
     const res = await fetch(url);
     const json = await res.json();
-    if (json?.status !== "OK") return null;
-    const encoded = json.routes?.[0]?.overview_polyline?.points || "";
-    const path = decodePolyline(encoded);
+    if (json?.status !== "OK") {
+      console.warn(`[Directions] ${json?.status}: ${json?.error_message || "no route"}`);
+      return null;
+    }
+    const route = json.routes?.[0];
+    const encoded = route?.overview_polyline?.points || "";
+    // The overview line is simplified and cuts corners; the step lines follow the road.
+    const detailed = (route?.legs || []).flatMap((leg) => leg.steps || []).flatMap((step) => decodePolyline(step.polyline?.points));
+    const path = detailed.length ? detailed : decodePolyline(encoded);
     return path.length ? { path, polyline: encoded } : null;
   } catch {
     return null;

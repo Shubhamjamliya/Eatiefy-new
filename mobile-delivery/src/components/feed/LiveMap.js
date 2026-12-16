@@ -44,6 +44,7 @@ const MAP_STYLE = [
 
 const FIT_EVERY_MS = 12000;
 const OFF_ROUTE_M = 100;
+const RETRY_FAILED_MS = 30000;
 const toLatLng = (p) => ({ latitude: p.lat, longitude: p.lng });
 
 function closestIndex(path, point) {
@@ -97,6 +98,8 @@ function LiveMapView({ mapRef, onMapClick, onPolylineReceived, zoom }) {
   const viewRef = useRef(null);
   const [zones, setZones] = useState([]);
   const [route, setRoute] = useState(null); // {path, polyline}
+  const [retry, setRetry] = useState(0); // asks for the route again while the rider stands still
+  const retryTimerRef = useRef(null);
   const routeRef = useRef(null);
   const lastDirectionsAtRef = useRef(0);
   const fetchingRef = useRef(false);
@@ -202,12 +205,27 @@ function LiveMapView({ mapRef, onMapClick, onPolylineReceived, zoom }) {
     fetchDrivingRoute(rider, targetLocation).then((result) => {
       fetchingRef.current = false;
       lastDirectionsAtRef.current = Date.now();
-      if (!result || phaseKey !== phaseRef.current) return;
+      if (phaseKey !== phaseRef.current) {
+        // The trip moved on while this was loading: fetch the route for the new phase now.
+        lastDirectionsAtRef.current = 0;
+        setRetry((n) => n + 1);
+        return;
+      }
+      if (!result) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = setTimeout(() => {
+          lastDirectionsAtRef.current = 0;
+          setRetry((n) => n + 1);
+        }, RETRY_FAILED_MS);
+        return;
+      }
       routeRef.current = result;
       setRoute(result);
       if (result.polyline) polylineCb.current?.(result.polyline);
     });
-  }, [rider, targetLocation]);
+  }, [rider, targetLocation, retry]);
+
+  useEffect(() => () => clearTimeout(retryTimerRef.current), []);
 
   // Follow the rider, and fit the trip into view at most every 12 s.
   useEffect(() => {
