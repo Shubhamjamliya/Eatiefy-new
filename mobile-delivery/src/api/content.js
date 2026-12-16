@@ -38,6 +38,12 @@ export function getBusinessSettings() {
   return publicGetOnce("/food/admin/business-settings/public", { skipAuthRefresh: true });
 }
 
+// Admin toggle for the test simulation button. Never cached: switching it off must take effect.
+export async function getSimulationEnabled() {
+  const res = await publicGetOnce("/food/admin/business-settings/public", { noCache: true, skipAuthRefresh: true });
+  return res?.data?.deliverySimulation === true;
+}
+
 // GET /app-config/delivery_app -> {primaryColor, secondaryColor, logoUrl, fontFamily}. 404 in production
 // today ("Config not found"); callers keep the default theme on error.
 export function getAppConfig(appName = "delivery_app") {

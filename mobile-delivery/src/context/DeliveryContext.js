@@ -71,6 +71,7 @@ import {
   applyPendingTrackingConfig,
   getLocationPermissions,
   isBackgroundTrackingActive,
+  isSimulating,
   requestBackgroundLocation as requestBgLocation,
   setTrackingActiveOrder,
   startBackgroundTracking,
@@ -497,6 +498,7 @@ export function DeliveryProvider({ children }) {
   const handleFix = useCallback(
     (loc) => {
       if (!onlineRef.current || !loc?.coords) return;
+      if (isSimulating() && !loc.simulated) return; // the foreground watch keeps reporting real GPS
       const { latitude: lat, longitude: lng, heading, speed, accuracy } = loc.coords;
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
       const now = Date.now();

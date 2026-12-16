@@ -10,6 +10,7 @@ const TOGGLE_LABELS = {
   customerRegistration: "Customer registration",
   restaurantRegistration: "Restaurant registration",
   deliveryRegistration: "Delivery partner registration",
+  deliverySimulation: "Delivery simulation",
 };
 
 export default function ToggleManagement() {
@@ -23,6 +24,7 @@ export default function ToggleManagement() {
     customerRegistration: true,
     restaurantRegistration: true,
     deliveryRegistration: true,
+    deliverySimulation: false,
   });
 
   const codSaveTimerRef = useRef(null);
@@ -49,6 +51,7 @@ export default function ToggleManagement() {
           customerRegistration: settings.customerRegistration !== false,
           restaurantRegistration: settings.restaurantRegistration !== false,
           deliveryRegistration: settings.deliveryRegistration !== false,
+          deliverySimulation: settings.deliverySimulation === true,
         }));
       }
     } catch (error) {
@@ -284,6 +287,31 @@ export default function ToggleManagement() {
                     <span
                       className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
                         toggles.deliveryRegistration ? "translate-x-5" : "translate-x-0"
+                      }`}
+                    />
+                  )}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between border border-slate-100 p-4 rounded-xl bg-slate-50/50">
+                <div>
+                  <p className="text-sm font-semibold text-slate-800">Delivery Simulation (testing)</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Show a test drive button in the delivery app. Every rider sees it while this is on.</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isSaving("deliverySimulation")}
+                  onClick={() => handleToggleChange("deliverySimulation")}
+                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-60 ${
+                    toggles.deliverySimulation ? "bg-blue-600" : "bg-slate-200"
+                  }`}
+                >
+                  {isSaving("deliverySimulation") ? (
+                    <Loader2 className="absolute inset-0 m-auto h-3.5 w-3.5 animate-spin text-white" />
+                  ) : (
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        toggles.deliverySimulation ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
                   )}

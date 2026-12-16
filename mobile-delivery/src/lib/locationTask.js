@@ -208,7 +208,19 @@ export async function flushLocationQueue({ force = false } = {}) {
   return posting;
 }
 
-async function handleLocations(locations) {
+// Test simulation (components/feed/useSimulation): while on, real GPS fixes are dropped and only the
+// injected ones are queued, posted and passed to listeners. Not persisted: a restart turns it off.
+let simulating = false;
+export function setSimulating(on) {
+  simulating = Boolean(on);
+}
+export const isSimulating = () => simulating;
+export function injectSimulatedFix(loc) {
+  return handleLocations([{ ...loc, simulated: true }]);
+}
+
+async function handleLocations(all) {
+  const locations = simulating ? (all || []).filter((l) => l.simulated) : all;
   await loadQueue();
   const points = (locations || []).map(toPoint).filter(Boolean);
   if (!points.length) return;

@@ -4,9 +4,10 @@
 // "Verify Identity" selfie + address -> PATCH availability (DeliveryContext.goOnline). Native adds the
 // explain-then-ask step for background location before tracking starts (user decision A).
 // The order panels (offer, pickup, drop, verification, summary) are shell overlays
-// (components/shell/ShellOverlays). Not ported: the Play/simulation FAB, the SIM button and the
-// "Navigation2" FAB (it only switched the web map to one-finger "greedy" gestures, native default).
-import { Minus, Plus, Target } from "lucide-react-native";
+// (components/shell/ShellOverlays). The simulation FAB shows only while the admin toggle is on. Not
+// ported: the "Navigation2" FAB (it only switched the web map to one-finger "greedy" gestures, native
+// default).
+import { Minus, Play, Plus, Square, Target } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { getProfile } from "../../api/auth";
@@ -19,6 +20,7 @@ import OfferCardPermissionBanner from "../../components/feed/OfferCardPermission
 import OfflineHero from "../../components/feed/OfflineHero";
 import PhotoUploadModal from "../../components/feed/PhotoUploadModal";
 import useNotificationInbox from "../../components/feed/useNotificationInbox";
+import useSimulation from "../../components/feed/useSimulation";
 import { setModalMinimized, useShellState } from "../../components/shell/shellStore";
 import Screen from "../../components/ui/Screen";
 import Text from "../../components/ui/Text";
@@ -48,6 +50,7 @@ export default function FeedScreen() {
   } = useDelivery();
   const { showVerification } = useShellState();
   const inbox = useNotificationInbox({ limit: 20 });
+  const simulation = useSimulation();
 
   const [profileImage, setProfileImage] = useState(null);
   const [emergencyNumbers, setEmergencyNumbers] = useState(EMPTY_NUMBERS);
@@ -162,6 +165,15 @@ export default function FeedScreen() {
             ) : null}
 
             <View style={styles.fabs}>
+              {simulation.allowed ? (
+                <Pressable
+                  onPress={simulation.toggle}
+                  style={({ pressed }) => [styles.fab, simulation.active && styles.simActive, pressed && styles.pressed]}
+                  accessibilityLabel={simulation.active ? "Stop simulation" : "Start simulation"}
+                >
+                  {simulation.active ? <Square size={24} color="#ffffff" /> : <Play size={26} color={tw.gray900} />}
+                </Pressable>
+              ) : null}
               <View style={styles.zoomBox}>
                 <Pressable
                   onPress={() => setZoom((z) => Math.min(22, z + 1))}
@@ -268,5 +280,6 @@ const styles = StyleSheet.create({
     borderColor: tw.gray100,
     boxShadow: "0px 25px 50px -12px rgba(0,0,0,0.25)",
   },
+  simActive: { backgroundColor: "#f54900", borderColor: "#f54900" },
   pressed: { transform: [{ scale: 0.9 }] },
 });

@@ -46,7 +46,9 @@ const businessSettingsSchema = new mongoose.Schema(
         maintenanceMode: { type: Boolean, default: false },
         customerRegistration: { type: Boolean, default: true },
         restaurantRegistration: { type: Boolean, default: true },
-        deliveryRegistration: { type: Boolean, default: true }
+        deliveryRegistration: { type: Boolean, default: true },
+        // Shows the test simulation button in the delivery app (to every rider while on).
+        deliverySimulation: { type: Boolean, default: false }
     },
     { timestamps: true }
 );
