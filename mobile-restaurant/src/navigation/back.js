@@ -60,7 +60,7 @@ export function resolveBackPath(pathname, params = {}) {
   }
 
   if (
-    ["/settings", "/delivery-settings", "/rush-hour", "/status", "/business-plan", "/config", "/categories", "/menu-categories", "/privacy", "/terms"].includes(p)
+    ["/settings", "/delivery-settings", "/kot-settings", "/rush-hour", "/status", "/business-plan", "/config", "/categories", "/menu-categories", "/privacy", "/terms"].includes(p)
   ) {
     return explicit || "/";
   }

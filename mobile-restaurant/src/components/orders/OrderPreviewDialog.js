@@ -3,7 +3,9 @@
 import { Dimensions, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
+import { printKot } from "../../lib/kot";
 import Text from "../ui/Text";
+import { toast } from "../ui/Toast";
 import { pal } from "./ordersUtils";
 import ResendNotificationButton from "./ResendNotificationButton";
 
@@ -115,6 +117,18 @@ export default function OrderPreviewDialog({ order, visible, onClose, onViewDeta
               </View>
             ) : null}
 
+            <Pressable
+              onPress={() =>
+                printKot(o.mongoId || o.orderId).catch((err) => {
+                  onClose?.(); // the toast sits under this modal
+                  toast.error(err?.message || "Could not print the KOT");
+                })
+              }
+              style={({ pressed }) => [styles.kotBtn, pressed && { opacity: 0.8 }]}
+            >
+              <Text style={[styles.btnText, { color: "#fff" }]}>Print KOT</Text>
+            </Pressable>
+
             <View style={styles.actions}>
               <Pressable
                 onPress={onClose}
@@ -200,7 +214,8 @@ const styles = StyleSheet.create({
     boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
   },
   otpValue: { fontSize: 18, fontWeight: "900", color: pal.emerald800, letterSpacing: 3.6 },
-  actions: { flexDirection: "row", gap: 12, marginTop: 16 },
+  kotBtn: { paddingVertical: 10, borderRadius: 14, alignItems: "center", backgroundColor: tw.gray900 },
+  actions: { flexDirection: "row", gap: 12, marginTop: 12 },
   btn: { flex: 1, paddingVertical: 10, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   btnOutline: { borderWidth: 2, backgroundColor: "#fff" },
   btnText: { fontSize: 14, fontWeight: "500" },

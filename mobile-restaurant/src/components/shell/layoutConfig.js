@@ -63,6 +63,7 @@ export const RESTAURANT_SIDEBAR_SECTIONS = [
       { label: "Menu categories", route: "/menu-categories" },
       { label: "Promo codes", route: "/promocodes" },
       { label: "Delivery settings", route: "/delivery-settings" },
+      { label: "KOT printer", route: "/kot-settings" },
       { label: "Zone setup", route: "/zone-setup" },
     ],
   },

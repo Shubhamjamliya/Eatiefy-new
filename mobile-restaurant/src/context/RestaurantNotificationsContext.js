@@ -24,6 +24,7 @@ import {
   orderCardAvailable,
   showOrderCard,
 } from "../lib/orderCard";
+import { autoPrintKot } from "../lib/kot";
 import { setNewOrderPushHandler } from "../lib/push";
 import { isRinging as isRingActive, prepareRing, releaseRing, startRing, stopRing, subscribeRing } from "../lib/ring";
 import {
@@ -251,6 +252,7 @@ export function RestaurantNotificationsProvider({ children }) {
         }
         if (!orderId) throw new Error("Unable to accept this order: order id missing");
         const res = await apiAcceptOrder(orderId, prepTimeMins);
+        autoPrintKot(orderId);
         closePopupAndDequeue();
         emit({ type: "accepted", order, orderId });
         emit({ type: "orders_refresh" });
@@ -427,6 +429,7 @@ export function RestaurantNotificationsProvider({ children }) {
           settle();
           try {
             await apiAcceptOrder(id);
+            autoPrintKot(id);
             emit({ type: "accepted", order: ref, orderId: id });
             emit({ type: "orders_refresh" });
             navigateWhenReady(`/orders/${id}`);

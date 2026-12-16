@@ -22,6 +22,7 @@ import {
   Truck,
   User,
   X,
+  Printer,
 } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Animated, Dimensions, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -51,6 +52,7 @@ export const EXPLORE_SECTIONS = [
     items: [
       { id: 3, label: "Delivery settings", icon: Truck, route: "/delivery-settings" },
       { id: 4, label: "Zone Setup", icon: MapPin, route: "/zone-setup" },
+      { id: 5, label: "KOT printer", icon: Printer, route: "/kot-settings" },
     ],
   },
   {

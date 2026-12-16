@@ -38,6 +38,8 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import ResendNotificationButton from "@food/components/restaurant/ResendNotificationButton";
 import { loadBusinessSettings } from "@food/utils/businessSettings";
+import { isKotAuto, printKot } from "@food/utils/kot";
+import KotAutoToggle from "@food/components/restaurant/KotAutoToggle";
 const debugLog = (...args) => { };
 const debugWarn = (...args) => { };
 const debugError = (...args) => { };
@@ -2041,6 +2043,8 @@ export default function OrdersMain() {
         debugLog("? Order accepted:", orderId);
         toast.success("Order accepted successfully");
         requestOrdersRefresh();
+        // Not awaited: the order is accepted whether or not the ticket prints.
+        if (isKotAuto()) printKot(orderId).catch(() => toast.error("KOT not printed"));
       } catch (error) {
         debugError("? Error accepting order:", error);
         const errorMessage =
@@ -2898,6 +2902,7 @@ export default function OrdersMain() {
 
                 {/* Content */}
                 <div className="px-4 pt-3 pb-3 flex-1 overflow-y-auto min-h-0">
+                  <KotAutoToggle className="mb-3" />
                   {/* Scheduled Indicator */}
                   {(popupOrder || newOrder)?.scheduledAt && (
                     <div className="mb-3 bg-green-50 border border-green-200 rounded-lg p-2.5 flex items-center gap-3">
@@ -3648,7 +3653,18 @@ export default function OrdersMain() {
                 </div>
               ) : null}
 
-              <div className="flex gap-3 mt-4">
+              <button
+                className="w-full mt-4 bg-gray-900 text-white py-2.5 rounded-xl text-sm font-medium"
+                onClick={() =>
+                  printKot(selectedOrder.mongoId || selectedOrder.orderId).catch(() =>
+                    toast.error("Could not print the KOT"),
+                  )
+                }>
+                Print KOT
+              </button>
+              <KotAutoToggle className="mt-3" />
+
+              <div className="flex gap-3 mt-3">
                 <button
                   className="flex-1 bg-white border-2 border-primary text-primary py-2.5 rounded-xl text-sm font-medium hover:bg-red-50 transition-colors"
                   onClick={() => setIsSheetOpen(false)}>

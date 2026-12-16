@@ -15,6 +15,7 @@ import {
   Download,
   Loader2,
   MapPin,
+  Printer,
   User,
   Volume2,
   XCircle,
@@ -29,6 +30,8 @@ import ResendNotificationButton from "../../components/orders/ResendNotification
 import { useShellBottomInset } from "../../components/shell";
 import AppImage from "../../components/ui/AppImage";
 import Text from "../../components/ui/Text";
+import { toast } from "../../components/ui/Toast";
+import { printKot } from "../../lib/kot";
 import { useAppBack } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
@@ -322,6 +325,14 @@ export default function OrderDetailsScreen() {
     showToast("Order ID copied to clipboard", 2000);
   };
 
+  const handlePrintKot = async () => {
+    try {
+      await printKot(mongoId || orderId);
+    } catch (err) {
+      toast.error(err?.message || "Could not print the KOT");
+    }
+  };
+
   const handlePrintReceipt = async () => {
     try {
       setIsGeneratingPDF(true);
@@ -518,6 +529,11 @@ export default function OrderDetailsScreen() {
           ) : null}
         </View>
 
+        <Pressable onPress={handlePrintKot} style={({ pressed }) => [styles.kotBtn, pressed && { opacity: 0.8 }]}>
+          <Printer size={18} color="#fff" />
+          <Text style={styles.kotText}>Print KOT</Text>
+        </Pressable>
+
         {/* Customer details */}
         <View>
           <Text style={styles.sectionTitle}>Customer details</Text>
@@ -694,6 +710,16 @@ export default function OrderDetailsScreen() {
 }
 
 const styles = StyleSheet.create({
+  kotBtn: {
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: tw.gray900,
+    borderRadius: 14,
+    paddingVertical: 14,
+  },
+  kotText: { fontSize: 15, fontWeight: "700", color: "#fff" },
   page: { flex: 1, backgroundColor: tw.gray100 },
   centerPage: { alignItems: "center", justifyContent: "center" },
   header: {
