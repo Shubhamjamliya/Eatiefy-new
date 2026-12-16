@@ -44,17 +44,17 @@ export const tw = {
 // overwritten at runtime from GET /app-config/restaurant_app (primaryColor / secondaryColor);
 // ThemeContext applies those overrides. The navbar gradient is hard-coded on web and ignores them.
 export const brand = {
-  primary: "#B80B3D", // --rt-primary
-  primaryStrong: "#66001D", // --rt-primary-strong (hover/pressed, dark buttons)
-  primarySoft: "#fdf2f5", // --rt-primary-soft (active drawer item, bg-primary/5-10)
+  primary: "#0A4D27", // --rt-primary
+  primaryStrong: "#04301A", // --rt-primary-strong (hover/pressed, dark buttons)
+  primarySoft: "#eff7f2", // --rt-primary-soft (active drawer item, bg-primary/5-10)
   surface: "#ffffff", // --rt-surface (cards)
-  rtBorder: "#f0ccd5", // --rt-border (drawer and card borders)
+  rtBorder: "#cfe3d6", // --rt-border (drawer and card borders)
   text: "#1f1f24", // --rt-text
   muted: "#6d6470", // --rt-muted (captions)
-  headerGradient: ["#B80B3D", "#66001D"], // RestaurantNavbar bg-gradient-to-r, fixed
+  headerGradient: ["#0A4D27", "#04301A"], // RestaurantNavbar bg-gradient-to-r, fixed
   onlineDot: "#00e676",
-  loginRed: "#D3122A",
-  outletPink: "#E91E63",
+  loginRed: "#0A4D27",
+  outletPink: "#0F6B35",
   blue: "#2563EB",
   pickupOtpBg: "#ecfdf5", // emerald-50
   pickupOtpBorder: "#a4f4cf", // emerald-200

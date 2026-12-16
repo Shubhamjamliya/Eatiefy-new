@@ -32,13 +32,13 @@ import { withProtected } from "../../navigation/Protected";
 import { brand, mixWithWhite, tw } from "../../theme/tokens";
 
 const INR = "₹";
-const PRIMARY = "#B80B3D";
-const STRONG = "#66001D";
+const PRIMARY = "#0A4D27";
+const STRONG = "#04301A";
 
 const formatCurrency = (value) => `${INR}${formatINR(Number(value || 0), { maximumFractionDigits: 3 })}`;
 
 const ACCENTS = {
-  primary: { from: "rgba(184,11,61,0.1)", to: "rgba(102,0,29,0.05)", fg: PRIMARY },
+  primary: { from: "rgba(10,77,39,0.1)", to: "rgba(102,0,29,0.05)", fg: PRIMARY },
   green: { from: "#ecfdf5", to: "rgba(208,250,229,0.5)", fg: "#007a55" },
   amber: { from: "#fffbeb", to: "rgba(254,243,198,0.5)", fg: "#bb4d00" },
   blue: { from: "#eff6ff", to: "rgba(219,234,254,0.5)", fg: "#1447e6" },
@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
   },
   listLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1, minWidth: 0 },
   listRight: { alignItems: "flex-end" },
-  rank: { width: 32, height: 32, borderRadius: 8, backgroundColor: "#fdf2f5", alignItems: "center", justifyContent: "center" },
+  rank: { width: 32, height: 32, borderRadius: 8, backgroundColor: "#eff7f2", alignItems: "center", justifyContent: "center" },
   rankText: { fontSize: 12, fontWeight: "900", color: PRIMARY },
   itemName: { flex: 1, fontSize: 14, fontWeight: "600", color: tw.gray900 },
   rowStrong: { fontSize: 14, fontWeight: "700", color: tw.gray900 },

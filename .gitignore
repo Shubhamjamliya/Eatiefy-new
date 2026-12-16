@@ -28,3 +28,5 @@ aab/*.aab
 *.keystore
 key.properties
 google-services (*).json
+release/*.apk
+release/*.aab

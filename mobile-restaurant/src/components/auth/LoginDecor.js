@@ -23,15 +23,15 @@ export function BotanicalLeaf({ size = 32, rotate = 0, opacity = 0.9 }) {
   );
 }
 
-// w-16 h-16 rounded-full bg-radial from-[#FF3B30] to-[#B00A25], border-2 #FF6B6B/40, with seeds.
+// w-16 h-16 rounded-full bg-radial from-[#2E9E5B] to-[#04301A], border-2 #FF6B6B/40, with seeds.
 export function TomatoBadge() {
   return (
     <View style={styles.tomato}>
       <Svg width={64} height={64} style={StyleSheet.absoluteFill}>
         <Defs>
           <RadialGradient id="tomatoGrad" cx="50%" cy="50%" r="50%">
-            <Stop offset="0%" stopColor="#FF3B30" />
-            <Stop offset="100%" stopColor="#B00A25" />
+            <Stop offset="0%" stopColor="#2E9E5B" />
+            <Stop offset="100%" stopColor="#04301A" />
           </RadialGradient>
         </Defs>
         <Rect x={0} y={0} width={64} height={64} fill="url(#tomatoGrad)" />
@@ -46,8 +46,8 @@ export function TomatoBadge() {
   );
 }
 
-// viewBox 0 0 500 120, preserveAspectRatio none, h-16, fill #FFFDF9.
-export function BannerWave({ color = "#FFFDF9" }) {
+// viewBox 0 0 500 120, preserveAspectRatio none, h-16, fill #FBFEFC.
+export function BannerWave({ color = "#FBFEFC" }) {
   return (
     <Svg viewBox="0 0 500 120" preserveAspectRatio="none" width="100%" height={64}>
       <Path d="M0,0 C150,110 350,110 500,0 L500,120 L0,120 Z" fill={color} />
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     overflow: "hidden",
     borderWidth: 2,
-    borderColor: "rgba(255,107,107,0.4)",
+    borderColor: "rgba(74,222,128,0.4)",
     alignItems: "center",
     justifyContent: "center",
     opacity: 0.9,

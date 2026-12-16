@@ -25,7 +25,7 @@ import { useAuth } from "../../context/AuthContext";
 import { fontFamilyByWeight, tw } from "../../theme/tokens";
 
 const DEFAULT_COUNTRY_CODE = "+91";
-const RED = "#D3122A";
+const RED = "#0A4D27";
 const BANNER = require("../../../assets/images/restaurant-banner.jpg");
 const FALLBACK_LOGO = require("../../../assets/images/logo.png");
 
@@ -96,7 +96,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen edges={[]} background="#FFF9F4" statusBarStyle="light">
+    <Screen edges={[]} background="#F6FBF7" statusBarStyle="light">
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <ScrollView
           style={styles.flex}
@@ -104,14 +104,14 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >
-          <LinearGradient colors={["#FFFDF9", "#FFF9F4", "#FFF3EC"]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["#FBFEFC", "#F6FBF7", "#EEF7F1"]} style={StyleSheet.absoluteFill} />
 
           {/* Banner */}
           <View style={[styles.banner, { height: 250 + insets.top }]}>
             <Image source={BANNER} style={StyleSheet.absoluteFill} contentFit="cover" />
             <View style={[StyleSheet.absoluteFill, styles.dim]} />
             <LinearGradient
-              colors={["rgba(122,0,24,0.9)", "rgba(153,0,34,0.6)", "transparent"]}
+              colors={["rgba(4,48,26,0.9)", "rgba(10,77,39,0.6)", "transparent"]}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={StyleSheet.absoluteFill}
@@ -127,7 +127,7 @@ export default function LoginScreen() {
               <BotanicalLeaf size={36} rotate={-25} opacity={0.95} />
             </View>
             <View style={[styles.chefPos, { top: 64 + insets.top }]} pointerEvents="none">
-              <ChefHat size={40} color="#FF4D6D" strokeWidth={2.2} />
+              <ChefHat size={40} color="#4ADE80" strokeWidth={2.2} />
             </View>
             <Pressable
               onPress={() => setShowSupportModal(true)}
@@ -200,7 +200,7 @@ export default function LoginScreen() {
                 <View
                   style={[
                     styles.inputBox,
-                    focused && { borderColor: "rgba(211,18,42,0.7)", boxShadow: "0px 0px 0px 2px rgba(211,18,42,0.1)" },
+                    focused && { borderColor: "rgba(10,77,39,0.7)", boxShadow: "0px 0px 0px 2px rgba(10,77,39,0.1)" },
                   ]}
                 >
                   <View style={styles.prefix}>
@@ -244,7 +244,7 @@ export default function LoginScreen() {
                 style={[styles.ctaWrap, (loading || !isValidNumber) ? styles.ctaDisabled : styles.ctaShadow]}
               >
                 <LinearGradient
-                  colors={["#C80F2E", RED, "#B00A25"]}
+                  colors={["#0F6B35", RED, "#04301A"]}
                   start={{ x: 0, y: 0.5 }}
                   end={{ x: 1, y: 0.5 }}
                   style={styles.cta}
@@ -296,7 +296,7 @@ export default function LoginScreen() {
             </View>
           </View>
 
-          <LinearGradient colors={["transparent", "#FFE8DA"]} style={[styles.bottomDecor, { marginBottom: insets.bottom }]} />
+          <LinearGradient colors={["transparent", "#DDEFE3"]} style={[styles.bottomDecor, { marginBottom: insets.bottom }]} />
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
   status: { paddingRight: 4, flexDirection: "row", alignItems: "center" },
   clearBtn: { padding: 4, borderRadius: 9999 },
   ctaWrap: { marginTop: 20, borderRadius: 9999 },
-  ctaShadow: { boxShadow: "0px 12px 28px rgba(211,18,42,0.36)" },
+  ctaShadow: { boxShadow: "0px 12px 28px rgba(10,77,39,0.36)" },
   ctaDisabled: { opacity: 0.5 },
   cta: {
     width: "100%",
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "rgba(211,18,42,0.3)",
+    borderColor: "rgba(10,77,39,0.3)",
     alignItems: "center",
     justifyContent: "center",
   },

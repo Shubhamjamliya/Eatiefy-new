@@ -6,7 +6,7 @@ import { Dialog, Text } from "../ui";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 
-const RED = "#D3122A";
+const RED = "#0A4D27";
 const HELPLINE_URL = "tel:18008894567";
 const WHATSAPP_URL = "https://wa.me/919876543210";
 

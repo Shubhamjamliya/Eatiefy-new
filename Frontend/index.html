@@ -19,7 +19,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Eatiefy" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#FFF4D6" />
   
   <!-- iOS PWA Link Fix Script -->
   <script>
@@ -44,9 +44,30 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet">
+  <!-- Brand splash: shows instantly (before any JS loads) on the customer app, then fades out. -->
+  <link rel="stylesheet" href="/splash.css">
 </head>
 <body>
   <div id="root"></div>
+  <div id="brand-splash"><img src="/splash-logo.png" alt="Eatiefy" width="320" height="266" /></div>
+  <script>
+    (function () {
+      var el = document.getElementById("brand-splash");
+      if (!el) return;
+      var p = location.pathname;
+      // Only the customer app gets the splash; admin / restaurant / delivery screens open straight away.
+      if (/^\/(admin|restaurant|delivery)(\/|$)/.test(p) || /^\/food\/(admin|restaurant|delivery)/.test(p)) { el.remove(); return; }
+      var MIN = 2200, start = Date.now(), done = false;
+      function hide() {
+        if (done) return; done = true;
+        el.classList.add("hide");
+        setTimeout(function () { el.remove(); }, 400);
+      }
+      function schedule() { setTimeout(hide, Math.max(0, MIN - (Date.now() - start))); }
+      if (document.readyState === "complete") schedule(); else window.addEventListener("load", schedule);
+      setTimeout(hide, 7000); // never leave it stuck
+    })();
+  </script>
   <script type="module" src="/src/index.jsx"></script>
 </body>
 

@@ -16,7 +16,7 @@ const BRAND = "#7e3866"; // hard-coded on web, not remapped by restaurantTheme.c
 export const bentoCard = {
   backgroundColor: "#ffffff",
   borderWidth: 1,
-  borderColor: mixWithWhite("#f0ccd5", 0.65),
+  borderColor: mixWithWhite("#cfe3d6", 0.65),
   borderRadius: 20,
   boxShadow: "0px 1px 2px rgba(15,23,42,0.04), 0px 8px 24px -10px rgba(15,23,42,0.08)",
   overflow: "hidden",

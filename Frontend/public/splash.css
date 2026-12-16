@@ -1,0 +1,4 @@
+#brand-splash{position:fixed;inset:0;z-index:2147483000;background:#FFF4D6;display:flex;align-items:center;justify-content:center;transition:opacity .35s ease}
+#brand-splash.hide{opacity:0;pointer-events:none}
+#brand-splash img{width:min(320px,78vw);height:auto;opacity:0;transform:scale(.92);animation:brand-in .55s .1s cubic-bezier(.22,.61,.36,1) forwards}
+@keyframes brand-in{to{opacity:1;transform:scale(1)}}
