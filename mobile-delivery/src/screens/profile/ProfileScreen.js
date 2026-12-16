@@ -1,11 +1,10 @@
 // DeliveryV2/pages/ProfileV2 (/profile tab): sticky primary header, the name / partner ID / avatar
-// block (-> profile/details), "Trips history" (-> /history), the current shift selfie card, Share &
+// block (-> profile/details), "Trips history" (-> /history), Share &
 // Earn referral, Support tickets, Test Notification, Delete Account (2-step) and Log out (confirm).
 // The web remounts ProfileV2 on every tab switch, so the profile reloads (with the loader) on focus.
 // Push registration on mount is handled app-wide by the root PushBinding. Logout goes through
 // AuthContext.logout(), which also stops tracking and sets the rider offline (the web did not).
 import { router, useFocusEffect } from "expo-router";
-import dayjs from "dayjs";
 import {
   ArrowRight,
   Bell,
@@ -212,7 +211,6 @@ export default function ProfileScreen() {
     );
   }
 
-  const shiftTime = profile?.shiftStartTime ? dayjs(profile.shiftStartTime) : null;
 
   return (
     <Screen edges={[]} background={tw.gray100} statusBarStyle="light">
@@ -256,26 +254,6 @@ export default function ProfileScreen() {
           </Pressable>
 
           <View style={styles.sections}>
-            {profile?.shiftStartPic ? (
-              <View style={styles.shiftCard}>
-                <SectionLabel style={{ marginBottom: 0 }}>Current Shift Verification</SectionLabel>
-                <View style={styles.shiftRow}>
-                  <View style={styles.shiftPic}>
-                    <AppImage src={profile.shiftStartPic} width={80} placeholderType="none" style={styles.fill} />
-                  </View>
-                  <View style={styles.flex1}>
-                    <Text style={styles.shiftTime}>
-                      Started at {shiftTime && shiftTime.isValid() ? shiftTime.format("hh:mm a") : "Invalid Date"}
-                    </Text>
-                    {profile.shiftStartAddress ? (
-                      <Text style={styles.shiftAddress} numberOfLines={2}>
-                        {profile.shiftStartAddress}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-              </View>
-            ) : null}
 
             <View style={styles.shareCard}>
               <View style={styles.flexShrink}>
@@ -362,7 +340,6 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
   flexShrink: { flexShrink: 1, minWidth: 0 },
-  fill: { width: "100%", height: "100%" },
   header: { backgroundColor: brand.primary, zIndex: 50, ...shadow.sm },
   headerInner: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16, paddingVertical: 16 },
   headerTitle: {
@@ -417,19 +394,6 @@ const styles = StyleSheet.create({
     letterSpacing: LABEL_TRACK,
   },
   supportLabel: { marginBottom: 12, paddingHorizontal: 4 },
-  shiftCard: { backgroundColor: "#ffffff", borderRadius: 14, padding: 16, gap: 12 },
-  shiftRow: { flexDirection: "row", alignItems: "center", gap: 16 },
-  shiftPic: {
-    width: 80,
-    height: 80,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: tw.green500,
-    overflow: "hidden",
-    ...shadow.sm,
-  },
-  shiftTime: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: tw.gray900, marginBottom: 4 },
-  shiftAddress: { fontSize: 12, lineHeight: 16, fontWeight: "500", color: tw.gray500 },
   shareCard: {
     backgroundColor: "#ffffff",
     borderRadius: 14,

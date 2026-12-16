@@ -33,6 +33,9 @@ export default function Button({
   }[variant];
 
   const isDisabled = disabled || loading;
+  // Text written as children (<Button>Continue</Button>) needs a <Text> too, or nothing shows.
+  const plain = [children].flat().every((c) => typeof c === "string" || typeof c === "number");
+  const label = title ?? (plain && children != null ? [children].flat().join("") : null);
   return (
     <Pressable
       accessibilityRole="button"
@@ -58,7 +61,7 @@ export default function Button({
       ) : (
         <View style={styles.row}>
           {left}
-          {title != null ? (
+          {label != null ? (
             <Text
               style={[
                 { color: palette.fg, fontWeight: "500" },
@@ -67,7 +70,7 @@ export default function Button({
               ]}
               numberOfLines={1}
             >
-              {title}
+              {label}
             </Text>
           ) : (
             children

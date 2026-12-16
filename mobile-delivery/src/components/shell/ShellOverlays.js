@@ -128,21 +128,21 @@ export default function ShellOverlays() {
         />
       ) : null}
 
-      {showPanel && dropPhase && !showVerification ? (
+      {showPanel && dropPhase && !showVerification && tripStatus === TRIP_STATUS.PICKED_UP ? (
+        <DropCard
+          order={activeOrder}
+          isWithinRange={isWithinRange}
+          distanceToTarget={distanceToTarget}
+          eta={eta}
+          onArrive={reachDrop}
+          onMarkDelivered={markDelivered}
+          onMinimize={minimize}
+        />
+      ) : null}
+
+      {showPanel && dropPhase && !showVerification && tripStatus === TRIP_STATUS.REACHED_DROP ? (
         <View pointerEvents="box-none" style={[styles.dropLayer, { bottom: panelBottom + 16 }]}>
-          {tripStatus === TRIP_STATUS.PICKED_UP ? (
-            <DropCard
-              order={activeOrder}
-              isWithinRange={isWithinRange}
-              distanceToTarget={distanceToTarget}
-              eta={eta}
-              onArrive={reachDrop}
-              onMarkDelivered={markDelivered}
-              onMinimize={minimize}
-            />
-          ) : (
-            <VerifyCompleteButton onPress={() => openVerification({ bypassOtp: false })} />
-          )}
+          <VerifyCompleteButton onPress={() => openVerification({ bypassOtp: false })} />
         </View>
       ) : null}
 

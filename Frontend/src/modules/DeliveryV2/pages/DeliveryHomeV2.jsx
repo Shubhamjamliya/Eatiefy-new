@@ -24,7 +24,6 @@ import { NewOrderModal } from '@/modules/DeliveryV2/components/modals/NewOrderMo
 import { PickupActionModal } from '@/modules/DeliveryV2/components/modals/PickupActionModal';
 import { DeliveryVerificationModal } from '@/modules/DeliveryV2/components/modals/DeliveryVerificationModal';
 import { OrderSummaryModal } from '@/modules/DeliveryV2/components/modals/OrderSummaryModal';
-import { PhotoUploadModal } from '@/modules/DeliveryV2/components/modals/PhotoUploadModal';
 import ActionSlider from '@/modules/DeliveryV2/components/ui/ActionSlider';
 
 // Sub Pages
@@ -256,7 +255,6 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
   const [cashLimitNotice, setCashLimitNotice] = useState(null);
   const [currentTab, setCurrentTab] = useState(tab);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [showPhotoModal, setShowPhotoModal] = useState(false);
   const [locationError, setLocationError] = useState('');
   
   // Track URL changes (Prop changes) to update sub-page content
@@ -1454,7 +1452,17 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                               heading: pos.coords.heading || 0,
                             });
                             setLocationError('');
-                            setShowPhotoModal(true);
+                            deliveryAPI
+                              .updateOnlineStatus(true)
+                              .then(() => {
+                                toggleOnline(); // update local store
+                                // Sync location immediately
+                                deliveryAPI
+                                  .updateLocation(pos.coords.latitude, pos.coords.longitude, true)
+                                  .catch(() => {});
+                                toast.success("Shift started successfully!");
+                              })
+                              .catch(() => toast.error("Failed to start shift. Please try again."));
                         },
                         (err) => {
                             // GPS is blocked or disabled
@@ -1586,28 +1594,6 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
         </AnimatePresence>
       </div>
       )}
-
-      <PhotoUploadModal 
-        isOpen={showPhotoModal}
-        onClose={() => setShowPhotoModal(false)}
-        onUpload={async (base64Data, address) => {
-          try {
-            await deliveryAPI.updateOnlineStatus(true, base64Data, address);
-            toggleOnline(); // update local store
-            setShowPhotoModal(false);
-            
-            // Sync location immediately
-            navigator.geolocation.getCurrentPosition((pos) => {
-               deliveryAPI.updateLocation(pos.coords.latitude, pos.coords.longitude, true).catch(() => {});
-            }, () => {}, { enableHighAccuracy: true });
-            
-            toast.success("Shift started successfully!");
-          } catch (error) {
-            console.error("Failed to start shift:", error);
-            toast.error("Failed to start shift. Please try again.");
-          }
-        }}
-      />
 
       {/* â”€â”€â”€ 2. MAIN CONTENT â”€â”€â”€ */}
       <div className={`flex-1 relative overflow-y-auto ${currentTab === 'history' || currentTab === 'profile' || currentTab === 'pocket' || currentTab === 'orders' ? 'pt-0' : 'pt-[120px]'} no-scrollbar`}>

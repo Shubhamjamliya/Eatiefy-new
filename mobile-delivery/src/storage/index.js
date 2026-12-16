@@ -75,7 +75,6 @@ export const KEYS = {
   locationQueue: "delivery_location_queue", // unsent POST /food/delivery/location points
   trackingConfig: "delivery_tracking_config", // last {mode, intervalMs, distanceFilterMeters, stopTracking}
   trackingMeta: "delivery_tracking_meta", // {riderId, activeOrderId} for the headless task
-  pendingShiftSelfie: "delivery_pending_shift_selfie", // {at}: shift selfie camera opened (lib/shift.js)
 };
 
 // Removed on logout (clearModuleAuth("delivery") + the keys the web leaves behind, audit §6 F4).

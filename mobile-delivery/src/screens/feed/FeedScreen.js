@@ -1,8 +1,8 @@
 // Feed tab = DeliveryHomeV2 with tab="feed": the coloured top header + status strip, then either the
 // live map (online) with its FABs and the "Location unavailable" card, or the offline hero.
-// Going online follows the web: GPS fix (else "Please enable your GPS for current location") ->
-// "Verify Identity" selfie + address -> PATCH availability (DeliveryContext.goOnline). Native adds the
-// explain-then-ask step for background location before tracking starts (user decision A).
+// Going online: GPS fix (else "Please enable your GPS for current location") -> PATCH availability
+// with the address (DeliveryContext.goOnline). No selfie check (the web's "Verify Identity" step is
+// left out on purpose). Native adds the explain-then-ask step for background location (decision A).
 // The order panels (offer, pickup, drop, verification, summary) are shell overlays
 // (components/shell/ShellOverlays). The simulation FAB shows only while the admin toggle is on. Not
 // ported: the "Navigation2" FAB (it only switched the web map to one-finger "greedy" gestures, native
@@ -18,7 +18,6 @@ import { EmergencySheet, NotificationsSheet } from "../../components/feed/FeedSh
 import LiveMap from "../../components/feed/LiveMap";
 import OfferCardPermissionBanner from "../../components/feed/OfferCardPermissionBanner";
 import OfflineHero from "../../components/feed/OfflineHero";
-import PhotoUploadModal from "../../components/feed/PhotoUploadModal";
 import useNotificationInbox from "../../components/feed/useNotificationInbox";
 import useSimulation from "../../components/feed/useSimulation";
 import { setModalMinimized, useShellState } from "../../components/shell/shellStore";
@@ -26,7 +25,7 @@ import Screen from "../../components/ui/Screen";
 import Text from "../../components/ui/Text";
 import { toast } from "../../components/ui/Toast";
 import { useDelivery } from "../../context/DeliveryContext";
-import { recoverPendingShiftSelfie } from "../../lib/shift";
+import { resolveShiftAddress } from "../../lib/shift";
 import { tw } from "../../theme/tokens";
 
 const EMPTY_NUMBERS = { medicalEmergency: "", accidentHelpline: "", contactPolice: "", insurance: "", teamLeader: "" };
@@ -56,8 +55,6 @@ export default function FeedScreen() {
   const [emergencyNumbers, setEmergencyNumbers] = useState(EMPTY_NUMBERS);
   const [showEmergency, setShowEmergency] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [showPhotoModal, setShowPhotoModal] = useState(false);
-  const [recoveredSelfie, setRecoveredSelfie] = useState(null); // D3: selfie taken before a restart
   const [checkingGps, setCheckingGps] = useState(false);
   const [askBackground, setAskBackground] = useState(false);
   const [zoom, setZoom] = useState(14);
@@ -80,40 +77,8 @@ export default function FeedScreen() {
     };
   }, []);
 
-  // Bug D3: Android killed the app while the shift-selfie camera was open. Reopen "Verify Identity"
-  // with the photo the rider took, so going online does not loop back to the camera.
-  useEffect(() => {
-    let alive = true;
-    recoverPendingShiftSelfie().then((shot) => {
-      if (!alive || !shot) return;
-      setRecoveredSelfie(shot);
-      setShowPhotoModal(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
   // Resolve a pending background-permission question if the screen goes away.
   useEffect(() => () => bgResolver.current?.(false), []);
-
-  const handleToggle = async () => {
-    if (isOnline) {
-      goOffline();
-      return;
-    }
-    if (checkingGps) return;
-    setCheckingGps(true);
-    try {
-      await prepareGoOnline();
-      setRecoveredSelfie(null);
-      setShowPhotoModal(true);
-    } catch {
-      toast.error("Please enable your GPS for current location");
-    } finally {
-      setCheckingGps(false);
-    }
-  };
 
   const askForBackground = useCallback(
     () =>
@@ -124,24 +89,39 @@ export default function FeedScreen() {
     [],
   );
 
+  const handleToggle = async () => {
+    if (isOnline) {
+      goOffline();
+      return;
+    }
+    if (checkingGps || goingOnline) return;
+    setCheckingGps(true);
+    let coords;
+    try {
+      coords = await prepareGoOnline();
+    } catch {
+      toast.error("Please enable your GPS for current location");
+      setCheckingGps(false);
+      return;
+    }
+    try {
+      const perms = await refreshLocationPermission();
+      if (perms && perms.background !== "granted") await askForBackground();
+      const address = await resolveShiftAddress(coords.lat, coords.lng);
+      await goOnline({ address, coords });
+    } catch {
+      toast.error("Failed to start shift. Please try again.");
+    } finally {
+      setCheckingGps(false);
+    }
+  };
+
   const answerBackground = async (allow) => {
     setAskBackground(false);
     const resolve = bgResolver.current;
     bgResolver.current = null;
     if (allow) await requestBackgroundLocation().catch(() => false);
     resolve?.(allow);
-  };
-
-  const handleUpload = async (base64, address, coords) => {
-    try {
-      const perms = await refreshLocationPermission();
-      if (perms && perms.background !== "granted") await askForBackground();
-      await goOnline({ selfieBase64: base64, address, coords });
-      setShowPhotoModal(false);
-      setRecoveredSelfie(null);
-    } catch {
-      toast.error("Failed to start shift. Please try again.");
-    }
   };
 
   const handleMapClick = () => {
@@ -219,15 +199,6 @@ export default function FeedScreen() {
         cashLimitNotice={cashLimitNotice}
       />
 
-      <PhotoUploadModal
-        isOpen={showPhotoModal}
-        initialPhoto={recoveredSelfie}
-        onClose={() => {
-          setShowPhotoModal(false);
-          setRecoveredSelfie(null);
-        }}
-        onUpload={handleUpload}
-      />
       <BackgroundLocationDialog
         visible={askBackground}
         onAllow={() => answerBackground(true)}

@@ -342,7 +342,8 @@ export const updateDeliveryAvailability = async (userId, payload) => {
     let validStatus = 'offline';
     if (status === 'online' || status === true) validStatus = 'online';
     else if (status === 'offline' || status === false) validStatus = 'offline';
-    
+
+    const startingShift = validStatus === 'online' && partner.availabilityStatus !== 'online';
     partner.availabilityStatus = validStatus;
 
     if (validStatus === 'online' && shiftStartPicBase64) {
@@ -357,6 +358,11 @@ export const updateDeliveryAvailability = async (userId, payload) => {
             console.error('Error uploading shift start pic:', error);
             throw new ValidationError('Failed to upload shift start picture');
         }
+    } else if (startingShift) {
+        // No selfie step any more: record the new shift and drop the previous shift's photo.
+        partner.shiftStartPic = undefined;
+        partner.shiftStartTime = new Date();
+        partner.shiftStartAddress = shiftStartAddress || undefined;
     }
 
     if (typeof latitude === 'number' && typeof longitude === 'number') {

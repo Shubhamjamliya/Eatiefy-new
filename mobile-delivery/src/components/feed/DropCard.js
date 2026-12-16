@@ -1,10 +1,12 @@
-// DeliveryHomeV2's inline drop panel (PICKED_UP) and the REACHED_DROP "VERIFY & COMPLETE" button.
+// The drop panel (PICKED_UP), a bottom sheet like the pickup one, and the REACHED_DROP "VERIFY &
+// COMPLETE" button.
 // PICKED_UP: "Handover Drop" customer name/address, call + navigate (Google Maps, restaurant ->
 // customer), items, time/distance tiles, drop message, "Slide to Arrive" (locked until within range),
 // Mark as Delivered.
 import { LinearGradient } from "expo-linear-gradient";
 import { CheckCircle2, Clock, MapPin, Navigation, Package, Phone } from "lucide-react-native";
 import { Dimensions, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 import { ScalePressable } from "../ui/primitives";
@@ -14,14 +16,19 @@ import { callPhone, openCustomerDropInMaps } from "./mapUtils";
 import { GRADIENT_33DEG } from "./palette";
 import { MarkDeliveredButton, MinimizeHandle } from "./tripParts";
 
-export function DropCard({ order, isWithinRange, distanceToTarget, eta, onArrive, onMarkDelivered, onMinimize, maxHeight }) {
+export function DropCard({ order, isWithinRange, distanceToTarget, eta, onArrive, onMarkDelivered, onMinimize }) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const phone = order?.userPhone || order?.deliveryAddress?.phone || order?.user?.phone;
   const items = Array.isArray(order?.items) ? order.items : [];
   const okColor = isWithinRange ? colors.primary : tw.gray900;
   return (
-    <View style={[styles.card, { maxHeight: maxHeight || Dimensions.get("window").height * 0.75 }]}>
-      <ScrollView contentContainerStyle={styles.cardContent} showsVerticalScrollIndicator={false}>
+    <View style={styles.scrim}>
+    <View style={[styles.card, { maxHeight: Dimensions.get("window").height * 0.84 }]}>
+      <ScrollView
+        contentContainerStyle={[styles.cardContent, { paddingBottom: 24 + insets.bottom }]}
+        showsVerticalScrollIndicator={false}
+      >
         <MinimizeHandle onPress={onMinimize} style={styles.handle} />
         <View style={styles.block}>
           <View style={styles.tag}>
@@ -108,6 +115,7 @@ export function DropCard({ order, isWithinRange, distanceToTarget, eta, onArrive
         </View>
       </ScrollView>
     </View>
+    </View>
   );
 }
 
@@ -123,17 +131,18 @@ export function VerifyCompleteButton({ onPress }) {
 }
 
 const styles = StyleSheet.create({
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end", zIndex: 310 },
   card: {
+    width: "100%",
     backgroundColor: "#ffffff",
-    borderRadius: 48,
-    borderWidth: 1,
-    borderColor: tw.gray100,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     overflow: "hidden",
-    boxShadow: "0px -20px 80px rgba(0,0,0,0.4)",
+    boxShadow: "0px -20px 60px rgba(0,0,0,0.3)",
   },
-  cardContent: { padding: 32, alignItems: "center" },
-  handle: { paddingBottom: 16, marginTop: -8 },
-  block: { width: "100%", marginBottom: 32, paddingHorizontal: 8 },
+  cardContent: { paddingHorizontal: 16, paddingTop: 16, alignItems: "center" },
+  handle: { paddingBottom: 8, paddingTop: 4 },
+  block: { width: "100%", marginBottom: 20 },
   tag: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
   tagText: { fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 16 },

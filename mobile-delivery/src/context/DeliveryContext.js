@@ -91,7 +91,7 @@ import {
 } from "../lib/offerCard";
 import { dismissLocalOfferNotification, setForegroundPushHandler, showLocalOfferNotification } from "../lib/push";
 import { OFFER_WINDOW_MS, prepareRing, pulseAlert, startRing, stopRing, subscribeRing } from "../lib/ring";
-import { captureShiftSelfie, getCurrentFix, resolveShiftAddress } from "../lib/shift";
+import { getCurrentFix } from "../lib/shift";
 import {
   connectDeliverySocket,
   disconnectDeliverySocket,
@@ -669,16 +669,15 @@ export function DeliveryProvider({ children }) {
   }, [refreshLocationPermission]);
 
   /**
-   * Go-online step 3: PATCH /availability {status:"online", shiftStartPicBase64, shiftStartAddress},
-   * set online (persisted), immediate location sync, start background tracking.
-   * selfieBase64 = raw base64 JPEG from captureShiftSelfie(); address from resolveShiftAddress().
+   * Go-online step 2: PATCH /availability {status:"online", shiftStartAddress}, set online (persisted),
+   * immediate location sync, start background tracking.
    * Resolves {backgroundPermission}. Throws on API failure (web toast "Failed to start shift. Please try again.").
    */
   const goOnline = useCallback(
-    async ({ selfieBase64, address, coords } = {}) => {
+    async ({ address, coords } = {}) => {
       setGoingOnline(true);
       try {
-        await updateOnlineStatus(true, selfieBase64 || null, address || null);
+        await updateOnlineStatus(true, null, address || null);
         persistOnline(true);
         onlineRef.current = true;
         const c = coords || lastCoordRef.current;
@@ -696,15 +695,6 @@ export function DeliveryProvider({ children }) {
     },
     [ensureTracking, onlineRef, persistOnline, refreshLocationPermission],
   );
-
-  // Steps 1-3 in one call for screens without a custom selfie UI. Resolves null when the selfie is cancelled.
-  const startShift = useCallback(async () => {
-    const coords = await prepareGoOnline();
-    const selfie = await captureShiftSelfie();
-    if (!selfie) return null;
-    const address = await resolveShiftAddress(coords.lat, coords.lng);
-    return goOnline({ selfieBase64: selfie.base64, address, coords });
-  }, [goOnline, prepareGoOnline]);
 
   // Go offline (toggle, GPS loss, forced): local first, then stop tracking and PATCH offline.
   const goOffline = useCallback(
@@ -1595,10 +1585,7 @@ export function DeliveryProvider({ children }) {
       trackingConfig,
       isTracking,
       prepareGoOnline,
-      captureShiftSelfie,
-      resolveShiftAddress,
       goOnline,
-      startShift,
       goOffline,
       requestBackgroundLocation,
       refreshLocationPermission,
@@ -1666,7 +1653,6 @@ export function DeliveryProvider({ children }) {
       isTracking,
       prepareGoOnline,
       goOnline,
-      startShift,
       goOffline,
       requestBackgroundLocation,
       refreshLocationPermission,
