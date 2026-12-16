@@ -307,3 +307,31 @@ test('a rider is not sent an order an admin cancelled when the app reconnects', 
     }
     await FoodOrder.collection.deleteOne({ _id });
 });
+
+test('a rider beyond the first search ring gets the offer at once, without a resend', opts, async () => {
+    const dispatch = await import('../src/modules/food/orders/services/order-dispatch.service.js');
+    const { FoodDeliveryPartner } = await import('../src/modules/food/delivery/models/deliveryPartner.model.js');
+    const rider = oid();
+    const _id = oid();
+    // About 4.3 km north of the restaurant: outside the 2 km and 4 km rings.
+    await FoodDeliveryPartner.collection.insertOne({
+        _id: rider, name: 'Far Rider', phone: '9000000077', status: 'approved', availabilityStatus: 'online',
+        lastLat: 22.7196 + 0.0387, lastLng: 75.8577, lastLocationAt: new Date(),
+    });
+    await FoodOrder.collection.insertOne({
+        _id, order_id: 'FOD-RING', userId: ids.user, restaurantId: ids.restaurant, orderStatus: 'preparing',
+        orderType: 'delivery', dispatch: { status: 'unassigned' }, payment: { method: 'razorpay' }, items,
+        pricing: { subtotal: 200, total: 200 }, deliveryAddress: { street: 'Test street', city: 'Indore', state: 'MP',
+            location: { type: 'Point', coordinates: [75.86, 22.72] } },
+    });
+
+    await dispatch.tryAutoAssign(String(_id), { attempt: 1 });
+
+    const saved = await FoodOrder.findById(_id).lean();
+    assert.deepEqual(saved.dispatch.offeredTo.map((o) => String(o.partnerId)), [String(rider)]);
+    assert.ok(saved.dispatch.dispatchAttempt > 1, 'moved past the empty rings');
+    await dispatch.cancelPendingDispatchJob(_id);
+    await FoodOrder.collection.deleteOne({ _id });
+    await FoodDeliveryPartner.collection.deleteOne({ _id: rider });
+});
+

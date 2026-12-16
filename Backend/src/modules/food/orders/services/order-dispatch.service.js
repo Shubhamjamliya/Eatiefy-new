@@ -335,30 +335,34 @@ export async function tryAutoAssign(orderId, options = {}) {
       await order.save();
     }
 
-    const maxKm = options.blastAll ? radiusTiers[radiusTiers.length - 1] : radiusTiers[attempt - 1];
+    // A ring with no riders in it is skipped at once: waiting there would only delay the offer.
+    let maxKm;
+    let partners;
+    for (;;) {
+      maxKm = options.blastAll ? radiusTiers[radiusTiers.length - 1] : radiusTiers[attempt - 1];
+      logger.info(`[Dispatch] Order ${order._id} attempt=${attempt} maxKm=${maxKm}`);
+      ({ partners } = await listNearbyOnlineDeliveryPartners(order.restaurantId, {
+        maxKm,
+        requiredAmount: 0,
+        allowOverLimitFallback: true,
+      }));
+      if (partners.length || options.blastAll || attempt >= radiusTiers.length) break;
+      attempt += 1;
+    }
     order.dispatch.dispatchAttempt = attempt;
-
-    const searchOptions = {
-      maxKm,
-      requiredAmount: 0,
-      allowOverLimitFallback: true,
-    };
-    
-    logger.info(`[Dispatch] Order ${order._id} attempt=${attempt} maxKm=${maxKm}`);
-    const { partners } = await listNearbyOnlineDeliveryPartners(order.restaurantId, searchOptions);
 
     // Re-broadcast to every rider in this radius each attempt, including previously offered riders.
     const eligible = partners;
 
     if (eligible.length === 0) {
-      logger.info(`[Dispatch] No eligible partners in ${maxKm}km for order ${order._id} (Attempt ${attempt}). Advancing to next tier.`);
-      
-      // No new riders in this radius. Advance to the next tier immediately.
+      logger.info(`[Dispatch] No eligible partners in ${maxKm}km for order ${order._id} (Attempt ${attempt}). Trying again in 60s.`);
+
+      // Nobody even in the widest ring searched.
       order.dispatch.status = 'unassigned';
       order.dispatch.deliveryPartnerId = null;
       await order.save();
 
-      // Re-queue to check the next tier after a short delay (60s)
+      // Re-queue after 60s; past the last tier the search starts again from the smallest.
       await addOrderJob({
         action: 'DISPATCH_TIMEOUT_CHECK',
         orderMongoId: order._id.toString(),
