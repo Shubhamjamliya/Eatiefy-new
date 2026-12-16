@@ -1,4 +1,58 @@
-#brand-splash{position:fixed;inset:0;z-index:2147483000;background:#FFF4D6;display:flex;align-items:center;justify-content:center;transition:opacity .35s ease}
-#brand-splash.hide{opacity:0;pointer-events:none}
-#brand-splash img{width:min(320px,78vw);height:auto;opacity:0;transform:scale(.92);animation:brand-in .55s .1s cubic-bezier(.22,.61,.36,1) forwards}
-@keyframes brand-in{to{opacity:1;transform:scale(1)}}
+#brand-splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(120% 80% at 50% 35%,#FFFBEA 0%,#FFF4D6 55%,#FCE7B2 100%);font-family:Poppins,system-ui,sans-serif;color:#0A3D1F;overflow:hidden;transition:opacity .4s ease,transform .4s ease}
+#brand-splash.hide{opacity:0;transform:scale(1.04);pointer-events:none}
+#brand-splash .bs-logo{width:min(270px,68vw,36vh);height:auto;animation:bs-in .55s cubic-bezier(.2,.8,.3,1.2) both}
+#brand-splash svg{width:min(300px,82vw);height:auto;overflow:visible}
+#brand-splash svg g,#brand-splash svg path,#brand-splash svg circle,#brand-splash svg rect{transform-box:fill-box;transform-origin:center}
+
+/* three scenes: cooking -> packing -> on the way */
+.bs-s1{animation:bs-out .25s 1.35s ease forwards}
+.bs-s2{opacity:0;animation:bs-in .3s 1.45s cubic-bezier(.2,.8,.3,1.2) forwards,bs-out .25s 2.55s ease forwards}
+.bs-s3{opacity:0;animation:bs-in .3s 2.65s cubic-bezier(.2,.8,.3,1.2) forwards}
+
+.bs-pan{animation:bs-pan .7s ease-in-out infinite}
+#brand-splash svg .bs-pan{transform-origin:85% 50%}
+.bs-toss{animation:bs-toss .7s cubic-bezier(.3,.6,.5,1) infinite}
+.bs-t2{animation-delay:.08s}.bs-t3{animation-delay:.16s}.bs-t4{animation-delay:.04s}.bs-t5{animation-delay:.12s}
+.bs-flame{animation:bs-flame .26s ease-in-out infinite alternate}
+#brand-splash svg .bs-flame{transform-origin:50% 100%}
+.bs-f2{animation-delay:.09s}.bs-f3{animation-delay:.17s}
+.bs-steam{animation:bs-steam 1.1s ease-out infinite;opacity:0}
+.bs-st2{animation-delay:.35s}.bs-st3{animation-delay:.7s}
+
+.bs-lid{animation:bs-lid .45s 1.65s cubic-bezier(.3,1.4,.5,1) both}
+.bs-check{animation:bs-pop .35s 2.1s cubic-bezier(.3,1.8,.5,1) both}
+
+.bs-ride{animation:bs-ride .8s 2.65s cubic-bezier(.2,.8,.3,1) both}
+.bs-bob{animation:bs-bob .32s ease-in-out infinite alternate}
+.bs-wheel{animation:bs-spin .45s linear infinite}
+.bs-road{stroke-dasharray:22 16;animation:bs-road .4s linear infinite}
+.bs-wind{animation:bs-wind .5s linear infinite}
+.bs-w2{animation-delay:.17s}.bs-w3{animation-delay:.33s}
+
+.bs-status{position:relative;width:100%;height:22px;font-size:15px;font-weight:600;text-align:center}
+.bs-status span{position:absolute;inset:0;opacity:0}
+.bs-status span:nth-child(1){animation:bs-up .3s ease forwards,bs-out .2s 1.35s forwards}
+.bs-status span:nth-child(2){animation:bs-up .3s 1.45s ease forwards,bs-out .2s 2.55s forwards}
+.bs-status span:nth-child(3){animation:bs-up .3s 2.65s ease forwards}
+.bs-bar{display:flex;gap:8px;width:min(220px,60vw)}
+.bs-bar i{flex:1;height:5px;border-radius:9px;background:rgba(10,61,31,.14);overflow:hidden}
+.bs-bar i::after{content:"";display:block;height:100%;background:#0A4D27;border-radius:9px;transform:scaleX(0);transform-origin:left;animation:bs-fill 1.25s linear forwards}
+.bs-bar i:nth-child(2)::after{animation-delay:1.35s}
+.bs-bar i:nth-child(3)::after{animation-delay:2.65s;animation-duration:.9s}
+
+@keyframes bs-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes bs-in{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+@keyframes bs-out{to{opacity:0}}
+@keyframes bs-pan{0%,100%{transform:rotate(0)}30%{transform:rotate(7deg) translateY(2px)}60%{transform:rotate(-6deg) translateY(-4px)}}
+@keyframes bs-toss{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-46px) rotate(190deg)}}
+@keyframes bs-flame{from{transform:scale(.85,.7)}to{transform:scale(1.05,1.15)}}
+@keyframes bs-steam{0%{opacity:0;transform:translateY(8px)}35%{opacity:.55}100%{opacity:0;transform:translateY(-26px)}}
+@keyframes bs-lid{from{transform:translateY(-44px) rotate(-14deg)}to{transform:none}}
+@keyframes bs-pop{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}
+@keyframes bs-ride{from{transform:translateX(-90px)}to{transform:none}}
+@keyframes bs-bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes bs-spin{to{transform:rotate(360deg)}}
+@keyframes bs-road{to{stroke-dashoffset:38}}
+@keyframes bs-wind{0%{opacity:0;transform:translateX(14px)}40%{opacity:.7}100%{opacity:0;transform:translateX(-22px)}}
+@keyframes bs-fill{to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.bs-pan,.bs-toss,.bs-flame,.bs-steam,.bs-bob,.bs-wheel,.bs-road,.bs-wind,.bs-ride{animation:none!important}}

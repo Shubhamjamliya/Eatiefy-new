@@ -49,7 +49,72 @@
 </head>
 <body>
   <div id="root"></div>
-  <div id="brand-splash"><img src="/splash-logo.png" alt="Eatiefy" width="320" height="266" /></div>
+  <div id="brand-splash" role="status" aria-label="Eatiefy is loading">
+    <img class="bs-logo" src="/splash-logo.png" alt="Eatiefy - Good food. Good mood." width="535" height="482">
+    <svg viewBox="0 0 300 220" aria-hidden="true">
+      <!-- 1. cooking -->
+      <g class="bs-s1">
+        <g fill="none" stroke="#B7A77A" stroke-width="5" stroke-linecap="round">
+          <path class="bs-steam" d="M105 78c-9-11 9-17 0-30"/>
+          <path class="bs-steam bs-st2" d="M140 70c-9-11 9-17 0-30"/>
+          <path class="bs-steam bs-st3" d="M175 78c-9-11 9-17 0-30"/>
+        </g>
+        <g class="bs-toss"><circle cx="106" cy="118" r="11" fill="#E8432E"/><circle cx="102" cy="114" r="3" fill="#FF8A73"/></g>
+        <g class="bs-toss bs-t2"><path d="M124 114c4-18 30-12 24 4-7 8-20 7-24-4z" fill="#2E9E4F"/><path d="M128 116l16-10" stroke="#146C33" stroke-width="2"/></g>
+        <g class="bs-toss bs-t3"><rect x="152" y="106" width="19" height="19" rx="4" fill="#FFE29A" stroke="#D99A1E" stroke-width="3"/></g>
+        <g class="bs-toss bs-t4"><path d="M176 116c0-18 28-18 28 0z" fill="#A8693D"/><rect x="185" y="116" width="10" height="9" rx="3" fill="#EBD3B0"/></g>
+        <g class="bs-toss bs-t5"><circle cx="141" cy="124" r="8" fill="#F79A1F"/></g>
+        <g class="bs-pan">
+          <path d="M82 126h136c-4 30-30 40-68 40s-64-10-68-40z" fill="#23342A"/>
+          <rect x="78" y="122" width="144" height="9" rx="4.5" fill="#3D5446"/>
+          <rect x="216" y="123" width="68" height="11" rx="5.5" fill="#8A5A33"/>
+          <path d="M100 140c6 12 20 17 34 18" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <g>
+          <path class="bs-flame" d="M112 204c-15-9-6-22 2-31 1 10 17 17 9 31z" fill="#F97316"/>
+          <path class="bs-flame bs-f2" d="M150 206c-20-11-9-28 1-38 0 13 23 21 11 38z" fill="#EA580C"/>
+          <path class="bs-flame bs-f3" d="M186 204c-15-9-6-22 2-31 1 10 17 17 9 31z" fill="#F97316"/>
+          <path class="bs-flame bs-f2" d="M151 206c-9-5-4-14 1-19 0 7 11 10 5 19z" fill="#FFD23F"/>
+          <rect x="88" y="206" width="124" height="6" rx="3" fill="#23342A"/>
+        </g>
+      </g>
+      <!-- 2. packing -->
+      <g class="bs-s2">
+        <ellipse cx="150" cy="200" rx="76" ry="8" fill="#0A3D1F" opacity=".12"/>
+        <path d="M92 112h116l-10 84a6 6 0 0 1-6 5h-84a6 6 0 0 1-6-5z" fill="#E7B36A"/>
+        <path d="M150 112h58l-10 84a6 6 0 0 1-6 5h-42z" fill="#D89D50"/>
+        <circle cx="150" cy="156" r="25" fill="#FFF4D6"/>
+        <path d="M140 143v11a5 5 0 0 0 10 0v-11M145 143v27M160 170v-27c-8 3-8 17 0 17" fill="none" stroke="#0A4D27" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g class="bs-lid">
+          <rect x="85" y="96" width="130" height="18" rx="5" fill="#C9853A"/>
+          <path d="M128 96c0-28 44-28 44 0" fill="none" stroke="#8A5A33" stroke-width="6" stroke-linecap="round"/>
+        </g>
+        <g class="bs-check"><circle cx="208" cy="112" r="19" fill="#16A34A" stroke="#FFF4D6" stroke-width="4"/><path d="M199 112l7 7 12-13" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </g>
+      <!-- 3. on the way -->
+      <g class="bs-s3">
+        <g stroke="#B7A77A" stroke-width="5" stroke-linecap="round">
+          <path class="bs-wind" d="M26 112h30"/><path class="bs-wind bs-w2" d="M14 136h38"/><path class="bs-wind bs-w3" d="M30 160h24"/>
+        </g>
+        <path class="bs-road" d="M20 196h260" stroke="#8C8262" stroke-width="5" stroke-linecap="round"/>
+        <g class="bs-ride">
+          <g class="bs-bob">
+            <rect x="70" y="92" width="58" height="52" rx="8" fill="#0A4D27"/>
+            <path d="M88 108v9a4 4 0 0 0 8 0v-9M92 108v22M108 130v-22c-7 2-7 14 0 14" fill="none" stroke="#FFF4D6" stroke-width="3" stroke-linecap="round"/>
+            <path d="M74 150h66l14 20h38l14-40h18l12 44h-14c-6-18-34-18-40 6h-70c-4-26-40-26-44-2H62c-2-16 4-24 12-28z" fill="#E8590C"/>
+            <path d="M206 130l-7-22h16" fill="none" stroke="#23342A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="166" cy="78" r="17" fill="#23342A"/><path d="M168 74h15v10h-15z" fill="#9BD3F5"/>
+            <path d="M152 96c18-8 34 2 32 20l-4 22 18 24h-18l-22-26v-10l-26 14-8-10z" fill="#1F7A43"/>
+            <path d="M170 108l34 4" stroke="#1F7A43" stroke-width="10" stroke-linecap="round"/>
+          </g>
+          <g class="bs-wheel"><circle cx="88" cy="180" r="16" fill="#23342A"/><circle cx="88" cy="180" r="6" fill="#D9CFAE"/><path d="M88 166v8M88 186v8" stroke="#D9CFAE" stroke-width="3"/></g>
+          <g class="bs-wheel"><circle cx="218" cy="180" r="16" fill="#23342A"/><circle cx="218" cy="180" r="6" fill="#D9CFAE"/><path d="M218 166v8M218 186v8" stroke="#D9CFAE" stroke-width="3"/></g>
+        </g>
+      </g>
+    </svg>
+    <div class="bs-status"><span>Cooking your favourites&hellip;</span><span>Packing it hot&hellip;</span><span>On the way to you!</span></div>
+    <div class="bs-bar"><i></i><i></i><i></i></div>
+  </div>
   <script>
     (function () {
       var el = document.getElementById("brand-splash");
@@ -57,15 +122,17 @@
       var p = location.pathname;
       // Only the customer app gets the splash; admin / restaurant / delivery screens open straight away.
       if (/^\/(admin|restaurant|delivery)(\/|$)/.test(p) || /^\/food\/(admin|restaurant|delivery)/.test(p)) { el.remove(); return; }
-      var MIN = 2200, start = Date.now(), done = false;
+      // Once per browser tab: a refresh or a return visit opens straight away.
+      try { if (sessionStorage.getItem("bsSeen")) { el.remove(); return; } sessionStorage.setItem("bsSeen", "1"); } catch (e) {}
+      var MIN = 3700, start = Date.now(), done = false;
       function hide() {
         if (done) return; done = true;
         el.classList.add("hide");
-        setTimeout(function () { el.remove(); }, 400);
+        setTimeout(function () { el.remove(); }, 450);
       }
       function schedule() { setTimeout(hide, Math.max(0, MIN - (Date.now() - start))); }
       if (document.readyState === "complete") schedule(); else window.addEventListener("load", schedule);
-      setTimeout(hide, 7000); // never leave it stuck
+      setTimeout(hide, 8000); // never leave it stuck
     })();
   </script>
   <script type="module" src="/src/index.jsx"></script>
