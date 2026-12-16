@@ -1,13 +1,17 @@
 import { restaurantAPI } from "@food/api";
 
-const cache = new Map();
+// Kept only briefly so a restaurant's timing change shows up without reloading the page.
+const TTL_MS = 30000;
+const cache = new Map(); // id -> { at, timings }
+const remember = (id, timings) => cache.set(id, { at: Date.now(), timings });
 const inFlight = new Map();
 
 /** Session cache + in-flight dedupe for outlet timings (viewport-deferred fetch). */
 export async function fetchOutletTimingsOnce(restaurantId) {
   const id = String(restaurantId || "").trim();
   if (!id) return null;
-  if (cache.has(id)) return cache.get(id);
+  const hit = cache.get(id);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.timings;
   if (inFlight.has(id)) return inFlight.get(id);
 
   const promise = (async () => {
@@ -17,10 +21,10 @@ export async function fetchOutletTimingsOnce(restaurantId) {
         response?.data?.data?.outletTimings ||
         response?.data?.outletTimings ||
         null;
-      cache.set(id, timings);
+      remember(id, timings);
       return timings;
     } catch {
-      cache.set(id, null);
+      remember(id, null);
       return null;
     } finally {
       inFlight.delete(id);
@@ -34,5 +38,5 @@ export async function fetchOutletTimingsOnce(restaurantId) {
 export function primeOutletTimingsCache(restaurantId, timings) {
   const id = String(restaurantId || "").trim();
   if (!id || timings == null) return;
-  cache.set(id, timings);
+  remember(id, timings);
 }

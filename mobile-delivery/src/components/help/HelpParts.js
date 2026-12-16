@@ -10,7 +10,7 @@ import { BottomSheet, SheetHandle } from "../ui/Sheet";
 import Text from "../ui/Text";
 import { brand, dvColor, light, mixWithWhite, shadow, tw } from "../../theme/tokens";
 
-const FOCUS_RING = "0px 0px 0px 4px rgba(21,73,139,0.15)";
+const FOCUS_RING = "0px 0px 0px 4px rgba(10,77,39,0.15)";
 
 export function HelpHeader({ title, onBack, uppercase = false }) {
   const insets = useSafeAreaInsets();

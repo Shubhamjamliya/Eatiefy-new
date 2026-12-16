@@ -29,8 +29,8 @@ import { fontFamilyByWeight, tw } from "../../theme/tokens";
 const LOGO = require("../../../assets/images/logo.png");
 const HERO = require("../../../assets/images/delivery-hero-clean.png");
 const HERO_RATIO = 576 / 206;
-const SLATE = "#1e293b";
-const TEAL = "#0f766e";
+const SLATE = "#0A3D1F";
+const TEAL = "#0A4D27";
 const GUTTER = 17.6; // px-6, shrunk to 1.1rem under 640px by deliveryTheme.css
 
 const validatePhone = (num) => {
@@ -230,7 +230,7 @@ export default function LoginScreen() {
               style={[styles.ctaWrap, disabled ? styles.ctaDisabled : styles.ctaShadow]}
             >
               <LinearGradient
-                colors={["#00A896", "#02C39A", "#05D59C"]}
+                colors={["#0A4D27", "#0F6B35", "#0F6B35"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.cta}
@@ -253,7 +253,7 @@ export default function LoginScreen() {
 
             <View style={styles.supportRow}>
               <ScalePressable scaleTo={0.95} onPress={() => router.push("/support")} style={styles.supportBtn}>
-                <Headphones size={16} color="#0f172a" strokeWidth={2.2} />
+                <Headphones size={16} color="#04301A" strokeWidth={2.2} />
                 <Text style={styles.supportText}>Need Help? Support</Text>
               </ScalePressable>
             </View>
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   status: { paddingRight: 4, flexDirection: "row", alignItems: "center" },
   clearBtn: { padding: 4, borderRadius: 9999 },
   ctaWrap: { width: "100%", borderRadius: 9999 },
-  ctaShadow: { boxShadow: "0px 12px 26px -6px rgba(2,195,154,0.45)" },
+  ctaShadow: { boxShadow: "0px 12px 26px -6px rgba(10,77,39,0.45)" },
   ctaDisabled: { opacity: 0.5 },
   cta: { width: "100%", paddingVertical: 16, borderRadius: 9999, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
     gap: 8,
     boxShadow: "0px 2px 8px rgba(0,0,0,0.04)",
   },
-  supportText: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: "#0f172a" },
+  supportText: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: "#04301A" },
   footer: { alignItems: "center", paddingTop: 8 },
   footerText: { fontSize: 11, lineHeight: 18, fontWeight: "500", color: tw.gray500, textAlign: "center" },
   footerLink: { fontSize: 11, fontWeight: "700", color: TEAL, fontFamily: fontFamilyByWeight["700"] },

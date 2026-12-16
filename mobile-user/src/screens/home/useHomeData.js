@@ -2,6 +2,8 @@
 // gourmet), hero banners and the filtered restaurant list. A module-level cache keeps
 // the last result per zone, as the web's homePageCache did, so returning to the tab is instant.
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
+import { useFocusEffect } from "expo-router";
 import useLatest from "../../hooks/useLatest";
 import {
   getHeroBanners,
@@ -223,19 +225,23 @@ export function useHeroBanners({ zoneId, zoneLoading }) {
   return { heroBannerImages, heroBannersData, loadingBanners };
 }
 
+const REFRESH_AFTER_MS = 20000;
+
 export function useHomeRestaurants({ location, zoneId, zoneLoading }) {
   const [restaurantsData, setRestaurantsData] = useState(() => homePageCache.restaurantsData || []);
   const [loadingRestaurants, setLoadingRestaurants] = useState(() => !homePageCache.restaurantsData);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
   const [isLoadingFilterResults, setIsLoadingFilterResults] = useState(false);
   const requestSeqRef = useRef(0);
+  const lastFetchRef = useRef(Date.now());
 
   const lat = location?.latitude !== undefined ? location.latitude : location?.lat;
   const lng = location?.longitude !== undefined ? location.longitude : location?.lng;
   const city = location?.city;
 
   const fetchRestaurants = useCallback(
-    async (filters = {}) => {
+    // silent: refresh behind the current list (no skeleton, keep the list if it fails).
+    async (filters = {}, { silent = false } = {}) => {
       const isDefaultFetch = isDefaultFilterState(filters);
       if (isDefaultFetch && zoneLoading) return;
       if (!zoneId && !city) {
@@ -245,6 +251,7 @@ export function useHomeRestaurants({ location, zoneId, zoneLoading }) {
       }
       const isLocationSame = homePageCache.lat === roundCoord(lat) && homePageCache.lng === roundCoord(lng);
       if (
+        !silent &&
         isDefaultFetch &&
         homePageCache.restaurantsData &&
         homePageCache.restaurantsData.length > 0 &&
@@ -256,14 +263,15 @@ export function useHomeRestaurants({ location, zoneId, zoneLoading }) {
       }
 
       const requestSeq = ++requestSeqRef.current;
+      lastFetchRef.current = Date.now();
       try {
-        setLoadingRestaurants(true);
+        if (!silent) setLoadingRestaurants(true);
         const params = buildRestaurantParams(filters, { lat, lng, zoneId });
         const response = await getRestaurants(params, { noCache: true });
         if (requestSeq !== requestSeqRef.current) return;
         const restaurantsArray = response?.success ? response?.data?.restaurants : null;
         if (!restaurantsArray) {
-          setRestaurantsData([]);
+          if (!silent) setRestaurantsData([]);
           return;
         }
         if (restaurantsArray.length === 0) {
@@ -284,7 +292,7 @@ export function useHomeRestaurants({ location, zoneId, zoneLoading }) {
           }
         });
       } catch {
-        setRestaurantsData([]);
+        if (!silent) setRestaurantsData([]);
       } finally {
         if (requestSeq === requestSeqRef.current) setLoadingRestaurants(false);
       }
@@ -313,6 +321,21 @@ export function useHomeRestaurants({ location, zoneId, zoneLoading }) {
   useEffect(() => {
     fetchRestaurants(appliedFilters);
   }, [appliedFilters, fetchRestaurants]);
+
+  // Timings and open/closed state change while the app stays open: refresh the list when the user
+  // comes back to Home or to the app.
+  const filtersRef = useLatest(appliedFilters);
+  const refreshIfStale = useCallback(() => {
+    if (Date.now() - lastFetchRef.current < REFRESH_AFTER_MS) return;
+    fetchRestaurants(filtersRef.current, { silent: true });
+  }, [fetchRestaurants, filtersRef]);
+  useFocusEffect(refreshIfStale);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshIfStale();
+    });
+    return () => sub.remove();
+  }, [refreshIfStale]);
 
   const sortByRef = useLatest(appliedFilters.sortBy);
   useEffect(() => {

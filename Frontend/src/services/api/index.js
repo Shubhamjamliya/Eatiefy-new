@@ -1246,7 +1246,7 @@ function createInFlightCache({ ttlMs }) {
 // A small in-flight + short TTL cache collapses duplicate requests without changing functionality.
 const publicRestaurantsCache = createInFlightCache({ ttlMs: 1000 }); // 1 second for fast updates
 const publicRestaurantMenuCache = createInFlightCache({ ttlMs: 300000 });
-const publicRestaurantOutletTimingsCache = createInFlightCache({ ttlMs: 300000 });
+const publicRestaurantOutletTimingsCache = createInFlightCache({ ttlMs: 15000 });
 const publicCategoriesCache = createInFlightCache({ ttlMs: 300000 });
 const publicFoodsCache = createInFlightCache({ ttlMs: 300000 });
 const publicGenericGetCache = createInFlightCache({ ttlMs: 300000 });

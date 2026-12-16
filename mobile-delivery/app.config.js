@@ -65,10 +65,10 @@ module.exports = {
       [
         "expo-splash-screen",
         {
-          image: "./assets/splash-native.png",
+          image: "./assets/splash-emblem.png",
           imageWidth: 288,
           resizeMode: "contain",
-          backgroundColor: "#ffffff",
+          backgroundColor: "#FFF4D6",
         },
       ],
       [
@@ -93,7 +93,7 @@ module.exports = {
         "expo-notifications",
         {
           icon: "./assets/notification-icon.png",
-          color: "#15498b",
+          color: "#0A4D27",
           defaultChannel: "default",
           sounds: ["./assets/sounds/delivery_alert.mp3"],
         },

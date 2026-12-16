@@ -1,6 +1,6 @@
 // SignupStep2's DocumentUpload card: label (+ red * when required), then either the photo preview with
 // a red remove button and an "Uploaded" badge, or a dashed drop box with "Take Photo" / "Gallery".
-// bg-green-500 and bg-[#00B761] render as the delivery primary (deliveryTheme.css).
+// bg-green-500 and bg-[#0A4D27] render as the delivery primary (deliveryTheme.css).
 import { Image } from "expo-image";
 import { Camera, Check, Image as ImageIcon, Upload, X } from "lucide-react-native";
 import { memo } from "react";

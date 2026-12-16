@@ -93,24 +93,31 @@ function buildPreviewItems(restaurant) {
 
 // hooks/user/useDeferredOutletTimings.js: the web fetched timings when the card neared the
 // viewport; FlatList only mounts cards near the viewport, so fetching on mount is equivalent.
-const outletTimingsCache = new Map();
+// Kept only briefly so a timing change by the restaurant shows up without restarting the app.
+const TIMINGS_TTL_MS = 30000;
+const outletTimingsCache = new Map(); // id -> { at, timings }
+const freshTimings = (id) => {
+  const hit = outletTimingsCache.get(id);
+  return hit && Date.now() - hit.at < TIMINGS_TTL_MS ? hit : null;
+};
+const rememberTimings = (id, timings) => outletTimingsCache.set(id, { at: Date.now(), timings });
 function useDeferredOutletTimings(restaurantId, initialTimings) {
   const id = restaurantId ? String(restaurantId) : "";
-  const [fetched, setFetched] = useState(() => (id && outletTimingsCache.has(id) ? outletTimingsCache.get(id) : null));
+  const [fetched, setFetched] = useState(() => freshTimings(id)?.timings ?? null);
   useEffect(() => {
     if (initialTimings != null) {
-      if (id) outletTimingsCache.set(id, initialTimings);
+      if (id) rememberTimings(id, initialTimings);
       return undefined;
     }
-    if (!id || outletTimingsCache.has(id)) return undefined;
+    if (!id || freshTimings(id)) return undefined;
     let cancelled = false;
     getOutletTimingsByRestaurantId(id)
       .then((res) => {
         const timings = res?.data?.outletTimings || null;
-        outletTimingsCache.set(id, timings);
+        rememberTimings(id, timings);
         if (!cancelled && timings) setFetched(timings);
       })
-      .catch(() => outletTimingsCache.set(id, null));
+      .catch(() => rememberTimings(id, null));
     return () => {
       cancelled = true;
     };

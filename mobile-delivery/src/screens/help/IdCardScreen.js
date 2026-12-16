@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 9999,
     marginBottom: 32,
-    boxShadow: "0px 10px 15px -3px rgba(21,73,139,0.35), 0px 4px 6px -4px rgba(21,73,139,0.35)",
+    boxShadow: "0px 10px 15px -3px rgba(10,77,39,0.35), 0px 4px 6px -4px rgba(10,77,39,0.35)",
   },
   badgeText: {
     fontSize: 12,

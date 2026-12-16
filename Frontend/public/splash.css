@@ -40,6 +40,38 @@
 .bs-bar i:nth-child(2)::after{animation-delay:1.35s}
 .bs-bar i:nth-child(3)::after{animation-delay:2.65s;animation-duration:.9s}
 
+/* delivery partner variant */
+#brand-splash .bs-d,#brand-splash.bs-delivery .bs-u{display:none}
+#brand-splash.bs-delivery .bs-d{display:block}
+#brand-splash.bs-delivery svg g.bs-d{display:inline}
+#brand-splash.bs-delivery .bs-logo{width:min(230px,58vw,28vh)}
+#brand-splash .bs-head{font-family:Outfit,Poppins,system-ui,sans-serif;font-size:28px;font-weight:800;line-height:1.1;text-align:center;animation:bs-up .5s .15s ease both}
+#brand-splash .bs-head small{display:block;margin-top:4px;font-size:12px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:#E8590C}
+#brand-splash.bs-delivery .bs-road-scene{animation:bs-in .3s 1.45s cubic-bezier(.2,.8,.3,1.2) forwards,bs-out .25s 2.55s ease forwards}
+#brand-splash.bs-delivery .bs-ride{animation-delay:1.45s}
+.bs-ring{animation:bs-ring .5s .15s ease-in-out 2}
+.bs-ping{animation:bs-ping 1s ease-out infinite;opacity:0}
+.bs-p2{animation-delay:.5s}
+.bs-coin{animation:bs-drop .55s cubic-bezier(.4,0,.7,1) both}
+.bs-c1{animation-delay:2.75s}.bs-c2{animation-delay:2.95s}.bs-c3{animation-delay:3.15s}
+.bs-earned{animation:bs-pop .35s 3.3s cubic-bezier(.3,1.8,.5,1) both}
+@keyframes bs-ring{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes bs-ping{0%{opacity:.6;transform:scale(.5)}100%{opacity:0;transform:scale(1.4)}}
+@keyframes bs-drop{0%{opacity:0;transform:translateY(-70px)}30%{opacity:1}100%{opacity:1;transform:translateY(30px)}}
+
+/* restaurant variant */
+#brand-splash .bs-r,#brand-splash.bs-restaurant .bs-u,#brand-splash.bs-restaurant .bs-road-scene{display:none}
+#brand-splash.bs-restaurant .bs-r{display:block}
+#brand-splash.bs-restaurant svg g.bs-r,#brand-splash.bs-restaurant svg g.bs-order,#brand-splash.bs-restaurant svg g.bs-cook{display:inline}
+#brand-splash.bs-restaurant .bs-logo{width:min(230px,58vw,28vh)}
+#brand-splash.bs-restaurant .bs-cook{opacity:0;animation:bs-in .3s 1.45s cubic-bezier(.2,.8,.3,1.2) forwards,bs-out .25s 2.55s ease forwards}
+#brand-splash svg .bs-grow{transform-origin:50% 100%}
+.bs-grow{animation:bs-grow .45s cubic-bezier(.3,1.4,.5,1) both}
+.bs-g1{animation-delay:2.75s}.bs-g2{animation-delay:2.92s}.bs-g3{animation-delay:3.09s}
+.bs-arrow{animation:bs-pop .35s 3.2s cubic-bezier(.3,1.6,.5,1) both}
+.bs-sales{animation:bs-pop .35s 3.35s cubic-bezier(.3,1.8,.5,1) both}
+@keyframes bs-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+
 @keyframes bs-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes bs-in{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
 @keyframes bs-out{to{opacity:0}}

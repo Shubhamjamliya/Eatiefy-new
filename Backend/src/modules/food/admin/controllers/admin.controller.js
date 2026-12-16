@@ -543,6 +543,7 @@ export async function updateRestaurantOutletTimings(req, res, next) {
             return res.status(400).json({ success: false, message: 'Invalid restaurant id' });
         }
         const data = await upsertOutletTimingsForRestaurant(id, req.body?.outletTimings);
+        for (const key of ['restaurant_timings:*', 'restaurants:*', 'restaurant_detail:*']) await invalidateCache(key);
         res.status(200).json({ success: true, message: 'Outlet timings updated successfully', data });
     } catch (error) {
         next(error);

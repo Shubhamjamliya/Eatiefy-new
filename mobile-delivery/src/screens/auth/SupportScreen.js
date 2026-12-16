@@ -10,7 +10,7 @@ import { Screen, Text } from "../../components/ui";
 import { useAppBack } from "../../navigation/back";
 import { shadow, tw } from "../../theme/tokens";
 
-const NAVY = "#1A2642";
+const NAVY = "#04301A";
 const RED = "#E53935";
 const WEB_EMAIL = "support@eatiefy.com";
 const WEB_PHONE = "9917675609";

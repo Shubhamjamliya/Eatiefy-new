@@ -1,22 +1,22 @@
 @import url("https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@500;600;700;800&family=Sora:wght@600;700&display=swap");
 
 :root {
-  --dv-primary: #15498b;
-  --dv-primary-strong: #000000;
-  --dv-primary-soft: #e7effa;
-  --dv-accent: #000000;
+  --dv-primary: #0A4D27;
+  --dv-primary-strong: #04301A;
+  --dv-primary-soft: #eff7f2;
+  --dv-accent: #04301A;
   --dv-surface: #ffffff;
-  --dv-bg: #eef3fb;
+  --dv-bg: #f1f7f3;
   --dv-text: #0f1724;
-  --dv-muted: #4f5f77;
-  --dv-border: #d1dceb;
+  --dv-muted: #4f6357;
+  --dv-border: #cfe3d6;
 }
 
 .delivery-v2-theme {
   background:
-    radial-gradient(900px 420px at 92% -5%, #d5e3f7 0%, transparent 52%),
-    radial-gradient(760px 360px at -8% 0%, #e7edf8 0%, transparent 58%),
-    linear-gradient(180deg, #f7faff 0%, #edf2fb 100%);
+    radial-gradient(900px 420px at 92% -5%, #d9eedf 0%, transparent 52%),
+    radial-gradient(760px 360px at -8% 0%, #e9f4ec 0%, transparent 58%),
+    linear-gradient(180deg, #f7fbf8 0%, #eef7f1 100%);
   min-height: 100vh;
   color: var(--dv-text);
   font-family: "Nunito Sans", "Outfit", "Poppins", sans-serif;
@@ -53,7 +53,7 @@
 
 .delivery-v2-theme [class~="rounded-2xl"],
 .delivery-v2-theme [class~="rounded-3xl"] {
-  box-shadow: 0 10px 28px -18px rgba(17, 39, 67, 0.24);
+  box-shadow: 0 10px 28px -18px rgba(10,61,31, 0.24);
   border-color: var(--dv-border);
 }
 
@@ -210,7 +210,7 @@
 .delivery-v2-theme textarea:focus,
 .delivery-v2-theme select:focus {
   border-color: color-mix(in srgb, var(--dv-primary) 55%, #fff) !important;
-  box-shadow: 0 0 0 4px rgb(21 73 139 / 0.15) !important;
+  box-shadow: 0 0 0 4px rgb(10 77 39 / 0.15) !important;
 }
 
 @media (max-width: 900px) {

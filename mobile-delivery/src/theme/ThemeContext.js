@@ -1,7 +1,7 @@
 // Delivery theme: LIGHT ONLY (audit routes §5.4 — /delivery paths default to light, no toggle).
 // Admin colours come from GET /app-config/delivery_app (primaryColor -> --dv-primary, secondaryColor ->
 // --dv-primary-strong, logoUrl -> delivery_app_logo), as applyDynamicTheme does. That endpoint is 404
-// today, so the defaults (#15498b / #000000) stay.
+// today, so the defaults (#0A4D27 / #04301A) stay.
 // API: {mode, isDark, colors, logoUrl, fontFamily, setMode, toggleMode, applyAppConfig, dvColor, dvGradient}.
 // colors includes every `light` token plus primaryBorder / primaryTint10 / focusRing for the primary.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";

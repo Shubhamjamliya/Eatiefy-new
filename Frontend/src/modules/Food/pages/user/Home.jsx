@@ -1114,7 +1114,7 @@ export default function Home() {
         homePageCache.lat === roundCoord(effectiveLocation?.latitude) &&
         homePageCache.lng === roundCoord(effectiveLocation?.longitude);
 
-      if (isDefaultFetch && homePageCache.restaurantsData && homePageCache.restaurantsData.length > 0 && homePageCache.effectiveZoneId === effectiveZoneId && isLocationSame) {
+      if (isDefaultFetch && homePageCache.restaurantsData && homePageCache.restaurantsData.length > 0 && homePageCache.effectiveZoneId === effectiveZoneId && isLocationSame && Date.now() - (homePageCache.restaurantsAt || 0) < 30000) {
         setLoadingRestaurants(false);
         return;
       }
@@ -1461,6 +1461,7 @@ export default function Home() {
 
             if (isDefaultFetch) {
               homePageCache.restaurantsData = finalSorted;
+              homePageCache.restaurantsAt = Date.now();
               homePageCache.effectiveZoneId = effectiveZoneId;
               homePageCache.lat = roundCoord(effectiveLocation?.latitude);
               homePageCache.lng = roundCoord(effectiveLocation?.longitude);

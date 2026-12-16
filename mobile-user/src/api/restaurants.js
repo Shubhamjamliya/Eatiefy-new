@@ -6,7 +6,8 @@ import { createInFlightCache, stableStringify, withoutTs } from "./cache";
 
 const restaurantsCache = createInFlightCache({ ttlMs: 1000 });
 const menuCache = createInFlightCache({ ttlMs: 300000 });
-const outletTimingsCache = createInFlightCache({ ttlMs: 300000 });
+// Short on purpose: restaurants change their timings and customers must see it quickly.
+const outletTimingsCache = createInFlightCache({ ttlMs: 15000 });
 const categoriesCache = createInFlightCache({ ttlMs: 300000 });
 const foodsCache = createInFlightCache({ ttlMs: 300000 });
 
