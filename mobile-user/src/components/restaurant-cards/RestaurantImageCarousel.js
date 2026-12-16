@@ -7,7 +7,7 @@ import { Image } from "expo-image";
 import { Sparkles } from "lucide-react-native";
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { resolveMediaUrl } from "../ui/AppImage";
+import { optimizedUrl, resolveMediaUrl } from "../ui/AppImage";
 import Text from "../ui/Text";
 
 // constants/images.js foodImages (stock fallbacks used by the web).
@@ -284,16 +284,18 @@ function RestaurantImageCarousel({ restaurant, priority = false, autoPlay = fals
               disabled={!onSlideClick}
               style={{ width, height }}
             >
-              <Image
-                source={{ uri: slide.url }}
-                style={StyleSheet.absoluteFill}
-                contentFit="cover"
-                priority={priority && index === 0 ? "high" : "normal"}
-                cachePolicy="memory-disk"
-                accessibilityLabel={`${restaurant?.name || "Restaurant"} - Image ${index + 1}`}
-                onLoad={() => setLoaded((prev) => (prev[index] ? prev : { ...prev, [index]: true }))}
-                onError={() => onImageError(index)}
-              />
+              {Math.abs(index - safeIndex) <= 1 ? (
+                <Image
+                  source={{ uri: optimizedUrl(slide.url, width) }}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  priority={priority && index === 0 ? "high" : "normal"}
+                  cachePolicy="memory-disk"
+                  accessibilityLabel={`${restaurant?.name || "Restaurant"} - Image ${index + 1}`}
+                  onLoad={() => setLoaded((prev) => (prev[index] ? prev : { ...prev, [index]: true }))}
+                  onError={() => onImageError(index)}
+                />
+              ) : null}
             </Pressable>
           ))}
         </ScrollView>

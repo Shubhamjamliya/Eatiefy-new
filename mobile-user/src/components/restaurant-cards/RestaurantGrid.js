@@ -57,6 +57,7 @@ function RestaurantGrid({
   onToggleFavorite,
   ListHeaderComponent,
   contentContainerStyle,
+  ListComponent = FlatList,
   ...listProps
 }) {
   const renderItem = useCallback(
@@ -79,7 +80,7 @@ function RestaurantGrid({
   const hasItems = restaurants.length > 0;
 
   return (
-    <FlatList
+    <ListComponent
       data={restaurants}
       keyExtractor={(r, index) => String(r?.id || r?._id || r?.mongoId || index)}
       renderItem={renderItem}
@@ -88,7 +89,8 @@ function RestaurantGrid({
       ItemSeparatorComponent={Separator}
       contentContainerStyle={[hasItems && styles.content, contentContainerStyle]}
       initialNumToRender={4}
-      windowSize={7}
+      windowSize={5}
+      maxToRenderPerBatch={4}
       showsVerticalScrollIndicator={false}
       {...listProps}
     />

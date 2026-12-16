@@ -9,7 +9,6 @@ import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 import { AppImage, Text } from "../ui";
-import { Shine } from "./anim";
 
 const ALL_IMAGE = "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=400&h=300&fit=crop";
 const ITEM_WIDTH = 76;
@@ -20,7 +19,7 @@ const categoryPath = (category) =>
     ? "/under-250"
     : `/category/${category.slug || category.name.toLowerCase().replace(/\s+/g, "-")}`;
 
-const CategoryItem = memo(function CategoryItem({ category, index, active, onSelectCategory }) {
+const CategoryItem = memo(function CategoryItem({ category, active, onSelectCategory }) {
   const { colors, isDark } = useTheme();
   return (
     <Pressable
@@ -41,9 +40,6 @@ const CategoryItem = memo(function CategoryItem({ category, index, active, onSel
         ]}
       >
         <AppImage src={category.image} width={CIRCLE} style={StyleSheet.absoluteFill} />
-        <View style={styles.glint} pointerEvents="none">
-          <Shine width={CIRCLE} duration={2000} repeatDelay={3000 + index * 500} alpha={0.4} skew={-20} />
-        </View>
       </View>
       <Text
         numberOfLines={1}
@@ -64,10 +60,9 @@ export function CategorySlider({ categories, selectedCategory, onSelectCategory,
   const listRef = useRef(null);
   const data = [{ id: "all", name: "All", slug: "all", image: ALL_IMAGE }, ...(categories || [])];
   const renderItem = useCallback(
-    ({ item, index }) => (
+    ({ item }) => (
       <CategoryItem
         category={item}
-        index={index}
         active={selectedCategory === item.name}
         onSelectCategory={onSelectCategory}
       />
@@ -156,6 +151,5 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     boxShadow: "0px 4px 6px -1px rgba(0,0,0,0.1), 0px 2px 4px -2px rgba(0,0,0,0.1)",
   },
-  glint: { ...StyleSheet.absoluteFill, overflow: "hidden", zIndex: 10 },
   label: { fontSize: 11, fontWeight: "800", textAlign: "center", lineHeight: 14, width: "100%", paddingHorizontal: 2 },
 });

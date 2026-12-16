@@ -1,11 +1,13 @@
 // Port of Frontend/src/modules/Food/pages/user/Home.jsx (the Home tab).
 // The page is one virtualized list: RestaurantGrid (a FlatList) with every section above
 // the restaurant cards as its ListHeaderComponent. The web's `position: sticky` search row
-// and category bar are reproduced with an overlay that appears at the same scroll offsets.
+// and category bar are reproduced with an always-mounted overlay. Which copy is visible is decided
+// by opacity driven natively from the scroll position, so the hand-over happens in the same frame
+// (no jerk) and scrolling never re-renders this screen.
 import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { StyleSheet, View } from "react-native";
+import { Animated, FlatList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CategoriesSection from "../../components/home/CategoriesSection";
 import { BookmarkToast, ManageCollectionsSheet } from "../../components/home/CollectionsSheet";
@@ -45,7 +47,78 @@ import {
 
 // Sticky phases: 0 none, 1 search row pinned (web top-2), 2 search row + category bar pinned.
 const SEARCH_STICKY_TOP = 8;
-const CATEGORY_STUCK_MARGIN = 72; // web IntersectionObserver rootMargin "-72px"
+// Distance from the in-page category section's top to its slider (padding 10 + heading 23 + gap 12),
+// and from the stuck bar's top to its slider (paddingTop 8).
+const SECTION_SLIDER_OFFSET = 45;
+const STUCK_SLIDER_OFFSET = 8;
+const NEVER = 1e7;
+
+const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
+
+// The phase is only needed for touch handling and the status bar, so it lives outside React state:
+// only the small components that subscribe to it re-render when it changes.
+function createPhaseStore() {
+  let phase = 0;
+  let y = 0;
+  let searchAt = NEVER;
+  let categoryAt = NEVER;
+  const listeners = new Set();
+  const update = () => {
+    const next = y >= categoryAt ? 2 : y >= searchAt ? 1 : 0;
+    if (next === phase) return;
+    phase = next;
+    listeners.forEach((l) => l());
+  };
+  return {
+    get: () => phase,
+    onScroll: (e) => {
+      y = e.nativeEvent.contentOffset.y;
+      update();
+    },
+    setThresholds: (search, category) => {
+      searchAt = search;
+      categoryAt = category;
+      update();
+    },
+    subscribe: (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+  };
+}
+const usePhase = (store) => useSyncExternalStore(store.subscribe, store.get);
+
+// 0 before `at`, 1 from `at` on (or the other way round), evaluated natively on every frame.
+const stepAt = (scrollY, at, from, to) =>
+  scrollY.interpolate({ inputRange: [at - 1, at], outputRange: [from, to], extrapolate: "clamp" });
+
+function HomeStatusBar({ store, isDark }) {
+  return <StatusBar style={usePhase(store) === 2 ? (isDark ? "light" : "dark") : "light"} />;
+}
+
+function InPageCategories({ store, ...props }) {
+  return <CategoriesSection {...props} syncKey={usePhase(store) === 2 ? "hidden" : "shown"} />;
+}
+
+function StickyHeader({ store, scrollY, searchAt, categoryAt, topInset, background, searchRowProps, categoryProps, onSearchHeight, searchHeight }) {
+  const phase = usePhase(store);
+  return (
+    <Animated.View style={[styles.sticky, { opacity: stepAt(scrollY, searchAt, 0, 1) }]} pointerEvents="box-none">
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.stickyBack, { height: topInset + searchHeight, backgroundColor: background, opacity: stepAt(scrollY, categoryAt, 0, 1) }]}
+      />
+      <View style={{ paddingTop: topInset }} pointerEvents={phase >= 1 ? "box-none" : "none"}>
+        <View onLayout={onSearchHeight} pointerEvents="box-none">
+          <SearchRow {...searchRowProps} />
+        </View>
+      </View>
+      <Animated.View style={{ opacity: stepAt(scrollY, categoryAt, 0, 1) }} pointerEvents={phase === 2 ? "auto" : "none"}>
+        <CategoriesSection {...categoryProps} stuck syncKey={phase === 2 ? "shown" : "hidden"} />
+      </Animated.View>
+    </Animated.View>
+  );
+}
 
 // Home.jsx's placeholder cycle (every 2 s), shared by the in-page and sticky search rows
 // so they always show the same text, and kept out of HomeScreen's render.
@@ -291,57 +364,36 @@ export default function HomeScreen() {
   // ---- Sticky search row / category bar ----
   const festVideoActive = Array.isArray(landing.festBannerImages) && landing.festBannerImages.length > 0;
   const [headerBgHeight, setHeaderBgHeight] = useState(0);
-  const layoutRef = useRef({ searchRowY: null, anchorY: null });
-  const [phase, setPhase] = useState(0);
-  const phaseRef = useRef(0);
+  const [layout, setLayout] = useState({ searchRowY: null, anchorY: null, searchHeight: 72 });
+  const setMeasure = useCallback((key, value) => {
+    setLayout((prev) => (prev[key] !== null && Math.abs(prev[key] - value) < 0.5 ? prev : { ...prev, [key]: value }));
+  }, []);
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const [phaseStore] = useState(createPhaseStore);
   const categoryOffsetRef = useRef(0);
 
+  // Scroll offsets at which the pinned copies take over from the in-page ones.
   const searchMargin = festVideoActive ? 252 : 8;
-  const computePhase = useCallback(
-    (scrollY) => {
-      const { searchRowY, anchorY } = layoutRef.current;
-      if (searchRowY === null || anchorY === null) return 0;
-      if (anchorY - scrollY < insets.top + CATEGORY_STUCK_MARGIN) return 2;
-      if (searchRowY + searchMargin - scrollY <= insets.top + SEARCH_STICKY_TOP) return 1;
-      return 0;
-    },
-    [insets.top, searchMargin],
+  const searchAt = layout.searchRowY === null ? NEVER : layout.searchRowY + searchMargin - insets.top - SEARCH_STICKY_TOP;
+  const categoryAt =
+    layout.anchorY === null
+      ? NEVER
+      : layout.anchorY + SECTION_SLIDER_OFFSET - insets.top - layout.searchHeight - STUCK_SLIDER_OFFSET;
+
+  useEffect(() => phaseStore.setThresholds(searchAt, categoryAt), [phaseStore, searchAt, categoryAt]);
+
+  const onScroll = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+        useNativeDriver: true,
+        listener: phaseStore.onScroll,
+      }),
+    [scrollY, phaseStore],
   );
 
-  const scrollYRef = useRef(0);
-  const updatePhase = useCallback(
-    (scrollY) => {
-      const next = computePhase(scrollY);
-      if (next !== phaseRef.current) {
-        phaseRef.current = next;
-        setPhase(next);
-      }
-    },
-    [computePhase],
-  );
-
-  const onScroll = useCallback(
-    (e) => {
-      scrollYRef.current = e.nativeEvent.contentOffset.y;
-      updatePhase(scrollYRef.current);
-    },
-    [updatePhase],
-  );
-
-  const onSearchRowLayout = useCallback(
-    (e) => {
-      layoutRef.current.searchRowY = e.nativeEvent.layout.y;
-      updatePhase(scrollYRef.current);
-    },
-    [updatePhase],
-  );
-  const onAnchorLayout = useCallback(
-    (e) => {
-      layoutRef.current.anchorY = e.nativeEvent.layout.y;
-      updatePhase(scrollYRef.current);
-    },
-    [updatePhase],
-  );
+  const onSearchRowLayout = useCallback((e) => setMeasure("searchRowY", e.nativeEvent.layout.y), [setMeasure]);
+  const onAnchorLayout = useCallback((e) => setMeasure("anchorY", e.nativeEvent.layout.y), [setMeasure]);
+  const onSearchHeight = useCallback((e) => setMeasure("searchHeight", e.nativeEvent.layout.height), [setMeasure]);
 
   const toastBottom = useFloatingBottom(80, true);
 
@@ -376,9 +428,9 @@ export default function HomeScreen() {
         onLayout={(e) => setHeaderBgHeight(e.nativeEvent.layout.height)}
       >
         <HomeHeaderLocationRow location={location} vegMode={vegMode} />
-        <View onLayout={onSearchRowLayout} style={phase >= 1 && styles.hidden}>
+        <Animated.View onLayout={onSearchRowLayout} style={{ opacity: stepAt(scrollY, searchAt, 1, 0) }}>
           <SearchRow {...searchRowProps} pushSearchDown={festVideoActive} />
-        </View>
+        </Animated.View>
         {festVideoActive ? (
           <View style={styles.festSpacer} />
         ) : (
@@ -390,9 +442,9 @@ export default function HomeScreen() {
       <View style={styles.spacer12} />
 
       <View onLayout={onAnchorLayout} />
-      <View style={phase === 2 && styles.hidden}>
-        <CategoriesSection {...categoryProps} syncKey={phase === 2 ? "hidden" : "shown"} />
-      </View>
+      <Animated.View style={{ opacity: stepAt(scrollY, categoryAt, 1, 0) }}>
+        <InPageCategories store={phaseStore} {...categoryProps} />
+      </Animated.View>
 
       <HeroBanner images={heroBannerImages} bannersData={heroBannersData} loading={loadingBanners} />
 
@@ -419,9 +471,10 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: pageBg }]}>
-      {isFocused ? <StatusBar style={phase === 2 ? (isDark ? "light" : "dark") : "light"} /> : null}
+      {isFocused ? <HomeStatusBar store={phaseStore} isDark={isDark} /> : null}
 
       <RestaurantGrid
+        ListComponent={AnimatedFlatList}
         restaurants={shouldShowOutOfRadiusHome ? [] : filteredRestaurants}
         isOutOfService={isOutOfService}
         isLoading={showRestaurantSkeleton}
@@ -435,15 +488,18 @@ export default function HomeScreen() {
         style={{ backgroundColor: pageBg }}
       />
 
-      {phase >= 1 ? (
-        <View
-          style={[styles.sticky, { paddingTop: insets.top, backgroundColor: phase === 2 ? stuckBg : "transparent" }]}
-          pointerEvents="box-none"
-        >
-          <SearchRow {...searchRowProps} isCategoryStuck={phase === 2} style={{ marginTop: phase === 2 ? 0 : 8 }} />
-          {phase === 2 ? <CategoriesSection {...categoryProps} stuck /> : null}
-        </View>
-      ) : null}
+      <StickyHeader
+        store={phaseStore}
+        scrollY={scrollY}
+        searchAt={searchAt}
+        categoryAt={categoryAt}
+        topInset={insets.top}
+        background={stuckBg}
+        searchRowProps={searchRowProps}
+        categoryProps={categoryProps}
+        searchHeight={layout.searchHeight}
+        onSearchHeight={onSearchHeight}
+      />
 
       <FilterSheet
         visible={isFilterOpen}
@@ -503,7 +559,6 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { position: "relative" },
-  hidden: { opacity: 0 },
   festSpacer: { height: 12 },
   festWrap: { paddingBottom: 16 },
   spacer12: { height: 12 },
@@ -511,4 +566,5 @@ const styles = StyleSheet.create({
   gridTop: { height: 4 },
   listContent: { paddingTop: 0 },
   sticky: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20 },
+  stickyBack: { position: "absolute", top: 0, left: 0, right: 0 },
 });

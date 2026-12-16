@@ -18,7 +18,7 @@ export function resolveMediaUrl(src) {
   return `${ASSET_ORIGIN}${s.startsWith("/") ? "" : "/"}${s}`;
 }
 
-function optimizedUrl(url, width) {
+export function optimizedUrl(url, width) {
   if (!url || !/^https?:\/\//.test(url) || !width) return url;
   const target = PixelRatio.getPixelSizeForLayoutSize(width);
   const w = BUCKETS.find((b) => b >= target) || BUCKETS[BUCKETS.length - 1];

@@ -233,7 +233,6 @@ export function useHomeRestaurants({ location, zoneId, zoneLoading }) {
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
   const [isLoadingFilterResults, setIsLoadingFilterResults] = useState(false);
   const requestSeqRef = useRef(0);
-  const lastFetchRef = useRef(Date.now());
 
   const lat = location?.latitude !== undefined ? location.latitude : location?.lat;
   const lng = location?.longitude !== undefined ? location.longitude : location?.lng;
@@ -263,7 +262,7 @@ export function useHomeRestaurants({ location, zoneId, zoneLoading }) {
       }
 
       const requestSeq = ++requestSeqRef.current;
-      lastFetchRef.current = Date.now();
+      homePageCache.fetchedAt = Date.now();
       try {
         if (!silent) setLoadingRestaurants(true);
         const params = buildRestaurantParams(filters, { lat, lng, zoneId });
@@ -326,7 +325,7 @@ export function useHomeRestaurants({ location, zoneId, zoneLoading }) {
   // comes back to Home or to the app.
   const filtersRef = useLatest(appliedFilters);
   const refreshIfStale = useCallback(() => {
-    if (Date.now() - lastFetchRef.current < REFRESH_AFTER_MS) return;
+    if (Date.now() - (homePageCache.fetchedAt || 0) < REFRESH_AFTER_MS) return;
     fetchRestaurants(filtersRef.current, { silent: true });
   }, [fetchRestaurants, filtersRef]);
   useFocusEffect(refreshIfStale);
