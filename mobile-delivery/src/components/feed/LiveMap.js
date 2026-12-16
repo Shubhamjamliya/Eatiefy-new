@@ -6,14 +6,14 @@
 //     Directions REST API, refetched after 5 s (<500 m) / 20 s (<2 km) / 60 s, or at once when the rider
 //     is >100 m off the route; the encoded polyline goes to the parent (pushed to the customer);
 //   - travelled part grey dashed (#9ca3af), remaining part blue (#3b82f6, 8 px);
-//   - rider marker MapRider.png 72x72 rotated by heading (GPS, else the route direction);
-//   - restaurant / customer markers 44x44 from their images (bundled icons replace the flaticon PNGs);
+//   - rider marker 72x72 rotated by heading (GPS, else the route direction);
+//   - restaurant / customer pins. All markers are bundled PNGs passed as `image`: a custom marker view
+//     is snapshotted before it has drawn on Android and shows as an empty white dot;
 //   - public service zones as #22c55e polygons at 3 % fill.
 // Not ported: the web's 45° tilt/heading (no effect on its raster map) and the unused baseline
 // restaurant -> customer DirectionsService request (its result was never drawn).
-import { Store, UserRound } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import MapView, { Marker, Polygon, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { getPublicZones } from "../../api/zones";
 import { GOOGLE_MAPS_API_KEY } from "../../config";
@@ -21,11 +21,14 @@ import { useDelivery } from "../../context/DeliveryContext";
 import { calculateHeading } from "../../lib/delivery/geo";
 import { TRIP_STATUS } from "../../lib/delivery/orders";
 import { brand, tw } from "../../theme/tokens";
-import { resolveMediaUrl } from "../ui/AppImage";
 import Text from "../ui/Text";
 import { distanceM, fetchDrivingRoute, parsePoint } from "./mapUtils";
 
-const RIDER_IMAGE = require("../../../assets/images/MapRider.png");
+const RIDER_PIN = require("../../../assets/images/pin-rider.png");
+const RESTAURANT_PIN = require("../../../assets/images/pin-restaurant.png");
+const CUSTOMER_PIN = require("../../../assets/images/pin-customer.png");
+// The pin artwork ends a little above the bottom edge (its shadow sits there).
+const PIN_ANCHOR = { x: 0.5, y: 0.96 };
 
 const MAP_STYLE = [
   { elementType: "geometry", stylers: [{ color: "#f5f5f5" }] },
@@ -56,47 +59,16 @@ function closestIndex(path, point) {
   return { idx, min };
 }
 
-function ImageMarker({ coordinate, uri, Fallback }) {
-  const [failed, setFailed] = useState(false);
-  const [settled, setSettled] = useState(!uri);
-  const showImage = uri && !failed;
-  return (
-    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={!settled} zIndex={15}>
-      <View style={styles.pin}>
-        {showImage ? (
-          <Image
-            source={{ uri }}
-            style={styles.pinImage}
-            resizeMode="cover"
-            onLoad={() => setSettled(true)}
-            onError={() => {
-              setFailed(true);
-              setSettled(true);
-            }}
-          />
-        ) : (
-          <View style={styles.pinFallback}>
-            <Fallback size={24} color={tw.gray900} />
-          </View>
-        )}
-      </View>
-    </Marker>
-  );
-}
-
 function RiderMarker({ location }) {
-  const [loaded, setLoaded] = useState(false);
   return (
     <Marker
       coordinate={toLatLng(location)}
       anchor={{ x: 0.5, y: 0.5 }}
       rotation={location.heading || 0}
       flat
-      tracksViewChanges={!loaded}
+      image={RIDER_PIN}
       zIndex={20}
-    >
-      <Image source={RIDER_IMAGE} style={styles.rider} resizeMode="contain" onLoad={() => setLoaded(true)} />
-    </Marker>
+    />
   );
 }
 
@@ -288,13 +260,6 @@ function LiveMapView({ mapRef, onMapClick, onPolylineReceived, zoom }) {
     };
   }, [route, rider]);
 
-  const restaurantImage = resolveMediaUrl(
-    activeOrder?.restaurantImage || activeOrder?.restaurant?.logo || activeOrder?.restaurant?.profileImage || "",
-  );
-  const customerImage = resolveMediaUrl(
-    activeOrder?.customerImage || activeOrder?.user?.logo || activeOrder?.user?.profileImage || "",
-  );
-
   // The camera is set once, from the first known centre; later moves are imperative.
   const [initialCamera, setInitialCamera] = useState(null);
   if (!initialCamera && center) setInitialCamera({ center: toLatLng(center), zoom, heading: 0, pitch: 0 });
@@ -347,20 +312,10 @@ function LiveMapView({ mapRef, onMapClick, onPolylineReceived, zoom }) {
           <Polyline coordinates={remainingPath} strokeColor="rgba(59,130,246,0.9)" strokeWidth={8} zIndex={12} />
         ) : null}
         {restaurantPoint ? (
-          <ImageMarker
-            key={`r-${restaurantImage || "none"}`}
-            coordinate={toLatLng(restaurantPoint)}
-            uri={restaurantImage}
-            Fallback={Store}
-          />
+          <Marker coordinate={toLatLng(restaurantPoint)} anchor={PIN_ANCHOR} image={RESTAURANT_PIN} zIndex={15} />
         ) : null}
         {customerPoint ? (
-          <ImageMarker
-            key={`c-${customerImage || "none"}`}
-            coordinate={toLatLng(customerPoint)}
-            uri={customerImage}
-            Fallback={UserRound}
-          />
+          <Marker coordinate={toLatLng(customerPoint)} anchor={PIN_ANCHOR} image={CUSTOMER_PIN} zIndex={15} />
         ) : null}
         {rider ? <RiderMarker location={rider} /> : null}
       </MapView>
@@ -369,19 +324,6 @@ function LiveMapView({ mapRef, onMapClick, onPolylineReceived, zoom }) {
 }
 
 const styles = StyleSheet.create({
-  rider: { width: 72, height: 72 },
-  pin: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  pinImage: { width: 44, height: 44 },
-  pinFallback: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#ffffff",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: tw.gray200,
-  },
   message: { alignItems: "center", justifyContent: "center", backgroundColor: tw.gray50, paddingHorizontal: 32 },
   messageTitle: { fontWeight: "900", color: tw.gray900, textAlign: "center" },
   messageBody: { marginTop: 8, fontSize: 14, fontWeight: "500", color: tw.gray500, textAlign: "center" },
