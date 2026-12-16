@@ -12,7 +12,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } f
 import { router, Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import BrandSplash from "../components/shell/BrandSplash";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppIntroSplashHost } from "../components/shell/AppIntroSplash";
@@ -30,6 +30,7 @@ import {
 } from "../lib/push";
 import { HardwareBackBinding } from "../navigation/back";
 import { toNativePath } from "../navigation/links";
+import { hydrateHomeCache } from "../screens/home/useHomeData";
 import { useTheme } from "../theme/ThemeContext";
 
 SplashScreen.preventAutoHideAsync();
@@ -118,7 +119,12 @@ export default function RootLayout() {
     Inter_600SemiBold,
     Inter_700Bold,
   });
-  if (!fontsLoaded && !fontError) return null;
+  // The saved Home data is read before the first screen, so Home opens with content.
+  const [cacheReady, setCacheReady] = useState(false);
+  useEffect(() => {
+    hydrateHomeCache().finally(() => setCacheReady(true));
+  }, []);
+  if ((!fontsLoaded && !fontError) || !cacheReady) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

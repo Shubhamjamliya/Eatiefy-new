@@ -42,6 +42,11 @@ export function resolveBackPath(pathname, params = {}) {
 }
 
 export function goTo(path) {
+  // A tab with nothing stacked above it cannot be "dismissed to": switch tabs instead.
+  if (TAB_ROOTS.has(path) && !router.canDismiss()) {
+    router.navigate(path);
+    return;
+  }
   // Pop to the route if it is already in the stack, otherwise replace the current screen.
   router.dismissTo(path);
 }

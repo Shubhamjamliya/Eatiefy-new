@@ -38,9 +38,9 @@ function useEnter(key) {
   return v;
 }
 
-function SideImage({ uri, side, enterKey }) {
+function SideImage({ uri, side, enterKey, paused }) {
   const enter = useEnter(enterKey);
-  const bob = useLoop(side === "left" ? 3500 : 4000, { pingPong: true, delay: side === "left" ? 0 : 400 });
+  const bob = useLoop(side === "left" ? 3500 : 4000, { pingPong: true, delay: side === "left" ? 0 : 400, paused });
   const dir = side === "left" ? -1 : 1;
   return (
     <Animated.View
@@ -66,10 +66,10 @@ function SideImage({ uri, side, enterKey }) {
   );
 }
 
-function CenterImage({ uri, isVegMode, enterKey }) {
+function CenterImage({ uri, isVegMode, enterKey, paused }) {
   const enter = useEnter(enterKey);
-  const wobble = useLoop(6000, { linear: true });
-  const glow = useLoop(2000, { pingPong: true });
+  const wobble = useLoop(6000, { linear: true, paused });
+  const glow = useLoop(2000, { pingPong: true, paused });
   return (
     <Animated.View
       style={[
@@ -98,7 +98,8 @@ function CenterImage({ uri, isVegMode, enterKey }) {
   );
 }
 
-export default function FestBanner({ isVegMode = false }) {
+// paused: the banner is scrolled out of sight, so nothing needs to move.
+export default function FestBanner({ isVegMode = false, paused = false }) {
   const pool = isVegMode ? POOLS.veg : POOLS.nonVeg;
   const [imgIndex, setImgIndex] = useState(0);
   const [poolKey, setPoolKey] = useState(isVegMode);
@@ -108,13 +109,14 @@ export default function FestBanner({ isVegMode = false }) {
   }
 
   useEffect(() => {
+    if (paused) return undefined;
     const timer = setInterval(() => setImgIndex((prev) => (prev + 1) % pool.length), 4000);
     return () => clearInterval(timer);
-  }, [pool.length]);
+  }, [pool.length, paused]);
 
-  const sparkle = useLoop(2000, { pingPong: true });
-  const pulse = useLoop(2000, { pingPong: true });
-  const bounce = useLoop(1000, { pingPong: true });
+  const sparkle = useLoop(2000, { pingPong: true, paused });
+  const pulse = useLoop(2000, { pingPong: true, paused });
+  const bounce = useLoop(1000, { pingPong: true, paused });
   const [title] = useState(() => new Animated.Value(0));
   useEffect(() => {
     title.setValue(0);
@@ -175,9 +177,9 @@ export default function FestBanner({ isVegMode = false }) {
           <View
             style={[styles.groundGlow, { backgroundColor: isVegMode ? "rgba(16,185,129,0.4)" : "rgba(250,204,21,0.4)" }]}
           />
-          <SideImage key={`l-${enterKey}`} uri={display[0]} side="left" enterKey={enterKey} />
-          <CenterImage key={`c-${enterKey}`} uri={display[1]} isVegMode={isVegMode} enterKey={enterKey} />
-          <SideImage key={`r-${enterKey}`} uri={display[2]} side="right" enterKey={enterKey} />
+          <SideImage key={`l-${enterKey}`} uri={display[0]} side="left" enterKey={enterKey} paused={paused} />
+          <CenterImage key={`c-${enterKey}`} uri={display[1]} isVegMode={isVegMode} enterKey={enterKey} paused={paused} />
+          <SideImage key={`r-${enterKey}`} uri={display[2]} side="right" enterKey={enterKey} paused={paused} />
         </View>
       </View>
     </View>

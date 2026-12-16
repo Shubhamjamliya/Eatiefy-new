@@ -1,7 +1,7 @@
 // Port of Frontend/src/modules/Food/pages/user/Under250.jsx (bottom-nav tab).
 // The web imports PageNavbar but does not render it ("Header removed"), so neither does this screen.
 import * as Clipboard from "expo-clipboard";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Share, View } from "react-native";
 import {
@@ -78,7 +78,12 @@ const pageCache = {
   visibleRestaurantCount: 0,
   hasMore: true,
   fetchedIds: null,
+  listZone: undefined,
+  listAt: 0,
+  scanShown: false,
 };
+
+const LIST_FRESH_MS = 5 * 60 * 1000;
 
 const HEADER_ROWS = 3; // banner, sticky chips, filters
 
@@ -89,7 +94,8 @@ export default function Under250Screen() {
   const { addToCart, updateQuantity, removeFromCart, getCartItem, cart } = useCart();
 
   const [initialCacheValid] = useState(() => pageCache.zoneId === zoneId);
-  const [showScanAnimation, setShowScanAnimation] = useState(true);
+  // The scan intro plays once per app start, not on every visit to the tab.
+  const [showScanAnimation, setShowScanAnimation] = useState(() => !pageCache.scanShown);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState(null);
@@ -129,13 +135,10 @@ export default function Under250Screen() {
     locationRef.current = location;
   }, [location]);
 
-  // The web page remounts (and replays the scan intro) on every visit; tabs stay mounted.
-  useFocusEffect(
-    useCallback(() => {
-      setShowScanAnimation(true);
-    }, []),
-  );
-  const onScanComplete = useCallback(() => setShowScanAnimation(false), []);
+  const onScanComplete = useCallback(() => {
+    pageCache.scanShown = true;
+    setShowScanAnimation(false);
+  }, []);
 
   // Restore persisted filters (web: scoped storage key food-under-250-filters).
   useEffect(() => {
@@ -303,10 +306,13 @@ export default function Under250Screen() {
 
   // 1. Raw restaurant list.
   useEffect(() => {
+    const sameZone = pageCache.listZone === zoneId && pageCache.allRawRestaurants?.length > 0;
+    // Already loaded a moment ago: keep what is on screen.
+    if (sameZone && Date.now() - pageCache.listAt < LIST_FRESH_MS) return undefined;
     let cancelled = false;
     (async () => {
       try {
-        setLoadingRestaurants(true);
+        if (!sameZone) setLoadingRestaurants(true);
         const params = zoneId ? { zoneId } : {};
         const loc = locationRef.current;
         if (loc?.latitude && loc?.longitude) {
@@ -327,9 +333,11 @@ export default function Under250Screen() {
           pageCache.fetchedIds = new Set();
           pageCache.hasMore = restaurantsRaw.length > 0;
           pageCache.zoneId = zoneId;
+          pageCache.listZone = zoneId;
+          pageCache.listAt = Date.now();
         }
       } catch {
-        if (!cancelled) setAllRawRestaurants([]);
+        if (!cancelled && !sameZone) setAllRawRestaurants([]);
       } finally {
         if (!cancelled) setLoadingRestaurants(false);
       }

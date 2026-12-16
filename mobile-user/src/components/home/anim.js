@@ -67,9 +67,10 @@ export function FadeInUp({ delay = 0, duration = 350, style, children }) {
 }
 
 /** Repeating keyframe loop: returns an Animated.Value cycling 0 → 1 over `duration` (optionally ping-pong). */
-export function useLoop(duration, { delay = 0, linear = false, pingPong = false, native = true } = {}) {
+export function useLoop(duration, { delay = 0, linear = false, pingPong = false, native = true, paused = false } = {}) {
   const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
+    if (paused) return undefined;
     const easing = linear ? Easing.linear : Easing.inOut(Easing.ease);
     const cfg = { easing, useNativeDriver: native };
     const step = pingPong
@@ -81,7 +82,7 @@ export function useLoop(duration, { delay = 0, linear = false, pingPong = false,
     const anim = Animated.sequence([Animated.delay(delay), Animated.loop(step)]);
     anim.start();
     return () => anim.stop();
-  }, [v, duration, delay, linear, pingPong, native]);
+  }, [v, duration, delay, linear, pingPong, native, paused]);
   return v;
 }
 

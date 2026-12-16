@@ -30,3 +30,6 @@ key.properties
 google-services (*).json
 release/*.apk
 release/*.aab
+
+# deployment notes: contains example secrets, keep out of the public repo
+FULL DEPLOYMENT SOP.pdf

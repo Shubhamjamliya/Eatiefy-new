@@ -971,6 +971,9 @@ export async function getDropOtpUser(orderId, userId) {
  * Watchdog: Recovers orders stuck in 'assigned' or 'preparing' status for too long.
  * Should be called on server startup.
  */
+// An order in any of these states is finished: nobody has work left on it.
+const CLOSED_ORDER_STATUSES = ["delivered", "cancelled_by_user", "cancelled_by_restaurant", "cancelled_by_admin", "dead"];
+
 export async function recoverStuckOrders() {
   const now = new Date();
   const FIVE_MIN = 5 * 60 * 1000;
@@ -982,7 +985,7 @@ export async function recoverStuckOrders() {
       'dispatch.status': 'assigned',
       'dispatch.acceptedAt': { $exists: false },
       'dispatch.assignedAt': { $lt: new Date(now - TWO_MIN) },
-      orderStatus: { $nin: ['delivered', 'cancelled_by_user', 'cancelled_by_restaurant'] }
+      orderStatus: { $nin: CLOSED_ORDER_STATUSES }
     });
 
     if (stuckAssigned.length > 0) {
@@ -1085,9 +1088,7 @@ export async function resyncState(userId, role) {
     const activeOrder = await FoodOrder.findOne({
       "dispatch.deliveryPartnerId": new mongoose.Types.ObjectId(userId),
       "dispatch.status": { $in: ["assigned", "accepted"] },
-      orderStatus: {
-        $nin: ["delivered", "cancelled_by_user", "cancelled_by_restaurant"],
-      },
+      orderStatus: { $nin: CLOSED_ORDER_STATUSES },
     })
       .populate("restaurantId")
       .lean();
@@ -2124,6 +2125,27 @@ export async function updateOrderStatusAdmin(orderId, adminId, orderStatus, note
     }
   } catch (err) {
     logger.warn(`Admin update order socket emit failed: ${err?.message || err}`);
+  }
+
+  // The socket message only reaches an open app; a push also tells a rider whose app is closed.
+  const riderId = order.dispatch?.deliveryPartnerId;
+  const isCancel = (status) => String(status).includes('cancel') || status === 'dead';
+  if (riderId && isCancel(orderStatus) && !isCancel(from)) {
+    const orderMongoId = order._id.toString();
+    await notifyOwnerSafely(
+      { ownerType: 'DELIVERY_PARTNER', ownerId: riderId },
+      {
+        title: 'Order Cancelled ❌',
+        body: `Order #${order.order_id || orderMongoId} has been cancelled. Please stop your current task.`,
+        data: {
+          type: 'order_status_update',
+          orderId: orderMongoId,
+          orderMongoId,
+          orderStatus: String(orderStatus),
+          link: `/delivery/orders/${orderMongoId}`,
+        },
+      },
+    );
   }
 
   enqueueOrderEvent('order_status_updated_by_admin', {

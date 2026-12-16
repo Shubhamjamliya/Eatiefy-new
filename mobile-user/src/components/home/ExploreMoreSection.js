@@ -7,7 +7,7 @@ import { openLink } from "../../navigation/links";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 import { AppImage, ScalePressable, Skeleton, Text } from "../ui";
-import { FadeInUp, Shine } from "./anim";
+import { FadeInUp } from "./anim";
 
 const TILE = 80;
 
@@ -49,9 +49,6 @@ function ExploreMoreSection({ heading = "Explore More", items = [], showSkeleton
                       {item.image ? (
                         <AppImage src={item.image} width={TILE} style={StyleSheet.absoluteFill} placeholderType="none" />
                       ) : null}
-                      <View style={styles.shine} pointerEvents="none">
-                        <Shine width={TILE} duration={3000} mode="keyframe" delay={5000 + index * 500} alpha={0.5} skew={-25} />
-                      </View>
                     </View>
                     <Text style={[styles.label, { color: isDark ? tw.gray400 : tw.gray500 }]}>
                       {String(item.label || "").toUpperCase()}
@@ -87,7 +84,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     boxShadow: "0px 4px 12px -4px rgba(0,0,0,0.1)",
   },
-  shine: { ...StyleSheet.absoluteFill, zIndex: 30, overflow: "hidden" },
   label: { fontSize: 10, fontWeight: "700", textAlign: "center", letterSpacing: -0.25, lineHeight: 12, paddingHorizontal: 4 },
   skelSlot: { width: TILE },
   skelTile: {

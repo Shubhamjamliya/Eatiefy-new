@@ -96,6 +96,10 @@ function HomeStatusBar({ store, isDark }) {
   return <StatusBar style={usePhase(store) === 2 ? (isDark ? "light" : "dark") : "light"} />;
 }
 
+function InPageBanner({ store, isVegMode }) {
+  return <FestBanner isVegMode={isVegMode} paused={usePhase(store) === 2} />;
+}
+
 function InPageCategories({ store, ...props }) {
   return <CategoriesSection {...props} syncKey={usePhase(store) === 2 ? "hidden" : "shown"} />;
 }
@@ -435,7 +439,7 @@ export default function HomeScreen() {
           <View style={styles.festSpacer} />
         ) : (
           <View style={styles.festWrap}>
-            <FestBanner isVegMode={vegMode} />
+            <InPageBanner store={phaseStore} isVegMode={vegMode} />
           </View>
         )}
       </View>

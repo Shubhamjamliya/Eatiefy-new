@@ -4,10 +4,9 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, AppState, Pressable, StyleSheet, View } from "react-native";
+import { Animated, AppState, Dimensions, Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "../../theme/ThemeContext";
 import { AppImage, Skeleton } from "../ui";
-import { Shine } from "./anim";
 
 const AUTO_SLIDE_MS = 3500;
 const FADE_MS = 1000;
@@ -47,7 +46,7 @@ function Slide({ uri, active }) {
   }, [active, opacity]);
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { opacity, zIndex: active ? 2 : 1 }]} pointerEvents="none">
-      <AppImage src={uri} style={styles.slideImg} contentFit="contain" placeholderType="none" priority={active} />
+      <AppImage src={uri} width={Dimensions.get("window").width - 32} style={styles.slideImg} contentFit="contain" placeholderType="none" priority={active} />
     </Animated.View>
   );
 }
@@ -56,7 +55,6 @@ function Slide({ uri, active }) {
 export default function HeroBanner({ images = [], bannersData = [], loading = false }) {
   const { isDark } = useTheme();
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [width, setWidth] = useState(0);
   const timerRef = useRef(null);
   const swipingRef = useRef(false);
   const count = images.length;
@@ -125,16 +123,12 @@ export default function HeroBanner({ images = [], bannersData = [], loading = fa
     <View style={styles.wrap}>
       <View
         style={styles.shell}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onTouchCancel={startAutoSlide}
       >
         <View style={[styles.stage, { backgroundColor: isDark ? "#111111" : "#f9fafb" }]}>
-          <View style={styles.shineLayer} pointerEvents="none">
-            <Shine width={width} duration={2500} mode="keyframe" alpha={0.3} skew={-20} />
-          </View>
           {images.map((image, index) => (
             <Slide key={`${index}-${image}`} uri={image} active={shownIndex === index} />
           ))}
@@ -174,7 +168,6 @@ const styles = StyleSheet.create({
     boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
   },
   stage: { height: HEIGHT, alignItems: "center", justifyContent: "center" },
-  shineLayer: { ...StyleSheet.absoluteFill, zIndex: 10, overflow: "hidden" },
   slideImg: { width: "100%", height: "100%", backgroundColor: "transparent" },
   dots: { position: "absolute", bottom: 12, left: 0, right: 0, zIndex: 30, flexDirection: "row", justifyContent: "center", gap: 6 },
   dot: { height: 6, borderRadius: 3 },

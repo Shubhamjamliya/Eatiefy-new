@@ -1,10 +1,11 @@
 // Home.jsx's data effects: category rail, landing config (explore icons, settings,
-// gourmet), hero banners and the filtered restaurant list. A module-level cache keeps
-// the last result per zone, as the web's homePageCache did, so returning to the tab is instant.
+// gourmet), hero banners and the filtered restaurant list. The last result of each is kept in memory
+// and on the phone: Home shows it at once and refreshes it quietly in the background.
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useFocusEffect } from "expo-router";
 import useLatest from "../../hooks/useLatest";
+import { readCached, writeCached } from "../../storage/cached";
 import {
   getHeroBanners,
   getMenuByRestaurantId,
@@ -21,13 +22,16 @@ import {
   isDefaultFilterState,
   normalizeImageUrl,
   recalcDistances,
-  roundCoord,
   sortRestaurantsForDisplay,
   transformRestaurant,
 } from "./homeUtils";
 
 const homePageCache = {
-  effectiveZoneId: null,
+  categories: null,
+  categoriesZone: null,
+  landingZone: null,
+  heroZone: null,
+  restaurantsZone: null,
   lat: null,
   lng: null,
   landingExploreMore: null,
@@ -46,16 +50,43 @@ const homePageCache = {
   restaurantsData: null,
 };
 
+const STORE_KEY = "homeCache:v1";
+const STORE_TTL_MS = 24 * 60 * 60 * 1000;
+// Zone already refreshed from the server since the app started, per section.
+const refreshed = {};
+let saveTimer = null;
+
+function saveHomeCache() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const { fetchedAt, ...data } = homePageCache;
+    writeCached(STORE_KEY, data, STORE_TTL_MS);
+  }, 800);
+}
+
+/** Load the last Home data from the phone. Call once, before Home is first shown. */
+export async function hydrateHomeCache() {
+  const saved = await readCached(STORE_KEY).catch(() => null);
+  if (saved) Object.assign(homePageCache, saved);
+}
+
+// About 100 m: small GPS drift must not count as a new location.
+const areaKey = (value) => (Number.isFinite(Number(value)) ? Number(value).toFixed(3) : null);
+
 export const EMPTY_FILTERS = { activeFilters: new Set(), sortBy: null, selectedCuisine: null };
 
 export function useHomeCategories({ zoneId, zoneLoading }) {
-  const [realCategories, setRealCategories] = useState([]);
-  const [loadingRealCategories, setLoadingRealCategories] = useState(true);
+  const [realCategories, setRealCategories] = useState(() => homePageCache.categories || []);
+  const [loadingRealCategories, setLoadingRealCategories] = useState(() => !homePageCache.categories);
 
   useEffect(() => {
     if (zoneLoading) return undefined;
+    const zone = zoneId || null;
+    const cached = homePageCache.categories && homePageCache.categoriesZone === zone ? homePageCache.categories : null;
+    if (cached) setRealCategories(cached);
+    if (cached && refreshed.categories === zone) return undefined;
     let cancelled = false;
-    setLoadingRealCategories(true);
+    setLoadingRealCategories(!cached);
     getPublicCategories(zoneId || null)
       .then((data) => {
         if (cancelled) return;
@@ -76,9 +107,12 @@ export function useHomeCategories({ zoneId, zoneLoading }) {
             }))
           : [];
         setRealCategories(categories);
+        refreshed.categories = zone;
+        Object.assign(homePageCache, { categories, categoriesZone: zone });
+        saveHomeCache();
       })
       .catch(() => {
-        if (!cancelled) setRealCategories([]);
+        if (!cancelled && !cached) setRealCategories([]);
       })
       .finally(() => {
         if (!cancelled) setLoadingRealCategories(false);
@@ -107,19 +141,20 @@ export function useLandingConfig({ zoneId, zoneLoading }) {
 
   useEffect(() => {
     if (zoneLoading) return undefined;
-    if (homePageCache.landingExploreFetched && homePageCache.effectiveZoneId === zoneId) {
-      setLoadingLandingConfig(false);
-      return undefined;
-    }
+    const cached = homePageCache.landingExploreFetched && homePageCache.landingZone === zoneId;
+    if (cached) setLoadingLandingConfig(false);
+    if (cached && refreshed.landing === zoneId) return undefined;
     let cancelled = false;
-    setLoadingLandingConfig(true);
+    setLoadingLandingConfig(!cached);
     Promise.all([
-      getPublicExploreIcons(zoneId).catch(() => ({})),
-      getPublicLandingSettings(zoneId).catch(() => ({})),
+      getPublicExploreIcons(zoneId).catch(() => null),
+      getPublicLandingSettings(zoneId).catch(() => null),
       getPublicGourmetRestaurants(zoneId).catch(() => []),
     ])
       .then(([exploreData, settings, gourmetData]) => {
         if (cancelled) return;
+        // Offline or a failed refresh: keep what is already on screen.
+        if (cached && (!exploreData || !settings)) return;
         const items = Array.isArray(exploreData?.items) ? exploreData.items : Array.isArray(exploreData) ? exploreData : [];
         const exploreMoreData = items.map((it) => ({ ...it, imageUrl: it.imageUrl || it.iconUrl, label: it.label || it.name }));
         const settingsData = settings || {};
@@ -146,8 +181,10 @@ export function useLandingConfig({ zoneId, zoneLoading }) {
           gourmetRestaurants: next.gourmetRestaurants,
           showGourmet: next.showGourmetSection,
           landingExploreFetched: true,
-          effectiveZoneId: zoneId,
+          landingZone: zoneId,
         });
+        refreshed.landing = zoneId;
+        saveHomeCache();
       })
       .catch(() => {
         if (!cancelled) {
@@ -161,8 +198,6 @@ export function useLandingConfig({ zoneId, zoneLoading }) {
             showGourmetSection: true,
           }));
         }
-        homePageCache.landingExploreFetched = true;
-        homePageCache.effectiveZoneId = zoneId;
       })
       .finally(() => {
         if (!cancelled) setLoadingLandingConfig(false);
@@ -182,12 +217,11 @@ export function useHeroBanners({ zoneId, zoneLoading }) {
 
   useEffect(() => {
     if (zoneLoading) return undefined;
-    if (homePageCache.heroBannersFetched && homePageCache.effectiveZoneId === zoneId) {
-      setLoadingBanners(false);
-      return undefined;
-    }
+    const cached = homePageCache.heroBannersFetched && homePageCache.heroZone === zoneId;
+    if (cached) setLoadingBanners(false);
+    if (cached && refreshed.hero === zoneId) return undefined;
     let cancelled = false;
-    setLoadingBanners(true);
+    setLoadingBanners(!cached);
     getHeroBanners(zoneId)
       .then((response) => {
         if (cancelled) return;
@@ -200,19 +234,15 @@ export function useHeroBanners({ zoneId, zoneLoading }) {
           heroBannerImages: images,
           heroBannersData: list,
           heroBannersFetched: true,
-          effectiveZoneId: zoneId,
+          heroZone: zoneId,
         });
+        refreshed.hero = zoneId;
+        saveHomeCache();
       })
       .catch(() => {
-        if (cancelled) return;
+        if (cancelled || cached) return;
         setHeroBannerImages([]);
         setHeroBannersData([]);
-        Object.assign(homePageCache, {
-          heroBannerImages: [],
-          heroBannersData: [],
-          heroBannersFetched: true,
-          effectiveZoneId: zoneId,
-        });
       })
       .finally(() => {
         if (!cancelled) setLoadingBanners(false);
@@ -240,25 +270,25 @@ export function useHomeRestaurants({ location, zoneId, zoneLoading }) {
 
   const fetchRestaurants = useCallback(
     // silent: refresh behind the current list (no skeleton, keep the list if it fails).
-    async (filters = {}, { silent = false } = {}) => {
+    async (filters = {}, options = {}) => {
+      let { silent = false } = options;
       const isDefaultFetch = isDefaultFilterState(filters);
       if (isDefaultFetch && zoneLoading) return;
+      const cached =
+        isDefaultFetch && homePageCache.restaurantsData?.length > 0 && homePageCache.restaurantsZone === zoneId;
       if (!zoneId && !city) {
         setLoadingRestaurants(false);
-        setRestaurantsData([]);
+        if (!cached) setRestaurantsData([]);
         return;
       }
-      const isLocationSame = homePageCache.lat === roundCoord(lat) && homePageCache.lng === roundCoord(lng);
-      if (
-        !silent &&
-        isDefaultFetch &&
-        homePageCache.restaurantsData &&
-        homePageCache.restaurantsData.length > 0 &&
-        homePageCache.effectiveZoneId === zoneId &&
-        isLocationSame
-      ) {
+      if (cached) {
+        // Show the saved list at once; anything newer replaces it quietly.
         setLoadingRestaurants(false);
-        return;
+        const sameArea = homePageCache.lat === areaKey(lat) && homePageCache.lng === areaKey(lng);
+        const recent = Date.now() - (homePageCache.fetchedAt || 0) < REFRESH_AFTER_MS;
+        if (!silent && sameArea && recent && refreshed.restaurants === zoneId) return;
+        if (!silent) setRestaurantsData(homePageCache.restaurantsData);
+        silent = true;
       }
 
       const requestSeq = ++requestSeqRef.current;
@@ -284,10 +314,12 @@ export function useHomeRestaurants({ location, zoneId, zoneLoading }) {
           if (isDefaultFetch) {
             Object.assign(homePageCache, {
               restaurantsData: finalSorted,
-              effectiveZoneId: zoneId,
-              lat: roundCoord(lat),
-              lng: roundCoord(lng),
+              restaurantsZone: zoneId,
+              lat: areaKey(lat),
+              lng: areaKey(lng),
             });
+            refreshed.restaurants = zoneId;
+            saveHomeCache();
           }
         });
       } catch {

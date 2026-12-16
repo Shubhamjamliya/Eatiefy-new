@@ -289,3 +289,21 @@ test('restaurant accept window: auto-reject after the window, alarm repeats unti
     assert.equal(after.orderStatus, 'cancelled_by_restaurant');
     assert.equal(after.restaurantAlarm.active, false);
 });
+
+test('a rider is not sent an order an admin cancelled when the app reconnects', opts, async () => {
+    const rider = oid();
+    const _id = oid();
+    const insert = (orderStatus) => FoodOrder.collection.insertOne({
+        _id, order_id: 'FOD-RESYNC', userId: ids.user, orderStatus,
+        dispatch: { status: 'accepted', deliveryPartnerId: rider },
+    });
+
+    await insert('preparing');
+    assert.ok((await orderService.resyncState(String(rider), 'DELIVERY_PARTNER')).activeOrder, 'a live order is sent');
+
+    for (const closed of ['cancelled_by_admin', 'dead']) {
+        await FoodOrder.collection.updateOne({ _id }, { $set: { orderStatus: closed } });
+        assert.equal((await orderService.resyncState(String(rider), 'DELIVERY_PARTNER')).activeOrder, null, closed);
+    }
+    await FoodOrder.collection.deleteOne({ _id });
+});
