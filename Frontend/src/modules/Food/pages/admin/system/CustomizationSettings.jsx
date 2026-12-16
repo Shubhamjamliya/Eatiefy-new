@@ -147,7 +147,7 @@ export default function CustomizationSettings() {
   const confirmCopy = pending ? (pending.next ? pending.toggle.confirm.on : pending.toggle.confirm.off) : null
 
   return (
-    <div className="p-4 lg:p-6 max-w-3xl mx-auto space-y-6">
+    <div className="p-4 lg:p-6 w-full min-h-screen bg-slate-50 space-y-4">
       <div className="flex items-center gap-3">
         <div className="p-2 rounded-lg bg-slate-100">
           <SlidersHorizontal className="w-5 h-5 text-slate-700" />
@@ -168,9 +168,12 @@ export default function CustomizationSettings() {
             <CardHeader>
               <CardTitle className="text-base">{group.title}</CardTitle>
             </CardHeader>
-            <CardContent className="divide-y divide-slate-100">
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
               {group.toggles.map((toggle) => (
-                <div key={toggle.key} className="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                <div
+                  key={toggle.key}
+                  className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 p-4"
+                >
                   <div className="min-w-0">
                     <Label htmlFor={toggle.key} className="text-sm font-semibold text-slate-900">
                       {toggle.label}
