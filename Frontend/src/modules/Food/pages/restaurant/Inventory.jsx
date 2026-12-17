@@ -2036,82 +2036,30 @@ export default function Inventory() {
     <div className="restaurant-page min-h-full bg-[#f3f5f8]">
       {/* Navbar */}
       {/* Tabs */}
-      <div className="bg-[#f3f5f8] px-4 pt-4 pb-4">
-        <div ref={tabBarRef} className="grid grid-cols-2 gap-3">
-          <motion.button
-            onClick={() => setActiveTab("all-items")}
-            className={`relative overflow-hidden rounded-[24px] border px-4 py-3 text-sm font-semibold ${
-              activeTab === "all-items"
-                ? "border-primary text-white shadow-[0_18px_32px_-24px_rgba(126,56,102,0.6)]"
-                : "border-[#ead6e3] bg-white/90 text-[#6d6470] shadow-[0_16px_40px_-34px_rgba(109,100,112,0.35)]"
-            }`}
-            animate={{
-              scale: activeTab === "all-items" ? 1.02 : 1,
-            }}
-            transition={{ duration: 0.2 }}
-          >
-            {activeTab === "all-items" && (
-              <motion.div
-                layoutId="activeTabBackground"
-                className="absolute inset-0 rounded-[24px] bg-primary -z-10"
-                initial={false}
-                transition={{
-                  type: "spring",
-                  stiffness: 500,
-                  damping: 30
-                }}
-              />
-            )}
-            <span className="relative z-10 flex min-h-7 items-center justify-center gap-2 leading-none">
-              <span className="whitespace-nowrap">All items</span>
-              <span className={`inline-flex min-h-5 min-w-[24px] items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${
-                activeTab === "all-items" ? "bg-white text-primary" : "bg-[#f6ecf3] text-[#6d6470]"
-              }`}>
-                {totalItems}
-              </span>
-            </span>
-          </motion.button>
-
-          <motion.button
-            onClick={() => setActiveTab("add-ons")}
-            className={`relative overflow-hidden rounded-[24px] border px-4 py-3 text-sm font-semibold ${
-              activeTab === "add-ons"
-                ? "border-primary text-white shadow-[0_18px_32px_-24px_rgba(126,56,102,0.6)]"
-                : "border-[#ead6e3] bg-white/90 text-[#6d6470] shadow-[0_16px_40px_-34px_rgba(109,100,112,0.35)]"
-            }`}
-            animate={{
-              scale: activeTab === "add-ons" ? 1.02 : 1,
-            }}
-            transition={{ duration: 0.2 }}
-          >
-            {activeTab === "add-ons" && (
-              <motion.div
-                layoutId="activeTabBackground"
-                className="absolute inset-0 rounded-[24px] bg-primary -z-10"
-                initial={false}
-                transition={{
-                  type: "spring",
-                  stiffness: 500,
-                  damping: 30
-                }}
-              />
-            )}
-            <span className="relative z-10 flex min-h-7 items-center justify-center gap-2 leading-none">
-              <span className="whitespace-nowrap">Add ons</span>
-              <span className={`inline-flex min-h-5 min-w-[24px] items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${
-                activeTab === "add-ons" ? "bg-white text-primary" : "bg-[#f6ecf3] text-[#6d6470]"
-              }`}>
-                {addons.length}
-              </span>
-            </span>
-          </motion.button>
+      <div className="px-3 pt-3 pb-1">
+        <div ref={tabBarRef} className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1">
+          {[
+            { id: "all-items", label: "All items", count: totalItems },
+            { id: "add-ons", label: "Add ons", count: addons.length },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              aria-pressed={activeTab === tab.id}
+              className={`flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors ${activeTab === tab.id ? "bg-white text-primary shadow-sm" : "text-slate-500"}`}
+            >
+              {tab.label}
+              <span className="text-xs text-slate-400">{tab.count}</span>
+            </button>
+          ))}
         </div>
       </div>
 
       {/* Main Content */}
       <div
         ref={contentContainerRef}
-        className="px-4 pb-32"
+        className="px-3 pb-32"
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -2174,121 +2122,66 @@ export default function Inventory() {
         }}
       >
         {/* Search and Filter */}
-        <div className="sticky top-0 z-30 -mx-4 px-4 pb-4 bg-[#f3f5f8]/95 backdrop-blur supports-[backdrop-filter]:bg-[#f3f5f8]/80">
-          <div className="overflow-hidden rounded-[28px] border border-white/80 bg-white/90 p-4 shadow-[0_20px_48px_-34px_rgba(15,23,42,0.45)] backdrop-blur">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-slate-950">
-                  {activeTab === "add-ons" ? "Search and review add-ons" : "Search and manage menu inventory"}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {activeTab === "add-ons"
-                    ? `${filteredAddons.length} add-on${filteredAddons.length !== 1 ? "s" : ""} in this view`
-                    : `${listToRender.length} categor${listToRender.length !== 1 ? "ies" : "y"} and ${activeFilterCount} item${activeFilterCount !== 1 ? "s" : ""} in focus`}
-                </p>
-              </div>
-              {hasActiveTools ? (
+        <div className="sticky top-0 z-30 -mx-3 bg-[#f3f5f8] px-3 py-2">
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={activeTab === "add-ons" ? "Search add-ons" : "Search menu"}
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none"
+              />
+              {searchQuery ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearchQuery("")
-                    setSelectedFilter("all")
-                  }}
-                  className="rounded-full border border-[#e7d5e0] px-3 py-1.5 text-xs font-semibold text-[#6b4d62] transition-colors hover:border-[#d5bdd0] hover:bg-[#f9f0f7]"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-400"
+                  aria-label="Clear search"
                 >
-                  Clear all
+                  <X className="h-4 w-4" />
                 </button>
               ) : null}
             </div>
+            <button
+              type="button"
+              onClick={() => setFilterOpen(true)}
+              aria-label="Filters"
+              className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-primary" />
+              {selectedFilter !== "all" && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => (activeTab === "add-ons" ? setIsAddAddonOpen((v) => !v) : setIsAddPopupOpen(true))}
+              className="h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-semibold text-white"
+            >
+              {activeTab === "add-ons" && isAddAddonOpen ? "Close" : "+ Add"}
+            </button>
+          </div>
 
-            <div className="mt-4 flex flex-col gap-3">
-              <div className="w-full relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={activeTab === "add-ons" ? "Search add-ons by name or status" : "Search categories or menu items"}
-                  className="h-12 w-full rounded-[20px] border border-[#e7d5e0] bg-[#fcf7fb] pl-11 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#c796b8] focus:bg-white focus:outline-none"
-                />
-                {searchQuery ? (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                    aria-label="Clear search"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                ) : null}
-              </div>
-
-              <div className="flex gap-2 flex-wrap items-center">
+          <div className="mt-2 flex gap-2 overflow-x-auto scrollbar-hide">
+            {activeFilterOptions.map((option) => {
+              const count = activeTab === "add-ons" ? addonFilterCounts[option.value] || 0 : menuFilterCounts[option.value] || 0
+              const isActive = selectedFilter === option.value
+              return (
                 <button
-                  onClick={() => setFilterOpen(true)}
-                  className="relative flex h-12 items-center justify-center gap-2 rounded-[20px] border border-[#e7d5e0] bg-white px-4 text-sm font-semibold text-secondary transition-colors hover:border-[#d5bdd0] hover:bg-[#f9f0f7]"
+                  key={option.value}
+                  type="button"
+                  onClick={() => setSelectedFilter(option.value)}
+                  className={`h-8 shrink-0 rounded-full border px-3 text-xs font-semibold ${isActive ? "border-primary bg-primary text-white" : "border-slate-200 bg-white text-slate-600"}`}
                 >
-                <SlidersHorizontal className="w-4 h-4 text-primary" />
-                <span>Filters</span>
-                {selectedFilter !== "all" && (
-                  <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-white" />
-                )}
-              </button>
-
-              {activeTab !== "add-ons" && (
-                <button
-                  onClick={() => setIsAddPopupOpen(true)}
-                  className="h-12 rounded-[20px] bg-primary px-4 text-sm font-semibold text-white shadow-[0_18px_32px_-24px_rgba(126,56,102,0.7)] transition-colors hover:bg-secondary"
-                >
-                  + Add item
+                  {option.label} <span className={isActive ? "text-white/70" : "text-slate-400"}>{count}</span>
                 </button>
-              )}
-
-              {activeTab === "add-ons" && (
-                <button
-                  onClick={() => setIsAddAddonOpen((v) => !v)}
-                  className="h-12 rounded-[20px] bg-primary px-4 text-sm font-semibold text-white shadow-[0_18px_32px_-24px_rgba(126,56,102,0.7)] transition-colors hover:bg-secondary"
-                  style={{ minWidth: "128px" }}
-                >
-                  {isAddAddonOpen ? "Close" : "Add Add-on"}
-                </button>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-3 flex gap-2 overflow-x-auto scrollbar-hide pb-1">
-              {activeFilterOptions.map((option) => {
-                const count = activeTab === "add-ons"
-                  ? (addonFilterCounts[option.value] || 0)
-                  : (menuFilterCounts[option.value] || 0)
-
-                const isActive = selectedFilter === option.value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => setSelectedFilter(option.value)}
-                    className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
-                      isActive
-                        ? "border-primary bg-primary text-white shadow-[0_14px_28px_-24px_rgba(126,56,102,0.8)]"
-                        : "border-[#e7d5e0] bg-[#fcf7fb] text-[#6d6470] hover:border-[#d5bdd0] hover:bg-white"
-                    }`}
-                  >
-                    <span>{option.label}</span>
-                    <span className={`ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] ${
-                      isActive ? "bg-white/20 text-white" : "bg-white text-[#8a7a89]"
-                    }`}>
-                      {count}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
+              )
+            })}
           </div>
         </div>
 
         {/* Categories Accordions */}
-        <div className="space-y-4 mb-6">
+        <div className="space-y-3 mb-6 pt-1">
           {activeTab === "add-ons" && (
             <>
               {isAddAddonOpen && (
@@ -2404,77 +2297,65 @@ export default function Inventory() {
               ) : (
                 <RestaurantBentoGrid variant="inventory">
                   {filteredAddons.map((addon) => (
-                    <div
-                      key={addon.id}
-                      className="restaurant-bento-card p-4 h-full"
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1 min-w-0">
-                          <div className="mb-2 flex items-center gap-2 flex-wrap">
-                            <h3 className="text-base font-semibold text-slate-950">{addon.name}</h3>
-                            <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                              addon.isAvailable !== false
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-slate-100 text-slate-600"
-                            }`}>
-                              {addon.isAvailable !== false ? "Live" : "Paused"}
-                            </span>
-                            {addon.approvalStatus === 'approved' && (
-                              <span className="rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-semibold text-green-800">Approved</span>
-                            )}
-                            {addon.approvalStatus === 'pending' && (
-                              <span className="rounded-full bg-yellow-100 px-2.5 py-1 text-[11px] font-semibold text-yellow-800">Pending</span>
-                            )}
-                            {addon.approvalStatus === 'rejected' && (
-                              <span className="rounded-full bg-red-100 px-2.5 py-1 text-[11px] font-semibold text-red-800">Rejected</span>
-                            )}
-                          </div>
-                          {addon.description && (
-                            <p className="mb-2 text-sm leading-6 text-slate-600">{addon.description}</p>
-                          )}
-                          <p className="text-base font-bold text-slate-950">Rs. {addon.price}</p>
-                          {addon.approvalStatus === 'rejected' && addon.rejectionReason && (
-                            <p className="mt-2 text-xs font-medium text-red-600">Reason: {addon.rejectionReason}</p>
-                          )}
-                        </div>
-                        <div className="flex items-start gap-3">
-                          {addon.images && addon.images.length > 0 && addon.images[0] && (
+                    <div key={addon.id} className="rounded-2xl border border-slate-200 bg-white p-3">
+                      <div className="flex gap-3">
+                        <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                          {addon.images?.[0] ? (
                             <img
                               src={addon.images[0]}
                               alt={addon.name}
-                              className="h-20 w-20 rounded-2xl object-cover ring-1 ring-slate-200"
+                              className="h-full w-full object-cover"
                               onError={(e) => {
-                                e.target.style.display = 'none'
+                                e.target.style.display = "none"
                               }}
                             />
-                          )}
-                          <div className="flex flex-col items-end gap-3">
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => handleEditAddon(addon)}
-                                className="p-2 rounded-full text-slate-500 hover:bg-slate-100 transition-colors"
-                                title="Edit add-on"
-                              >
-                                <Pencil className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteAddon(addon.id)}
-                                className="p-2 rounded-full text-red-500 hover:bg-red-50 transition-colors"
-                                title="Delete add-on"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                              <div className="flex items-center rounded-full bg-slate-100 px-2 py-1 ml-1">
-                                <Switch
-                                  checked={addon.isAvailable !== false}
-                                  onCheckedChange={(checked) =>
-                                    handleAddonToggle(addon.id, checked)
-                                  }
-                                  className="data-[state=checked]:bg-green-600"
-                                />
-                              </div>
-                            </div>
+                          ) : null}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="line-clamp-2 text-sm font-semibold text-slate-900">{addon.name}</h3>
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-bold text-slate-900">₹{addon.price}</span>
+                            {addon.approvalStatus === "pending" && (
+                              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Pending</span>
+                            )}
+                            {addon.approvalStatus === "rejected" && (
+                              <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">Rejected</span>
+                            )}
                           </div>
+                          {addon.description && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{addon.description}</p>}
+                          {addon.approvalStatus === "rejected" && addon.rejectionReason && (
+                            <p className="mt-1 text-xs text-red-600">Reason: {addon.rejectionReason}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <label className="flex items-center gap-2">
+                          <Switch
+                            checked={addon.isAvailable !== false}
+                            onCheckedChange={(checked) => handleAddonToggle(addon.id, checked)}
+                            className="data-[state=checked]:bg-green-500"
+                          />
+                          <span className={`text-xs font-semibold ${addon.isAvailable !== false ? "text-green-600" : "text-rose-600"}`}>
+                            {addon.isAvailable !== false ? "In stock" : "Out of stock"}
+                          </span>
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAddon(addon.id)}
+                            aria-label="Delete add-on"
+                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-rose-600"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleEditAddon(addon)}
+                            className="flex h-9 items-center gap-1.5 rounded-lg bg-slate-100 px-3 text-xs font-semibold text-slate-800"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -2493,240 +2374,149 @@ export default function Inventory() {
               </p>
             </div>
           )}
-          {listToRender.map((category, index) => {
+          {listToRender.map((category) => {
             const isExpanded = expandedCategories.includes(category.id)
             const categoryItems = category.items || []
+            const itemTotal = categoryItems.length || category.itemCount || 0
+            const offCount = category.inStock ? 0 : getOutOfStockCount(category)
 
             return (
-              <motion.div
+              <div
                 key={category.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: isLoading ? 0.6 : 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                className="relative overflow-hidden rounded-[30px] border border-white/80 bg-white shadow-[0_22px_52px_-36px_rgba(15,23,42,0.45)]"
+                className={`relative overflow-hidden rounded-2xl border border-slate-200 bg-white ${isLoading ? "opacity-60" : ""}`}
                 ref={(el) => {
                   if (el) {
                     categoryRefs.current[category.id] = el
                   }
                 }}
               >
-                {/* Loading Overlay */}
                 {isLoading && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="absolute inset-0 z-10 flex items-center justify-center rounded-[30px] bg-white/80"
-                  >
+                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/70">
                     <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
-                  </motion.div>
+                  </div>
                 )}
 
-                {/* Category Header - Clickable */}
-                <div
-                  className="cursor-pointer bg-white dark:bg-gray-900 px-6 py-5 hover:bg-slate-50/50 transition-colors"
-                  onClick={() => toggleCategory(category.id)}
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-3 mb-2 flex-wrap">
-                        <h3 className="text-xl font-black tracking-tight text-slate-950 dark:text-white">
-                          {category.name}
-                        </h3>
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-full bg-slate-100 dark:bg-gray-800 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-slate-500">
-                            {category.items?.length || category.itemCount || 0} items
-                          </span>
-                          <span className={`rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-wider ${
-                            category.inStock
-                              ? "bg-green-50 text-green-700 border border-green-100"
-                              : "bg-amber-50 text-amber-700 border border-amber-100"
-                          }`}>
-                            {category.inStock ? "Healthy" : "Needs attention"}
-                          </span>
-                        </div>
-                      </div>
-                      
-                      <div className="flex flex-wrap items-center gap-3 mt-4">
-                        {category.inStock ? (
-                          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-green-50/50 rounded-xl border border-green-100/50">
-                            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                            <p className="text-[10px] font-bold text-green-700">All items live</p>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50/50 rounded-xl border border-rose-100/50">
-                            <div className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                            <p className="text-[10px] font-bold text-rose-700">
-                              {getOutOfStockCount(category)} Items paused
-                            </p>
-                          </div>
-                        )}
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50/50 rounded-xl border border-blue-100/50">
-                          <p className="text-[10px] font-bold text-blue-700">
-                            {(categoryItems.filter((item) => item.isRecommended).length)} Recommended
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                      {/* Category Toggle Switch */}
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="scale-110"
-                      >
-                        <Switch
-                          checked={category.inStock}
-                          onCheckedChange={(checked) =>
-                            handleToggleChange("category", category.id, null, checked)
-                          }
-                          className="data-[state=checked]:bg-green-500"
-                        />
-                      </div>
-
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          toggleCategory(category.id)
-                        }}
-                        className={`w-10 h-10 flex items-center justify-center rounded-xl border transition-all ${
-                          isExpanded ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                        }`}
-                      >
-                        {isExpanded ? (
-                          <ChevronUp className="h-5 w-5" />
-                        ) : (
-                          <ChevronDown className="h-5 w-5" />
-                        )}
-                      </button>
-                    </div>
+                <div className="flex items-center gap-3 px-3 py-3 cursor-pointer" onClick={() => toggleCategory(category.id)}>
+                  <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-base font-bold text-slate-900">{category.name}</h3>
+                    <p className="text-xs text-slate-500">
+                      {itemTotal} item{itemTotal !== 1 ? "s" : ""}
+                      {offCount > 0 ? <span className="font-semibold text-rose-600"> · {offCount} out of stock</span> : null}
+                    </p>
+                  </div>
+                  <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                    <Switch
+                      checked={category.inStock}
+                      onCheckedChange={(checked) => handleToggleChange("category", category.id, null, checked)}
+                      className="data-[state=checked]:bg-green-500"
+                      aria-label={`${category.name} in stock`}
+                    />
                   </div>
                 </div>
 
-                {/* Category Items */}
-                <AnimatePresence>
+                <AnimatePresence initial={false}>
                   {isExpanded && (
                     <motion.div
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.3, ease: "circOut" }}
-                      className="overflow-hidden bg-slate-50/30"
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
                     >
-                      <RestaurantBentoGrid variant="inventory" className="px-6 pb-6 pt-2">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 border-t border-slate-100 px-3">
                         {categoryItems.map((item) => {
                           const approvalMeta = getApprovalDisplayMeta(item.approvalStatus)
                           const isRejectedItem = item.approvalStatus === "rejected"
 
                           return (
-                          <div key={item.id} className="group h-full">
-                            <div className="restaurant-bento-card flex h-full flex-row items-center justify-between gap-3 p-3 sm:p-4">
-                              <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
-                                {item.image && (
-                                  <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 flex-shrink-0 rounded-[20px] overflow-hidden shadow-md border-2 border-white ring-1 ring-slate-100/50">
+                            <div key={item.id} className="border-b border-slate-100 py-3 last:border-b-0">
+                              <div className="flex gap-3">
+                                <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                                  {item.image ? (
                                     <img
                                       src={item.image}
                                       alt={item.name}
-                                      className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700"
+                                      className="h-full w-full object-cover"
                                       onError={(e) => {
-                                        e.target.style.display = 'none';
+                                        e.target.style.display = "none"
                                       }}
                                     />
-                                  </div>
-                                )}
+                                  ) : null}
+                                </div>
                                 <div className="min-w-0 flex-1">
-                                  <h4 className="line-clamp-1 text-sm sm:text-base md:text-lg font-black text-slate-950 tracking-tight leading-tight mb-1.5">
-                                    {item.name}
-                                  </h4>
-                                  
-                                  <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
-                                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider shadow-sm transition-all ${
-                                      item.isVeg
-                                        ? "bg-white text-green-600 border border-green-100"
-                                        : "bg-white text-red-600 border border-red-100"
-                                    }`}>
-                                      <div className={`h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0 rounded-[2px] border flex items-center justify-center ${item.isVeg ? 'border-green-600' : 'border-red-600'}`}>
-                                        <div className={`h-1 w-1 sm:h-1.5 sm:w-1.5 rounded-full ${item.isVeg ? 'bg-green-600' : 'bg-red-600'}`} />
-                                      </div>
-                                      {item.isVeg ? "Veg" : "Non-veg"}
-                                    </span>
-                                    <span className={`rounded-full px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider border shadow-sm ${approvalMeta.className.replace('text-', 'text-').replace('bg-', 'bg-white border-')}`}>
-                                      {approvalMeta.label}
-                                    </span>
-                                  </div>
-                                  
-                                  <div className="flex items-center gap-3 sm:gap-4 mt-1">
-                                    <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-widest ${
-                                      item.inStock ? "text-green-500" : "text-rose-500"
-                                    }`}>
-                                      {item.inStock ? "● Live" : `● ${getRuleStatusLabel(item.stockRule)}`}
-                                    </p>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleEditItem(category, item)}
-                                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 sm:px-3 sm:py-2 text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all shadow-sm ${
-                                        isRejectedItem
-                                          ? "bg-red-600 text-white hover:bg-red-700"
-                                          : "bg-slate-100 text-slate-800 hover:bg-slate-800 hover:text-white"
-                                      }`}
+                                  <div className="flex items-start gap-2">
+                                    <span
+                                      className={`mt-1 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border ${item.isVeg ? "border-green-600" : "border-red-600"}`}
+                                      title={item.isVeg ? "Veg" : "Non-veg"}
                                     >
-                                      <Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                                      {isRejectedItem ? "Fix" : "Edit"}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteFoodItem(item.id || item._id)}
-                                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 sm:px-3 sm:py-2 text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all shadow-sm bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white"
-                                      title="Delete Item"
-                                    >
-                                      <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                                    </button>
+                                      <span className={`h-1.5 w-1.5 rounded-full ${item.isVeg ? "bg-green-600" : "bg-red-600"}`} />
+                                    </span>
+                                    <h4 className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900">{item.name}</h4>
                                   </div>
-
-                                  {item.approvalStatus === "rejected" && item.rejectionReason && (
-                                    <p className="mt-2 text-[9px] sm:text-[10px] font-bold text-red-600 bg-red-50/50 border border-red-100/50 px-2.5 py-1 rounded-lg italic">
-                                      {item.rejectionReason}
-                                    </p>
-                                  )}
+                                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                                    {item.price !== "" && item.price != null ? (
+                                      <span className="text-sm font-bold text-slate-900">₹{item.price}</span>
+                                    ) : null}
+                                    {approvalMeta.label !== "Approved" ? (
+                                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${approvalMeta.className}`}>
+                                        {approvalMeta.label}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                  {isRejectedItem && item.rejectionReason ? (
+                                    <p className="mt-1 text-xs text-red-600">{item.rejectionReason}</p>
+                                  ) : null}
                                 </div>
                               </div>
 
-                              <div className="flex shrink-0 flex-col items-center gap-3 sm:gap-4 ml-auto pl-2 border-l border-slate-100">
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    handleRecommendToggle(category.id, item.id)
-                                  }}
-                                  className={`w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-[14px] sm:rounded-2xl transition-all shadow-sm border ${
-                                    item.isRecommended
-                                      ? "bg-blue-600 border-blue-600 text-white rotate-12 scale-110"
-                                      : "bg-white border-slate-100 text-slate-300 hover:border-slate-200 hover:text-slate-600"
-                                  }`}
-                                >
-                                  <ThumbsUp className="w-4 h-4 sm:w-5 sm:h-5" />
-                                </button>
-                                
-                                <div
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="scale-100 sm:scale-125 origin-right"
-                                >
+                              <div className="mt-2 flex items-center justify-between gap-2">
+                                <label className="flex min-w-0 items-center gap-2">
                                   <Switch
                                     checked={item.inStock}
-                                    onCheckedChange={(checked) =>
-                                      handleToggleChange("item", category.id, item.id, checked)
-                                    }
-                                    className="data-[state=checked]:bg-green-500 scale-90 sm:scale-100"
+                                    onCheckedChange={(checked) => handleToggleChange("item", category.id, item.id, checked)}
+                                    className="data-[state=checked]:bg-green-500"
                                   />
+                                  <span className={`truncate text-xs font-semibold ${item.inStock ? "text-green-600" : "text-rose-600"}`}>
+                                    {item.inStock ? "In stock" : getRuleStatusLabel(item.stockRule)}
+                                  </span>
+                                </label>
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRecommendToggle(category.id, item.id)}
+                                    aria-label="Recommend"
+                                    aria-pressed={item.isRecommended}
+                                    className={`flex h-9 w-9 items-center justify-center rounded-lg border ${item.isRecommended ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 text-slate-400"}`}
+                                  >
+                                    <ThumbsUp className="h-4 w-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteFoodItem(item.id || item._id)}
+                                    aria-label="Delete item"
+                                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-rose-600"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleEditItem(category, item)}
+                                    className={`flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${isRejectedItem ? "bg-red-600 text-white" : "bg-slate-100 text-slate-800"}`}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    {isRejectedItem ? "Fix" : "Edit"}
+                                  </button>
                                 </div>
                               </div>
                             </div>
-                          </div>
                           )
                         })}
-                      </RestaurantBentoGrid>
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </motion.div>
+              </div>
             )
           })}
         </div>
