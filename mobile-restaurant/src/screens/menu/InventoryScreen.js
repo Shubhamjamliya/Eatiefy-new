@@ -107,6 +107,7 @@ function toInventoryItem(item, section, subsection, recommendedMap) {
     image: item.image || "",
     images: item.image ? [item.image] : [],
     price: item.price ?? "",
+    extras: Array.isArray(item.extras) ? item.extras : [],
     variants: Array.isArray(item.variants) ? item.variants : Array.isArray(item.variations) ? item.variations : [],
     category: section.name || subsection?.name || "",
     categoryId: section.categoryId || section.id || "",
@@ -1136,7 +1137,7 @@ export default function InventoryScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: pal.pageBg },
-  rowPad: { paddingHorizontal: 16, marginBottom: 16 },
+  rowPad: { paddingHorizontal: 12, marginBottom: 12 },
   addonsLoading: { alignItems: "center", justifyContent: "center", paddingVertical: 80 },
   emptyCard: {
     borderRadius: 28,
