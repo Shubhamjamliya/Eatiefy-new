@@ -68,9 +68,11 @@ export function useLocationSelector() {
 
 function LocationSelectorProvider({ children }) {
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
 
+  // `from` tells the address page where to return after a pick or a back press.
   const openLocationSelector = () => {
-    navigate("/food/user/address-selector")
+    navigate("/food/user/address-selector", { state: { from: `${pathname}${search}` } })
   }
 
   const value = {

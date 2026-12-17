@@ -88,7 +88,8 @@ export default function AddressSelectorScreen() {
 
   useEffect(() => () => clearTimeout(backTimer.current), []);
 
-  const handleBack = useCallback(() => goBack(), [goBack]);
+  // Return to whichever screen opened this one; Home only when there is nothing to go back to.
+  const handleBack = useCallback(() => (router.canGoBack() ? router.back() : goBack()), [goBack]);
 
   useBackOverride(() => {
     if (!showAddressForm) return false;
