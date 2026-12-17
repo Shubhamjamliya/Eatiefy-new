@@ -135,7 +135,7 @@ export function SearchToolsCard({
 
 // Photo used by dish and add-on rows.
 function Thumb({ uri }) {
-  return <View style={styles.thumb}>{uri ? <AppImage src={uri} width={72} style={styles.thumbImage} placeholderType="food" /> : null}</View>;
+  return <View style={styles.thumb}><Utensils size={24} color={pal.slate300} />{uri ? <AppImage src={uri} width={72} style={styles.thumbImage} placeholderType="food" /> : null}</View>;
 }
 
 function StockSwitch({ on, label, onChange }) {
@@ -196,10 +196,12 @@ function ItemCard({ category, item, first, onEdit, onDelete, onRecommend, onTogg
         </View>
       ) : null}
 
+      {!item.inStock && item.stockRule?.resumeAt ? <Text style={styles.ruleNote}>{getRuleStatusLabel(item.stockRule)}</Text> : null}
+
       <View style={styles.actionRow}>
         <StockSwitch
           on={item.inStock}
-          label={item.inStock ? "In stock" : getRuleStatusLabel(item.stockRule)}
+          label={item.inStock ? "In stock" : "Out of stock"}
           onChange={(checked) => onToggle("item", category.id, item.id, checked)}
         />
         <View style={styles.actions}>
@@ -316,6 +318,7 @@ export function AddonForm({
   const { colors } = useTheme();
   return (
     <View style={styles.addonForm}>
+      <Text style={styles.formTitle}>New add-on</Text>
       <View>
         <Text style={styles.formLabel}>Add-on Name *</Text>
         <TextInput
@@ -384,39 +387,23 @@ export function AddonForm({
   );
 }
 
-export function FilterSheet({ open, onClose, activeTab, options, counts, selectedFilter, onSelect, onClear, onApply }) {
+export function FilterSheet({ open, onClose, options, counts, selectedFilter, onSelect, onClear, onApply }) {
   const { colors } = useTheme();
   return (
     <CenterSheet open={open} onClose={onClose} contentStyle={styles.filterBody}>
-      <View style={styles.filterHead}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.filterTitle}>Filters</Text>
-          <Text style={styles.filterDesc}>
-            {activeTab === "add-ons"
-              ? "Refine the add-ons list by availability or approval status."
-              : "Refine your inventory by stock state, recommendation, or food type."}
-          </Text>
-        </View>
-        {selectedFilter !== "all" ? (
-          <View style={styles.activeChip}>
-            <Text style={styles.activeChipText}>Active</Text>
-          </View>
-        ) : null}
-      </View>
+      <Text style={styles.filterTitle}>Filter</Text>
       <View style={styles.filterList}>
-        {options.map((option) => {
+        {options.map((option, index) => {
           const checked = selectedFilter === option.value;
           return (
-            <Pressable key={option.value} onPress={() => onSelect(option.value)} style={styles.filterRow}>
+            <Pressable key={option.value} onPress={() => onSelect(option.value)} style={[styles.filterRow, index > 0 && styles.filterDivider]}>
               <View style={styles.filterRowLeft}>
                 <View style={[styles.radio, { borderColor: checked ? colors.primaryStrong : pal.gray300 }]}>
                   {checked ? <View style={[styles.radioDot, { backgroundColor: colors.primaryStrong }]} /> : null}
                 </View>
                 <Text style={styles.filterLabel}>{option.label}</Text>
               </View>
-              <View style={styles.filterCount}>
-                <Text style={styles.filterCountText}>{counts[option.value] || 0}</Text>
-              </View>
+              <Text style={styles.filterCountText}>{counts[option.value] || 0}</Text>
             </Pressable>
           );
         })}
@@ -465,9 +452,9 @@ export function JumpMenu({ open, onToggle, onClose, categories, onJump, bottom, 
           </ScrollView>
         </View>
       ) : null}
-      <ScalePressable scaleTo={0.96} onPress={onToggle} style={[styles.jumpBtn, { bottom }]}>
-        {open ? <X size={16} color={colors.primaryStrong} /> : <Utensils size={16} color={colors.primary} />}
-        <Text style={[styles.jumpBtnText, { color: colors.primaryStrong }]}>{open ? "Close" : "Menu"}</Text>
+      <ScalePressable scaleTo={0.96} onPress={onToggle} style={[styles.jumpBtn, { bottom, backgroundColor: colors.primary }]}>
+        {open ? <X size={16} color="#ffffff" /> : <Utensils size={16} color="#ffffff" />}
+        <Text style={styles.jumpBtnText}>{open ? "Close" : "Menu"}</Text>
       </ScalePressable>
     </>
   );
@@ -515,8 +502,8 @@ const styles = StyleSheet.create({
   addonCard: { borderRadius: 16, borderWidth: 1, borderColor: pal.slate200, backgroundColor: "#ffffff", padding: 12 },
   rowTop: { flexDirection: "row", gap: 12 },
   rowInfo: { flex: 1, minWidth: 0 },
-  thumb: { width: 72, height: 72, borderRadius: 12, overflow: "hidden", backgroundColor: pal.slate100 },
-  thumbImage: { width: "100%", height: "100%" },
+  thumb: { width: 72, height: 72, borderRadius: 12, overflow: "hidden", backgroundColor: pal.slate100, alignItems: "center", justifyContent: "center" },
+  thumbImage: { position: "absolute", width: "100%", height: "100%" },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   vegBox: { marginTop: 3, width: 14, height: 14, borderRadius: 3, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   vegDot: { width: 6, height: 6, borderRadius: 3 },
@@ -532,6 +519,7 @@ const styles = StyleSheet.create({
   extraChip: { borderRadius: 9999, borderWidth: 1, borderColor: pal.slate200, backgroundColor: pal.slate50, paddingHorizontal: 8, paddingVertical: 2 },
   extraText: { fontSize: 12, fontWeight: "500", color: pal.slate700 },
   extraOff: { color: pal.slate400, textDecorationLine: "line-through" },
+  ruleNote: { marginTop: 8, fontSize: 12, color: pal.slate500 },
   actionRow: { marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   stockRow: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8 },
   stockText: { flexShrink: 1, fontSize: 12, fontWeight: "600" },
@@ -540,6 +528,7 @@ const styles = StyleSheet.create({
   editBtn: { height: 36, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 8, backgroundColor: pal.slate100, paddingHorizontal: 12 },
   editText: { fontSize: 12, fontWeight: "600", color: pal.slate800 },
   addonForm: { backgroundColor: "#ffffff", borderWidth: 1, borderColor: pal.slate200, borderRadius: 16, padding: 16, marginBottom: 16, gap: 16 },
+  formTitle: { fontSize: 16, fontWeight: "700", color: pal.slate900 },
   formLabel: { fontSize: 14, fontWeight: "600", color: pal.slate900, marginBottom: 4 },
   formInput: { borderWidth: 1, borderColor: pal.slate200, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: pal.slate900 },
   addonPreview: { width: 96, height: 96, borderRadius: 12, borderWidth: 1, borderColor: pal.slate200, marginBottom: 8 },
@@ -553,30 +542,16 @@ const styles = StyleSheet.create({
   cancelText: { fontSize: 14, fontWeight: "600", color: pal.slate700 },
   submitBtn: { flex: 2, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 12 },
   submitText: { fontSize: 14, fontWeight: "600", color: "#ffffff" },
-  filterBody: { padding: 24 },
-  filterHead: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 16, marginBottom: 24 },
-  filterTitle: { fontSize: 18, fontWeight: "700", color: pal.gray900 },
-  filterDesc: { marginTop: 4, fontSize: 14, color: pal.gray500 },
-  activeChip: { borderRadius: 9999, backgroundColor: pal.gray100, paddingHorizontal: 12, paddingVertical: 4 },
-  activeChipText: { fontSize: 12, fontWeight: "500", color: pal.gray700 },
-  filterList: { gap: 16, marginBottom: 24 },
-  filterRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: pal.gray200,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
+  filterBody: { padding: 16 },
+  filterTitle: { fontSize: 16, fontWeight: "700", color: pal.slate900, marginBottom: 4 },
+  filterList: { marginBottom: 16 },
+  filterRow: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  filterDivider: { borderTopWidth: 1, borderTopColor: pal.slate100 },
   filterRowLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  radioDot: { width: 10, height: 10, borderRadius: 5 },
-  filterLabel: { fontSize: 16, color: pal.gray900 },
-  filterCount: { minWidth: 28, height: 28, borderRadius: 14, backgroundColor: pal.gray100, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
-  filterCountText: { fontSize: 12, fontWeight: "500", color: pal.gray700 },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  radioDot: { width: 8, height: 8, borderRadius: 4 },
+  filterLabel: { fontSize: 14, fontWeight: "500", color: pal.slate800 },
+  filterCountText: { fontSize: 12, color: pal.slate400 },
   filterActions: { flexDirection: "row", gap: 12 },
   filterBtnAction: { flex: 1, paddingVertical: 12, borderRadius: 12, alignItems: "center" },
   filterClear: { borderWidth: 1, borderColor: pal.gray300 },
@@ -617,16 +592,13 @@ const styles = StyleSheet.create({
   jumpBtn: {
     position: "absolute",
     right: 16,
+    height: 40,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
     borderRadius: 9999,
-    borderWidth: 1,
-    borderColor: pal.plumBorder,
-    backgroundColor: "rgba(255,255,255,0.95)",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    boxShadow: "0px 18px 36px -28px rgba(126,56,102,0.45)",
+    paddingHorizontal: 14,
+    boxShadow: "0px 6px 16px -6px rgba(15,23,42,0.45)",
   },
-  jumpBtnText: { fontSize: 14, fontWeight: "600" },
+  jumpBtnText: { fontSize: 12, fontWeight: "600", color: "#ffffff" },
 });

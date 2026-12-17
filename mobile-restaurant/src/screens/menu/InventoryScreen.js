@@ -311,7 +311,8 @@ export default function InventoryScreen() {
   }, [hydrated, fetchMenuData]);
 
   useEffect(() => {
-    if (hydrated && activeTab === "add-ons") fetchAddons(true);
+    // Loaded on first view too, so the tab shows the real count.
+    if (hydrated) fetchAddons(activeTab === "add-ons");
   }, [hydrated, activeTab, fetchAddons]);
 
   // The web remounts Inventory (and refetches) whenever the owner comes back to it, e.g. after
