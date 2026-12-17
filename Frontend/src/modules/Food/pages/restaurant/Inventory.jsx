@@ -1080,6 +1080,7 @@ export default function Inventory() {
                   image: item.image || "",
                   images: item.image ? [item.image] : [],
                   price: item.price ?? "",
+                  extras: Array.isArray(item.extras) ? item.extras : [],
                   variants: Array.isArray(item.variants) ? item.variants : (Array.isArray(item.variations) ? item.variations : []),
                   category: section.name || "",
                   categoryId: section.categoryId || section.id || "",
@@ -1110,6 +1111,7 @@ export default function Inventory() {
                   image: item.image || "",
                   images: item.image ? [item.image] : [],
                   price: item.price ?? "",
+                  extras: Array.isArray(item.extras) ? item.extras : [],
                   variants: Array.isArray(item.variants) ? item.variants : (Array.isArray(item.variations) ? item.variations : []),
                   category: section.name || subsection.name || "",
                   categoryId: section.categoryId || section.id || "",
@@ -1231,10 +1233,9 @@ export default function Inventory() {
     }
   }
 
+  // Loaded on first view too, so the tab shows the real count.
   useEffect(() => {
-    if (activeTab === "add-ons") {
-      fetchAddons(true)
-    }
+    fetchAddons(activeTab === "add-ons")
   }, [activeTab])
 
   // Persist active tab
@@ -2185,49 +2186,50 @@ export default function Inventory() {
           {activeTab === "add-ons" && (
             <>
               {isAddAddonOpen && (
-                <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4 shadow-sm">
+                <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
                   <div className="grid grid-cols-1 gap-4">
+                    <h3 className="text-base font-bold text-slate-900">New add-on</h3>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Add-on Name *</label>
+                      <label className="mb-1.5 block text-sm font-semibold text-slate-900">Add-on Name *</label>
                       <input
                         type="text"
                         value={addonName}
                         onChange={(e) => setAddonName(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary focus:outline-none"
+                        className="h-11 w-full rounded-xl border border-slate-200 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none"
                         placeholder="e.g., Coke, Chips"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                      <label className="mb-1.5 block text-sm font-semibold text-slate-900">Description</label>
                       <textarea
                         value={addonDescription}
                         onChange={(e) => setAddonDescription(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary focus:outline-none resize-none"
-                        rows={3}
+                        className="w-full resize-none rounded-xl border border-slate-200 px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none"
+                        rows={2}
                         placeholder="Describe the add-on..."
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Price (₹) *</label>
+                      <label className="mb-1.5 block text-sm font-semibold text-slate-900">Price (₹) *</label>
                       <input
                         type="number"
                         value={addonPrice}
                         onChange={(e) => setAddonPrice(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary focus:outline-none"
+                        className="h-11 w-full rounded-xl border border-slate-200 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none"
                         min="0"
                         step="0.01"
                         placeholder="0.00"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Image (1 only)</label>
+                      <label className="mb-1.5 block text-sm font-semibold text-slate-900">Photo</label>
                       {addonImagePreview && (
                         <div className="mb-2">
                           <img
                             key={addonImagePreview}
                             src={addonImagePreview}
                             alt="Preview"
-                            className="w-24 h-24 object-cover rounded border"
+                            className="h-24 w-24 rounded-xl border border-slate-200 object-cover"
                             onLoad={(e) => (e.target.style.display = "block")}
                             onError={(e) => (e.target.style.display = "none")}
                           />
@@ -2243,7 +2245,7 @@ export default function Inventory() {
                       <button
                         type="button"
                         onClick={() => addonImageInputRef.current?.click()}
-                        className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-3 text-left transition-colors hover:bg-gray-100"
+                        className="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-left transition-colors hover:bg-slate-100"
                       >
                         <span className="flex items-center gap-2 text-sm font-medium text-gray-900">
                           <Upload className="h-4 w-4 text-gray-500" />
@@ -2262,7 +2264,7 @@ export default function Inventory() {
                           resetAddonForm()
                           setIsAddAddonOpen(false)
                         }}
-                        className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
+                        className="h-11 flex-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                       >
                         Cancel
                       </button>
@@ -2270,7 +2272,7 @@ export default function Inventory() {
                         type="button"
                         onClick={handleSaveAddon}
                         disabled={savingAddon}
-                        className="px-4 py-2 bg-primary text-white rounded-md text-sm font-medium hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                        className="flex h-11 flex-[2] items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-white hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {savingAddon && <Loader2 className="h-4 w-4 animate-spin" />}
                         <span>{savingAddon ? "Saving..." : "Submit for approval"}</span>
@@ -2284,9 +2286,9 @@ export default function Inventory() {
                   <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
                 </div>
               ) : filteredAddons.length === 0 ? (
-                <div className="rounded-[28px] border border-dashed border-slate-200 bg-white/70 px-4 py-20 text-center shadow-[0_18px_40px_-34px_rgba(15,23,42,0.35)]">
+                <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-20 text-center">
                   <div className="text-center">
-                    <p className="text-lg font-semibold text-slate-700">
+                    <p className="text-base font-semibold text-slate-700">
                       {hasActiveTools ? "No matching add-ons found" : "No add-ons available"}
                     </p>
                     <p className="mt-2 text-sm text-slate-500">
@@ -2299,12 +2301,13 @@ export default function Inventory() {
                   {filteredAddons.map((addon) => (
                     <div key={addon.id} className="rounded-2xl border border-slate-200 bg-white p-3">
                       <div className="flex gap-3">
-                        <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                        <div className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
+                          <Utensils className="h-6 w-6 text-slate-300" />
                           {addon.images?.[0] ? (
                             <img
                               src={addon.images[0]}
                               alt={addon.name}
-                              className="h-full w-full object-cover"
+                              className="absolute inset-0 h-full w-full object-cover"
                               onError={(e) => {
                                 e.target.style.display = "none"
                               }}
@@ -2333,7 +2336,7 @@ export default function Inventory() {
                           <Switch
                             checked={addon.isAvailable !== false}
                             onCheckedChange={(checked) => handleAddonToggle(addon.id, checked)}
-                            className="data-[state=checked]:bg-green-500"
+                            className="h-5 w-9 data-[state=checked]:bg-green-500 [&>span]:h-4 [&>span]:w-4 [&>span[data-state=checked]]:translate-x-4"
                           />
                           <span className={`text-xs font-semibold ${addon.isAvailable !== false ? "text-green-600" : "text-rose-600"}`}>
                             {addon.isAvailable !== false ? "In stock" : "Out of stock"}
@@ -2365,8 +2368,8 @@ export default function Inventory() {
             </>
           )}
           {activeTab !== "add-ons" && !loadingInventory && listToRender.length === 0 && (
-            <div className="rounded-[28px] border border-dashed border-slate-200 bg-white/70 px-6 py-16 text-center shadow-[0_18px_40px_-34px_rgba(15,23,42,0.35)]">
-              <p className="text-lg font-semibold text-slate-700">
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
+              <p className="text-base font-semibold text-slate-700">
                 {hasActiveTools ? "No matching categories or items found" : "No menu categories available"}
               </p>
               <p className="mt-2 text-sm text-slate-500">
@@ -2409,7 +2412,7 @@ export default function Inventory() {
                     <Switch
                       checked={category.inStock}
                       onCheckedChange={(checked) => handleToggleChange("category", category.id, null, checked)}
-                      className="data-[state=checked]:bg-green-500"
+                      className="h-5 w-9 data-[state=checked]:bg-green-500 [&>span]:h-4 [&>span]:w-4 [&>span[data-state=checked]]:translate-x-4"
                       aria-label={`${category.name} in stock`}
                     />
                   </div>
@@ -2432,12 +2435,13 @@ export default function Inventory() {
                           return (
                             <div key={item.id} className="border-b border-slate-100 py-3 last:border-b-0">
                               <div className="flex gap-3">
-                                <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                                <div className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
+                                  <Utensils className="h-6 w-6 text-slate-300" />
                                   {item.image ? (
                                     <img
                                       src={item.image}
                                       alt={item.name}
-                                      className="h-full w-full object-cover"
+                                      className="absolute inset-0 h-full w-full object-cover"
                                       onError={(e) => {
                                         e.target.style.display = "none"
                                       }}
@@ -2470,15 +2474,33 @@ export default function Inventory() {
                                 </div>
                               </div>
 
+                              {item.extras?.length ? (
+                                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                  <span className="text-xs text-slate-500">Extras:</span>
+                                  {item.extras.map((extra) => (
+                                    <span
+                                      key={extra.id || extra._id || extra.name}
+                                      className={`rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium ${extra.isAvailable === false ? "text-slate-400 line-through" : "text-slate-700"}`}
+                                    >
+                                      {extra.name} +₹{extra.price}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : null}
+
+                              {!item.inStock && item.stockRule?.resumeAt ? (
+                                <p className="mt-2 text-xs text-slate-500">{getRuleStatusLabel(item.stockRule)}</p>
+                              ) : null}
+
                               <div className="mt-2 flex items-center justify-between gap-2">
                                 <label className="flex min-w-0 items-center gap-2">
                                   <Switch
                                     checked={item.inStock}
                                     onCheckedChange={(checked) => handleToggleChange("item", category.id, item.id, checked)}
-                                    className="data-[state=checked]:bg-green-500"
+                                    className="h-5 w-9 data-[state=checked]:bg-green-500 [&>span]:h-4 [&>span]:w-4 [&>span[data-state=checked]]:translate-x-4"
                                   />
                                   <span className={`truncate text-xs font-semibold ${item.inStock ? "text-green-600" : "text-rose-600"}`}>
-                                    {item.inStock ? "In stock" : getRuleStatusLabel(item.stockRule)}
+                                    {item.inStock ? "In stock" : "Out of stock"}
                                   </span>
                                 </label>
                                 <div className="flex shrink-0 items-center gap-1.5">
@@ -2541,45 +2563,28 @@ export default function Inventory() {
               className="restaurant-modal-sheet bg-white rounded-t-2xl shadow-2xl z-50"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-6">
-                <div className="flex items-start justify-between gap-4 mb-6">
-                  <div>
-                    <h2 className="text-lg font-bold text-gray-900">Filters</h2>
-                    <p className="text-sm text-gray-500 mt-1">
-                      {activeTab === "add-ons"
-                        ? "Refine the add-ons list by availability or approval status."
-                        : "Refine your inventory by stock state, recommendation, or food type."}
-                    </p>
-                  </div>
-                  {selectedFilter !== "all" ? (
-                    <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
-                      Active
-                    </span>
-                  ) : null}
-                </div>
+              <div className="p-4">
+                <h2 className="mb-2 text-base font-bold text-slate-900">Filter</h2>
 
-                <div className="space-y-4 mb-6">
+                <div className="mb-4 divide-y divide-slate-100">
                   {activeFilterOptions.map((option) => {
                     const count = activeTab === "add-ons"
                       ? (addonFilterCounts[option.value] || 0)
                       : (menuFilterCounts[option.value] || 0)
 
                     return (
-                      <label key={option.value} className="flex items-center justify-between gap-3 cursor-pointer rounded-xl border border-gray-200 px-4 py-3">
-                        <div className="flex items-center gap-3">
+                      <label key={option.value} className="flex h-11 cursor-pointer items-center justify-between gap-3">
+                        <span className="flex items-center gap-3">
                           <input
                             type="radio"
                             name="filter"
                             checked={selectedFilter === option.value}
                             onChange={() => setSelectedFilter(option.value)}
-                            style={{ accentColor: "#7e3866" }}
-                            className="w-5 h-5 border-gray-300"
+                            className="h-4 w-4 accent-[var(--rt-primary-strong,var(--primary))]"
                           />
-                          <span className="text-base text-gray-900">{option.label}</span>
-                        </div>
-                        <span className="min-w-[28px] h-7 rounded-full bg-gray-100 flex items-center justify-center text-xs font-medium text-gray-700">
-                          {count}
+                          <span className="text-sm font-medium text-slate-800">{option.label}</span>
                         </span>
+                        <span className="text-xs text-slate-400">{count}</span>
                       </label>
                     )
                   })}
@@ -2589,14 +2594,14 @@ export default function Inventory() {
                   {selectedFilter !== "all" && (
                     <button
                       onClick={handleFilterClear}
-                      className="flex-1 border border-gray-300 text-gray-900 py-3 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+                      className="h-11 flex-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                     >
                       Clear
                     </button>
                   )}
                   <button
                     onClick={handleFilterApply}
-                    className={`${selectedFilter !== "all" ? 'flex-1' : 'w-full'} bg-primary text-white py-3 rounded-lg font-medium hover:bg-secondary transition-colors`}
+                    className={`${selectedFilter !== "all" ? 'flex-1' : 'w-full'} h-11 rounded-xl bg-primary text-sm font-semibold text-white hover:bg-secondary`}
                   >
                     Apply
                   </button>
@@ -2761,7 +2766,7 @@ export default function Inventory() {
                 <div className="flex gap-3 mt-6">
                   <button
                     onClick={() => setTogglePopupOpen(false)}
-                    className="flex-1 border border-gray-300 text-gray-900 py-3 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+                    className="h-11 flex-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     Back
                   </button>
@@ -3034,13 +3039,13 @@ export default function Inventory() {
             type="button"
             whileTap={{ scale: 0.96 }}
             onClick={() => setIsMenuOpen((prev) => !prev)}
-            className="flex items-center gap-2 rounded-full border border-[#ead6e3] bg-white/95 px-4 py-3 text-sm font-semibold text-secondary shadow-[0_18px_36px_-28px_rgba(126,56,102,0.45)]"
+            className="flex h-10 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-semibold text-white shadow-lg"
           >
             <span className="w-5 h-5 flex items-center justify-center">
               {isMenuOpen ? (
-                <X className="w-4 h-4 text-secondary" />
+                <X className="w-4 h-4 text-white" />
               ) : (
-                <Utensils className="w-4 h-4 text-primary" />
+                <Utensils className="w-4 h-4 text-white" />
               )}
             </span>
             <span>{isMenuOpen ? "Close" : "Menu"}</span>
