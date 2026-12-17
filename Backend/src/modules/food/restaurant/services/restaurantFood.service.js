@@ -10,6 +10,7 @@ import {
     hasFoodVariants,
     normalizeFoodVariantsInput
 } from '../../admin/services/foodVariant.service.js';
+import { extrasNeedApproval, normalizeFoodExtrasInput, serializeFoodExtras } from '../../admin/services/foodExtra.service.js';
 import {
     backfillLegacyCategoryWorkflow,
     categoryAllowsFoodType,
@@ -263,6 +264,7 @@ export async function createRestaurantFood(restaurantId, body = {}) {
 
     const { price, variants } = getCreateFoodPricing(body);
 
+    const extras = normalizeFoodExtrasInput(body.extras);
     const description = toStr(body.description);
     const image = await ensureLocalImageUrl(body.image || body.imageUrl || body.photoUrl || body.photo);
     const isAvailable = body.isAvailable !== false;
@@ -283,6 +285,7 @@ export async function createRestaurantFood(restaurantId, body = {}) {
             ? Number(body.otherPlatformGst)
             : null,
         variants,
+        extras,
         image,
         foodType,
         isAvailable,
@@ -337,6 +340,8 @@ export async function updateRestaurantFood(restaurantId, foodId, body = {}) {
             : null;
     }
     Object.assign(update, getUpdatedFoodPricing(existing, body));
+    // Left alone when absent, so an older app editing a dish doesn't wipe its extras.
+    if (body.extras !== undefined) update.extras = normalizeFoodExtrasInput(body.extras);
     if (body.isAvailable !== undefined) update.isAvailable = body.isAvailable !== false;
     if (body.isRecommended !== undefined) update.isRecommended = Boolean(body.isRecommended);
     if (body.preparationTime !== undefined) update.preparationTime = toStr(body.preparationTime);
@@ -359,7 +364,8 @@ export async function updateRestaurantFood(restaurantId, foodId, body = {}) {
     }
 
     const approvalRequiredKeys = ['name', 'description', 'price', 'variants', 'image', 'priceOnOtherPlatforms', 'otherPlatformGst', 'foodType', 'categoryId', 'categoryName'];
-    const shouldResubmitForApproval = Object.keys(update).some(key => approvalRequiredKeys.includes(key));
+    const shouldResubmitForApproval = Object.keys(update).some(key => approvalRequiredKeys.includes(key))
+        || (update.extras !== undefined && extrasNeedApproval(existing.extras, update.extras));
 
     if (shouldResubmitForApproval) {
         update.approvalStatus = 'pending';
@@ -539,6 +545,7 @@ export async function listRestaurantFoods(restaurantId, query = {}) {
         name: f.name,
         description: f.description || '',
         price: getFoodDisplayPrice(f),
+        extras: serializeFoodExtras(f.extras),
         image: resolveStoredUploadPath(f.image || ''),
         foodType: f.foodType || 'Non-Veg',
         isAvailable: f.isAvailable !== false,
@@ -623,6 +630,7 @@ export async function listPublicApprovedFoods(query = {}) {
         name: f.name,
         description: f.description || '',
         price: getFoodDisplayPrice(f),
+        extras: serializeFoodExtras(f.extras),
         image: resolveStoredUploadPath(f.image || ''),
         foodType: f.foodType || 'Non-Veg',
         isAvailable: f.isAvailable !== false,

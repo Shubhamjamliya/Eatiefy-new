@@ -63,6 +63,14 @@ const getFoodVariants = (item = {}) =>
     })
     .filter(Boolean);
 
+const createExtraDraft = (extra = {}) => ({
+  localId: String(extra?.id || extra?._id || `extra-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+  persistedId: String(extra?.id || extra?._id || ""),
+  name: String(extra?.name || ""),
+  price: extra?.price != null ? String(extra.price) : "",
+  isAvailable: extra?.isAvailable !== false,
+});
+
 const createVariantDraft = (variant = {}) => ({
   localId: String(variant?.id || variant?._id || `variant-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
   persistedId: String(variant?.id || variant?._id || ""),
@@ -116,6 +124,7 @@ export default function ItemDetailsScreen() {
   const [foodType, setFoodType] = useState("Non-Veg");
   const [basePrice, setBasePrice] = useState("");
   const [variants, setVariants] = useState([]);
+  const [extras, setExtras] = useState([]);
   const [preparationTime, setPreparationTime] = useState("");
   const [isRecommended, setIsRecommended] = useState(false);
   const [isInStock, setIsInStock] = useState(true);
@@ -144,6 +153,7 @@ export default function ItemDetailsScreen() {
       setFoodType(item.foodType === "Veg" ? "Veg" : "Non-Veg");
       const itemVariants = getFoodVariants(item);
       setVariants(itemVariants.map(createVariantDraft));
+      setExtras((item.extras || []).map(createExtraDraft));
       setBasePrice(itemVariants.length === 0 ? item.price?.toString() || "" : "");
       setPreparationTime(item.preparationTime || "");
       setIsRecommended(item.isRecommended || false);
@@ -361,7 +371,17 @@ export default function ItemDetailsScreen() {
         return;
       }
 
+      const extraPayload = extras
+        .map((e) => ({ ...(e.persistedId ? { _id: e.persistedId } : {}), name: String(e.name || "").trim(), price: Number(e.price), isAvailable: e.isAvailable }))
+        .filter((e) => e._id || e.name || e.price);
+      if (extraPayload.some((e) => !e.name || !Number.isFinite(e.price) || e.price <= 0)) {
+        toast.error("Each extra needs a name and a price");
+        setUploadingImages(false);
+        return;
+      }
+
       const body = {
+        extras: extraPayload,
         name: itemName.trim(),
         description: itemDescription.trim(),
         price: hasVariants ? undefined : parsedBasePrice,
@@ -412,6 +432,9 @@ export default function ItemDetailsScreen() {
   const updateVariant = (localId, field, value) => {
     setVariants((prev) => prev.map((v) => (v.localId === localId ? { ...v, [field]: value } : v)));
   };
+
+  const updateExtra = (localId, field, value) =>
+    setExtras((prev) => prev.map((e) => (e.localId === localId ? { ...e, [field]: value } : e)));
 
   const pureVeg = restaurantProfile?.pureVegRestaurant === true;
 
@@ -652,6 +675,52 @@ export default function ItemDetailsScreen() {
                 ) : (
                   <Text style={styles.variantSub}>No variants added. This item will use the base price only.</Text>
                 )}
+              </View>
+
+              <View style={styles.variantBox}>
+                <View style={styles.variantHead}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.variantTitle}>Extras</Text>
+                    <Text style={styles.variantSub}>Optional, added on top of this dish. For example Extra pav.</Text>
+                  </View>
+                  <Pressable onPress={() => setExtras((prev) => [...prev, createExtraDraft()])} style={styles.addVariantBtn}>
+                    <Plus size={14} color={pal.orange700} />
+                    <Text style={styles.addVariantText}>Add extra</Text>
+                  </Pressable>
+                </View>
+                {extras.map((extra) => (
+                  <View key={extra.localId} style={styles.variantRow}>
+                    <View style={{ flex: 1, gap: 12 }}>
+                      <TextInput
+                        value={extra.name}
+                        onChangeText={(t) => updateExtra(extra.localId, "name", t)}
+                        placeholder="Extra name, e.g. Extra pav"
+                        placeholderTextColor={pal.gray400}
+                        selectionColor={colors.primary}
+                        style={[styles.variantInput, inputFont]}
+                      />
+                      <View style={styles.inputWrap}>
+                        <TextInput
+                          value={extra.price}
+                          onChangeText={(t) => updateExtra(extra.localId, "price", cleanPrice(t))}
+                          keyboardType="decimal-pad"
+                          placeholder="Price"
+                          placeholderTextColor={pal.gray400}
+                          selectionColor={colors.primary}
+                          style={[styles.variantInput, inputFont, { paddingLeft: 32 }]}
+                        />
+                        <Text style={styles.rupee}>{"\u20B9"}</Text>
+                      </View>
+                      <View style={styles.stockRow}>
+                        <MenuSwitch value={extra.isAvailable} onValueChange={(v) => updateExtra(extra.localId, "isAvailable", v)} />
+                        <Text style={styles.stockText}>In stock</Text>
+                      </View>
+                    </View>
+                    <Pressable onPress={() => setExtras((prev) => prev.filter((e) => e.localId !== extra.localId))} style={styles.removeVariant}>
+                      <X size={16} color={pal.gray500} />
+                    </Pressable>
+                  </View>
+                ))}
               </View>
 
               <View>

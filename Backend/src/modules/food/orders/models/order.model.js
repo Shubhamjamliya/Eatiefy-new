@@ -7,6 +7,11 @@ const orderItemSchema = new mongoose.Schema(
         variantId: { type: String, trim: true, default: '' },
         variantName: { type: String, trim: true, default: '' },
         variantPrice: { type: Number, min: 0, default: 0 },
+        // Ticked extras; their price is already included in `price`.
+        extras: {
+            type: [{ _id: false, extraId: String, name: String, price: Number }],
+            default: []
+        },
         price: { type: Number, required: true, min: 0 },
         originalPrice: { type: Number, min: 0, default: null },
         quantity: { type: Number, required: true, min: 1 },

@@ -39,5 +39,25 @@ export const getFoodPriceLabel = (item = {}) => {
   return hasFoodVariants(item) ? `Starting from ₹${Math.round(price)}` : `₹${Math.round(price)}`
 }
 
-export const buildCartLineId = (itemId, variantId = "") =>
-  `${String(itemId || "")}::${String(variantId || "base")}`
+export const buildCartLineId = (itemId, variantId = "", extras = []) => {
+  const ticked = extras.map((e) => String(e.extraId)).sort().join(",")
+  return `${String(itemId || "")}::${String(variantId || "base")}${ticked ? `::${ticked}` : ""}`
+}
+
+export const getAvailableExtras = (item = {}) => (item?.extras || []).filter((e) => e.isAvailable !== false)
+
+const extrasTotal = (extras) => (extras || []).reduce((sum, e) => sum + (Number(e.price) || 0), 0)
+
+// A cart line's price includes its ticked extras; this swaps them for a new set.
+export const withExtras = (line, extras) => {
+  const change = extrasTotal(extras) - extrasTotal(line.extras)
+  const lineItemId = buildCartLineId(line.itemId || line.id, line.variantId, extras)
+  return {
+    ...line,
+    id: lineItemId,
+    lineItemId,
+    extras,
+    price: (Number(line.price) || 0) + change,
+    originalPrice: (Number(line.originalPrice) || Number(line.price) || 0) + change,
+  }
+}

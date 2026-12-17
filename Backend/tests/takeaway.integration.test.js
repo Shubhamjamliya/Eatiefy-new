@@ -27,6 +27,7 @@ const MEMORY_URI = replSet ? replSet.getUri('takeaway_test') : '';
 if (replSet) process.env.MONGODB_URI = MEMORY_URI;
 
 const oid = () => new mongoose.Types.ObjectId();
+const DISH_1 = new mongoose.Types.ObjectId().toString();
 
 let orderService, financeService, expiry, FoodOrder, FoodTransaction, FoodRestaurant;
 const ids = {};
@@ -61,6 +62,9 @@ before(async () => {
         zoneId: ids.zone, location: { type: 'Point', coordinates: [75.8577, 22.7196] },
         takeawaySettings: { isEnabled: true, payAtPickupEnabled: true },
     });
+    await mongoose.connection.collection('food_items').insertMany([
+        { _id: new mongoose.Types.ObjectId(DISH_1), restaurantId: ids.restaurant, name: 'Paneer Tikka', price: 200, approvalStatus: 'approved' },
+    ]);
     await mongoose.model('FoodUser').collection.insertOne({
         _id: ids.user, name: 'Customer', phone: '9000000002', role: 'USER', codEnabled: true, isActive: true,
     });
@@ -72,7 +76,7 @@ after(async () => {
     await replSet.stop();
 });
 
-const items = [{ itemId: 'i1', name: 'Paneer Tikka', price: 200, quantity: 1 }];
+const items = [{ itemId: DISH_1, name: 'Paneer Tikka', price: 200, quantity: 1 }];
 
 async function takeawayPricing() {
     const { pricing } = await orderService.calculateOrder(String(ids.user), {

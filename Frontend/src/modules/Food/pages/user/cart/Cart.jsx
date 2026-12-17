@@ -113,7 +113,7 @@ export default function Cart() {
     );
   }
 
-  const { cart, updateQuantity, addToCart, getCartCount, clearCart, cleanCartForRestaurant } = cartContext;
+  const { cart, updateQuantity, addToCart, getCartCount, clearCart, cleanCartForRestaurant, setLineExtras } = cartContext;
   const { getDefaultAddress, getDefaultPaymentMethod, setDefaultAddress, addresses, paymentMethods, userProfile } = useProfile()
   const { createOrder } = useOrders()
   const { openLocationSelector } = useLocationSelector()
@@ -1029,7 +1029,9 @@ export default function Cart() {
           name: item.name,
           price: item.price, // Price should already be in INR
           variantId: item.variantId || undefined,
-          variantName: item.variantName || undefined,
+          extras: item.extras?.length ? item.extras : undefined,
+          extras: item.extras?.length ? item.extras : undefined,
+        variantName: item.variantName || undefined,
           variantPrice: item.variantPrice || item.price,
           quantity: item.quantity || 1,
           image: item.image,
@@ -1514,7 +1516,9 @@ export default function Cart() {
           price: item.price,
           originalPrice: item.originalPrice ?? item.price,
           variantId: item.variantId || undefined,
-          variantName: item.variantName || undefined,
+          extras: item.extras?.length ? item.extras : undefined,
+          extras: item.extras?.length ? item.extras : undefined,
+        variantName: item.variantName || undefined,
           variantPrice: item.variantPrice || item.price,
           quantity: item.quantity || 1,
           image: item.image,
@@ -1584,6 +1588,7 @@ export default function Cart() {
         price: item.price,
         originalPrice: item.originalPrice ?? item.price,
         variantId: item.variantId || undefined,
+        extras: item.extras?.length ? item.extras : undefined,
         variantName: item.variantName || undefined,
         variantPrice: item.variantPrice || item.price,
         quantity: item.quantity || 1,
@@ -1651,7 +1656,9 @@ export default function Cart() {
           price: item.price,
           originalPrice: item.originalPrice ?? item.price,
           variantId: item.variantId || undefined,
-          variantName: item.variantName || undefined,
+          extras: item.extras?.length ? item.extras : undefined,
+          extras: item.extras?.length ? item.extras : undefined,
+        variantName: item.variantName || undefined,
           variantPrice: item.variantPrice || item.price,
           quantity: item.quantity || 1,
           image: item.image,
@@ -1738,6 +1745,7 @@ export default function Cart() {
         price: item.price,
         originalPrice: item.originalPrice ?? item.price,
         variantId: item.variantId || undefined,
+        extras: item.extras?.length ? item.extras : undefined,
         variantName: item.variantName || undefined,
         variantPrice: item.variantPrice || item.price,
         quantity: item.quantity || 1,
@@ -2440,6 +2448,29 @@ export default function Cart() {
                                   {item.variantName}
                                 </p>
                               ) : null}
+                              {(() => {
+                                const dish = moreRestaurantItems.find((d) => String(d.id || d._id) === String(item.itemId))
+                                const ticked = item.extras || []
+                                const offered = (dish?.extras || [])
+                                  .filter((e) => e.isAvailable !== false)
+                                  .map((e) => ({ extraId: String(e.id), name: e.name, price: e.price }))
+                                // Keeps already-ticked ones visible even before the menu loads.
+                                const rows = [...offered, ...ticked.filter((t) => !offered.some((o) => o.extraId === t.extraId))]
+                                return rows.map((row) => {
+                                  const on = ticked.some((t) => t.extraId === row.extraId)
+                                  return (
+                                    <label key={row.extraId} className="flex items-center gap-2 mt-1.5 cursor-pointer text-xs text-gray-600 dark:text-gray-400">
+                                      <input
+                                        type="checkbox"
+                                        className="h-4 w-4 accent-[var(--primary)]"
+                                        checked={on}
+                                        onChange={() => setLineExtras(item.id, on ? ticked.filter((t) => t.extraId !== row.extraId) : [...ticked, row])}
+                                      />
+                                      {row.name} +{RUPEE_SYMBOL}{Math.round(row.price)}
+                                    </label>
+                                  )
+                                })
+                              })()}
                             </div>
                           </div>
 

@@ -488,6 +488,15 @@ export default function FoodApproval() {
                     )}
                 </div>
 
+                {selectedRequest.extras?.length ? (
+                  <div>
+                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Extras</label>
+                    {selectedRequest.extras.map((extra) => (
+                      <p key={extra.id || extra.name} className="text-sm text-gray-700">{extra.name}: +₹{extra.price}</p>
+                    ))}
+                  </div>
+                ) : null}
+
                 {selectedRequest.description && (
                   <div className="col-span-full">
                     <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Description</label>

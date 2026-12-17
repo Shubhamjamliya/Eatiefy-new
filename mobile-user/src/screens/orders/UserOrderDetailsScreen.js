@@ -239,6 +239,9 @@ function UserOrderDetailsScreen() {
           description: item.description || "",
           isVeg: item.isVeg === true || item.foodType === "Veg",
           quantity: Math.max(1, Number(item.quantity || item.qty) || 1),
+          variantId: item.variantId || "",
+          variantName: item.variantName || "",
+          extras: item.extras || [],
           reorderIndex: index,
         };
       })

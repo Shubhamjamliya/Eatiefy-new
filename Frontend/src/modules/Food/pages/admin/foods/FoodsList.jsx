@@ -141,6 +141,7 @@ export default function FoodsList() {
               categoryName: f.categoryName || "",
               price: getFoodDisplayPrice(f),
               variants: getFoodVariants(f),
+              extras: f.extras || [],
               foodType: f.foodType || "Non-Veg",
               approvalStatus: f.approvalStatus || "approved",
               description: f.description || "",
@@ -794,6 +795,17 @@ export default function FoodsList() {
                       </div>
                     ))}
                   </div>
+                </div>
+              ) : null}
+              {selectedFood.extras?.length ? (
+                <div className="rounded-lg border border-slate-200 bg-white p-4">
+                  <p className="text-sm font-semibold text-slate-800 mb-2">Extras</p>
+                  {selectedFood.extras.map((extra) => (
+                    <div key={extra.id || extra.name} className="flex items-center justify-between text-sm text-slate-700">
+                      <span>{extra.name}</span>
+                      <span className="font-semibold text-slate-900">+{"\u20B9"}{extra.price}</span>
+                    </div>
+                  ))}
                 </div>
               ) : null}
               {selectedFood.description && (

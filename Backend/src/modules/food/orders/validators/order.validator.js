@@ -7,6 +7,11 @@ const orderItemSchema = z.object({
     variantId: z.string().optional(),
     variantName: z.string().optional(),
     variantPrice: z.coerce.number().min(0).optional(),
+    extras: z.array(z.object({
+        extraId: z.string().min(1),
+        name: z.string().optional(),
+        price: z.coerce.number().min(0).optional()
+    })).optional(),
     price: z.coerce.number().min(0),
     originalPrice: z.coerce.number().min(0).optional(),
     quantity: z.coerce.number().int().min(1),

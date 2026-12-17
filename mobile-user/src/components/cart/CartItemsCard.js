@@ -15,6 +15,41 @@ function VegBox({ isVeg }) {
   );
 }
 
+// Tick boxes under a dish: its available extras, each priced per unit.
+function LineExtras({ item, extras, onSetExtras, p }) {
+  const ticked = item.extras || [];
+  // Keeps already-ticked ones visible even before the menu loads.
+  const rows = [
+    ...extras.map((e) => ({ extraId: String(e.id), name: e.name, price: e.price })),
+    ...ticked.filter((t) => !extras.some((e) => String(e.id) === t.extraId)),
+  ];
+  if (!rows.length) return null;
+  return (
+    <View style={styles.extras}>
+      {rows.map((row) => {
+        const on = ticked.some((t) => t.extraId === row.extraId);
+        return (
+          <Pressable
+            key={row.extraId}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: on }}
+            onPress={() => onSetExtras(item.id, on ? ticked.filter((t) => t.extraId !== row.extraId) : [...ticked, row])}
+            style={styles.extraRow}
+          >
+            <View style={[styles.extraBox, { borderColor: on ? p.primary : tw.gray300, backgroundColor: on ? p.primary : "transparent" }]}>
+              {on ? <Text style={styles.tick}>{"\u2713"}</Text> : null}
+            </View>
+            <Text style={[styles.extraText, { color: p.t500 }]}>
+              {row.name} +{RUPEE}
+              {Math.round(row.price)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function CartLine({ item, restaurantData, onQuantity, p }) {
   const { originalDisplayPrice, displayPrice } = getLineDisplayPrices(item, restaurantData);
   const qty = item.quantity || 1;
@@ -81,13 +116,14 @@ function CartLine({ item, restaurantData, onQuantity, p }) {
   );
 }
 
-export default function CartItemsCard({ cart, restaurantData, onQuantity, onAddMore }) {
+export default function CartItemsCard({ cart, restaurantData, onQuantity, onAddMore, extrasByDish = {}, onSetExtras }) {
   const p = useCartPalette();
   return (
     <View style={[p.cardStyle, { paddingVertical: 16 }]}>
       {cart.map((item, index) => (
         <View key={item.id}>
           <CartLine item={item} restaurantData={restaurantData} onQuantity={onQuantity} p={p} />
+          <LineExtras item={item} extras={extrasByDish[String(item.itemId)] || []} onSetExtras={onSetExtras} p={p} />
           {index < cart.length - 1 ? (
             <DashedDivider color={p.isDark ? "rgba(31,41,55,0.4)" : tw.gray100} style={styles.dashed} />
           ) : null}
@@ -103,6 +139,11 @@ export default function CartItemsCard({ cart, restaurantData, onQuantity, onAddM
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 16 },
+  extras: { marginLeft: 32, marginTop: 8, gap: 6 },
+  extraRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 2 },
+  extraBox: { width: 16, height: 16, borderRadius: 4, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  tick: { color: "#ffffff", fontSize: 10, fontWeight: "700", lineHeight: 12 },
+  extraText: { fontSize: 12, fontWeight: "500" },
   vegBox: { width: 16, height: 16, borderWidth: 2, borderRadius: 2, alignItems: "center", justifyContent: "center" },
   vegDot: { width: 8, height: 8, borderRadius: 4 },
   middle: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 16 },

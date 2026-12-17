@@ -3,6 +3,7 @@ import { ValidationError } from '../../../../core/auth/errors.js';
 import { FoodRestaurant } from '../models/restaurant.model.js';
 import { FoodItem } from '../../admin/models/food.model.js';
 import { FoodCategory } from '../../admin/models/category.model.js';
+import { serializeFoodExtras } from '../../admin/services/foodExtra.service.js';
 import { getFoodDisplayPrice, serializeFoodVariants } from '../../admin/services/foodVariant.service.js';
 import { resolveStoredUploadPath } from '../../../../services/upload.service.js';
 
@@ -56,6 +57,7 @@ const buildMenuFromFoods = async (foods = []) => {
             otherPlatformGst: food.otherPlatformGst ?? null,
             variants: serializeFoodVariants(food.variants),
             variations: serializeFoodVariants(food.variants),
+            extras: serializeFoodExtras(food.extras),
             image: resolveStoredUploadPath(food.image || ''),
             foodType: food.foodType || 'Non-Veg',
             isAvailable: food.isAvailable !== false,

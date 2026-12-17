@@ -263,6 +263,7 @@ const populateRecommendedItems = async (restaurants = []) => {
 
         const { FoodItem } = await import('../../admin/models/food.model.js');
         const { getFoodDisplayPrice } = await import('../../admin/services/foodVariant.service.js');
+        const { serializeFoodExtras } = await import('../../admin/services/foodExtra.service.js');
 
         const items = await FoodItem.find({
             restaurantId: { $in: restaurantIds },
@@ -270,7 +271,7 @@ const populateRecommendedItems = async (restaurants = []) => {
             isAvailable: { $ne: false },
             approvalStatus: { $ne: 'rejected' }
         })
-            .select('name price variants image foodType isRecommended restaurantId')
+            .select('name price variants extras image foodType isRecommended restaurantId')
             .lean();
 
         for (const item of items) {
@@ -283,6 +284,7 @@ const populateRecommendedItems = async (restaurants = []) => {
                 _id: item._id,
                 name: item.name,
                 price: getFoodDisplayPrice(item),
+                extras: serializeFoodExtras(item.extras),
                 foodType: item.foodType === 'Veg' ? 'Veg' : 'Non-Veg',
                 image: resolveStoredUploadPath(item.image || ''),
                 imageUrl: resolveStoredUploadPath(item.image || ''),
@@ -318,6 +320,7 @@ const populatePreviewItems = async (restaurants = []) => {
 
         const { FoodItem } = await import('../../admin/models/food.model.js');
         const { getFoodDisplayPrice } = await import('../../admin/services/foodVariant.service.js');
+        const { serializeFoodExtras } = await import('../../admin/services/foodExtra.service.js');
 
         const grouped = await FoodItem.aggregate([
             {
@@ -337,6 +340,7 @@ const populatePreviewItems = async (restaurants = []) => {
                             name: '$name',
                             price: '$price',
                             variants: '$variants',
+                            extras: '$extras',
                             image: '$image',
                             foodType: '$foodType',
                             isRecommended: '$isRecommended',
@@ -361,6 +365,7 @@ const populatePreviewItems = async (restaurants = []) => {
                     variants: (Array.isArray(item.variants) ? item.variants : [])
                         .map((v) => ({ id: String(v._id || v.id || ''), name: String(v.name || '').trim(), price: Number(v.price) }))
                         .filter((v) => v.id && v.name && Number.isFinite(v.price) && v.price > 0),
+                    extras: serializeFoodExtras(item.extras),
                     priceOnOtherPlatforms: Number(item.priceOnOtherPlatforms) || null,
                     foodType: item.foodType === 'Veg' ? 'Veg' : 'Non-Veg',
                     image: resolveStoredUploadPath(item.image || ''),

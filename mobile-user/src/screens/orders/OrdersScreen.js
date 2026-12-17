@@ -192,6 +192,10 @@ function OrdersScreen() {
             description: item.description || "",
             isVeg: item.isVeg !== false,
             quantity: Math.max(1, Number(item.quantity) || 1),
+            itemId: item.itemId || item.id || item._id,
+            variantId: item.variantId || "",
+            variantName: item.variantName || "",
+            extras: item.extras || [],
             reorderIndex: index,
           };
         })

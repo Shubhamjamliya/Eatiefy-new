@@ -1,6 +1,6 @@
 // src/context/cart-context.jsx
 import { createContext, useContext, useEffect, useMemo, useState } from "react"
-import { buildCartLineId } from "@food/utils/foodVariants"
+import { buildCartLineId, withExtras } from "@food/utils/foodVariants"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -89,10 +89,15 @@ const normalizeCartData = (rawCart) => {
       const parsedVariantPrice = Number(
         item.variantPrice ?? item.variant?.price ?? item.price,
       )
+      const extras = Array.isArray(item.extras) ? item.extras : []
       const lineItemId =
         item.lineItemId ||
         item.cartLineId ||
-        buildCartLineId(baseItemId, variantId)
+        buildCartLineId(baseItemId, variantId, extras)
+      // Order history names carry the extras; the cart lists them separately.
+      const suffix = extras.map((e) => ` + ${e.name}`).join("")
+      const rawName = item.name || item.product?.name || "Item"
+      const name = suffix && rawName.endsWith(suffix) ? rawName.slice(0, -suffix.length) : rawName
 
       return {
         ...item,
@@ -103,7 +108,8 @@ const normalizeCartData = (rawCart) => {
         variantId: variantId ? String(variantId) : "",
         variantName,
         variantPrice: Number.isFinite(parsedVariantPrice) ? parsedVariantPrice : 0,
-        name: item.name || item.product?.name || "Item",
+        name,
+        extras,
         quantity:
           Number.isFinite(parsedQuantity) && parsedQuantity > 0
             ? Math.floor(parsedQuantity)
@@ -384,6 +390,18 @@ export function CartProvider({ children }) {
 
   const clearCart = () => setCart([])
 
+  // Ticking an extra on a cart line; merges with an identical line if there is one.
+  const setLineExtras = (lineId, extras) =>
+    setCart((prev) => {
+      const line = prev.find((i) => i.id === lineId)
+      if (!line) return prev
+      const updated = withExtras(line, extras)
+      const twin = prev.find((i) => i.id === updated.id && i.id !== lineId)
+      return twin
+        ? prev.filter((i) => i.id !== lineId).map((i) => (i.id === twin.id ? { ...i, quantity: i.quantity + line.quantity } : i))
+        : prev.map((i) => (i.id === lineId ? updated : i))
+    })
+
   const replaceCart = (items) => {
     const normalizedItems = normalizeCartData(items).filter((item) => {
       const quantity = Number(item?.quantity)
@@ -538,6 +556,7 @@ export function CartProvider({ children }) {
       clearCart,
       cleanCartForRestaurant,
       replaceCart,
+      setLineExtras,
     }),
     [cart, cartForAnimation, lastAddEvent, lastRemoveEvent]
   )

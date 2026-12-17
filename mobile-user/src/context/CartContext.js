@@ -7,8 +7,26 @@ import useLatest from "../hooks/useLatest";
 import { KEYS, store } from "../storage";
 import { useAuth } from "./AuthContext";
 
-export const buildCartLineId = (itemId, variantId = "") =>
-  `${String(itemId || "")}::${String(variantId || "base")}`;
+export const buildCartLineId = (itemId, variantId = "", extras = []) => {
+  const ticked = extras.map((e) => String(e.extraId)).sort().join(",");
+  return `${String(itemId || "")}::${String(variantId || "base")}${ticked ? `::${ticked}` : ""}`;
+};
+
+const extrasTotal = (extras) => (extras || []).reduce((sum, e) => sum + (Number(e.price) || 0), 0);
+
+// A line's price includes its ticked extras; this swaps them for a new set.
+export function withExtras(line, extras) {
+  const change = extrasTotal(extras) - extrasTotal(line.extras);
+  const lineItemId = buildCartLineId(line.itemId || line.id, line.variantId, extras);
+  return {
+    ...line,
+    id: lineItemId,
+    lineItemId,
+    extras,
+    price: (Number(line.price) || 0) + change,
+    originalPrice: (Number(line.originalPrice) || Number(line.price) || 0) + change,
+  };
+}
 
 export function normalizeCartData(rawCart) {
   if (!Array.isArray(rawCart)) return [];
@@ -43,7 +61,12 @@ export function normalizeCartData(rawCart) {
             ? item.variant.name
             : "";
       const parsedVariantPrice = Number(item.variantPrice ?? item.variant?.price ?? item.price);
-      const lineItemId = item.lineItemId || item.cartLineId || buildCartLineId(baseItemId, variantId);
+      const extras = Array.isArray(item.extras) ? item.extras : [];
+      const lineItemId = item.lineItemId || item.cartLineId || buildCartLineId(baseItemId, variantId, extras);
+      // Order history names carry the extras; the cart lists them separately.
+      const suffix = extras.map((e) => ` + ${e.name}`).join("");
+      const rawName = item.name || item.product?.name || "Item";
+      const name = suffix && rawName.endsWith(suffix) ? rawName.slice(0, -suffix.length) : rawName;
 
       return {
         ...item,
@@ -54,7 +77,8 @@ export function normalizeCartData(rawCart) {
         variantId: variantId ? String(variantId) : "",
         variantName,
         variantPrice: Number.isFinite(parsedVariantPrice) ? parsedVariantPrice : 0,
-        name: item.name || item.product?.name || "Item",
+        name,
+        extras,
         quantity: Number.isFinite(parsedQuantity) && parsedQuantity > 0 ? Math.floor(parsedQuantity) : 1,
         price: Number.isFinite(parsedPrice) ? parsedPrice : 0,
         restaurant: restaurantName,
@@ -274,6 +298,20 @@ export function CartProvider({ children }) {
     [recordRemove],
   );
 
+  // Ticking an extra on a cart line; merges with an identical line if there is one.
+  const setLineExtras = useCallback((lineId, extras) => {
+    const current = normalizeCartData(cartRef.current);
+    const line = current.find((i) => i.id === lineId);
+    if (!line) return;
+    const updated = withExtras(line, extras);
+    const twin = current.find((i) => i.id === updated.id && i.id !== lineId);
+    const next = twin
+      ? current.filter((i) => i.id !== lineId).map((i) => (i.id === twin.id ? { ...i, quantity: i.quantity + line.quantity } : i))
+      : current.map((i) => (i.id === lineId ? updated : i));
+    cartRef.current = next;
+    setCart(next);
+  }, []);
+
   const clearCart = useCallback(() => {
     cartRef.current = [];
     setCart([]);
@@ -331,6 +369,7 @@ export function CartProvider({ children }) {
       clearCart,
       replaceCart,
       cleanCartForRestaurant,
+      setLineExtras,
     };
   }, [
     cart,
@@ -344,6 +383,7 @@ export function CartProvider({ children }) {
     clearCart,
     replaceCart,
     cleanCartForRestaurant,
+    setLineExtras,
   ]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

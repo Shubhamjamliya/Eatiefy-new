@@ -54,6 +54,7 @@ import {
     normalizeFoodVariantsInput,
     serializeFoodVariants
 } from './foodVariant.service.js';
+import { normalizeFoodExtrasInput, serializeFoodExtras } from './foodExtra.service.js';
 
 const parseBooleanLike = (value, fieldName) => {
     if (typeof value === 'boolean') return value;
@@ -3298,6 +3299,7 @@ export async function getFoods(query) {
         price: getFoodDisplayPrice(f),
         variants: serializeFoodVariants(f.variants),
         variations: serializeFoodVariants(f.variants),
+        extras: serializeFoodExtras(f.extras),
         image: f.image || '',
         foodType: f.foodType || 'Non-Veg',
         isAvailable: f.isAvailable !== false,
@@ -3440,6 +3442,7 @@ export async function createFood(body) {
             ? Number(body.otherPlatformGst)
             : null,
         variants,
+        extras: normalizeFoodExtrasInput(body.extras),
         image: normalizeStoredUploadPath(body.image),
         foodType,
         isAvailable: body.isAvailable !== false,
@@ -3469,6 +3472,7 @@ export async function updateFood(id, body) {
     const pricingUpdate = getAdminFoodUpdatedPricing(doc.toObject(), body);
     if (pricingUpdate.price !== undefined) doc.price = pricingUpdate.price;
     if (pricingUpdate.variants !== undefined) doc.variants = pricingUpdate.variants;
+    if (body.extras !== undefined) doc.extras = normalizeFoodExtrasInput(body.extras);
     if (body.priceOnOtherPlatforms !== undefined) doc.priceOnOtherPlatforms = body.priceOnOtherPlatforms ? Number(body.priceOnOtherPlatforms) : null;
     if (body.otherPlatformGst !== undefined) {
         doc.otherPlatformGst = body.otherPlatformGst !== null && body.otherPlatformGst !== ''

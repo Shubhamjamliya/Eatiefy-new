@@ -35,6 +35,7 @@ import * as userWalletService from '../../user/services/userWallet.service.js';
 import * as financeService from './finance.service.js';
 import { withTransaction, sessionOpts } from '../../../../utils/dbTransaction.js';
 import { calculateOrderPricing } from './order-pricing.service.js';
+import { verifyOrderItems } from './order-items.service.js';
 import * as dispatchService from './order-dispatch.service.js';
 import { clearDeliveryOffersForOrder } from './order-dispatch.firebase.js';
 import * as deliveryService from './order-delivery.service.js';
@@ -245,8 +246,11 @@ export async function createOrder(userId, dto) {
     }
   }
 
+  // Never trust the app's prices: check every line against the menu.
+  const orderItems = await verifyOrderItems(dto.restaurantId, dto.items || []);
+
   // Ensure pricing is present and consistent.
-  const computedSubtotal = (dto.items || []).reduce((sum, item) => {
+  const computedSubtotal = orderItems.reduce((sum, item) => {
     const price = Number(item?.price);
     const qty = Number(item?.quantity);
     if (!Number.isFinite(price) || !Number.isFinite(qty)) return sum;
@@ -286,6 +290,12 @@ export async function createOrder(userId, dto) {
     normalizedPricing.total <= 0
   ) {
     normalizedPricing.total = computedTotal;
+  }
+  if (
+    normalizedPricing.subtotal < computedSubtotal - 1 ||
+    normalizedPricing.total < computedTotal - 1
+  ) {
+    throw new ValidationError("Order total does not match the items. Please refresh your cart and try again.");
   }
 
   const payment = {
@@ -369,7 +379,7 @@ export async function createOrder(userId, dto) {
     zoneId: dto.zoneId
       ? new mongoose.Types.ObjectId(dto.zoneId)
       : restaurant.zoneId,
-    items: dto.items,
+    items: orderItems,
     orderType,
     ...(deliveryAddress ? { deliveryAddress } : {}),
     customerName: dto.customerName || deliveryAddress?.fullName || "",

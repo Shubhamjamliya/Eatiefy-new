@@ -161,6 +161,7 @@ const normalizeItem = (item = {}) => {
     image: resolveItemImage(item) || normalizeImageUrl(typeof item.image === "string" ? item.image : ""),
     variants: getFoodVariants(item),
     variations: getFoodVariants(item),
+    extras: Array.isArray(item.extras) ? item.extras : [],
     isAvailable: item.isAvailable !== false,
     isRecommended,
     isSpicy,

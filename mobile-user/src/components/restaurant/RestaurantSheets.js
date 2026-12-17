@@ -182,6 +182,8 @@ export function ItemDetailSheet({
   restaurant,
   selectedVariantId,
   onSelectVariant,
+  pickedIds = [],
+  onToggleExtra,
   quantity,
   disabled,
   isFavorite,
@@ -199,6 +201,8 @@ export function ItemDetailSheet({
   const priceNum = Number(basePrice) || 0;
   const { discountAmount } = calculateBestDiscount(restaurant, item, priceNum);
   const discounted = Math.max(0, priceNum - discountAmount);
+  const extras = (item.extras || []).filter((e) => e.isAvailable !== false);
+  const extra = extras.reduce((sum, e) => sum + (pickedIds.includes(String(e.id)) ? e.price : 0), 0);
   const variantPrefix = withVariants ? `${variant?.name || "Default"} · ` : "";
   const isVeg = item.foodType === "Veg";
 
@@ -208,12 +212,12 @@ export function ItemDetailSheet({
       <>
         <Text style={styles.strike}>
           {RUPEE}
-          {Math.round(priceNum)}
+          {Math.round(priceNum + extra)}
         </Text>
         <Text style={styles.addPrice}>
           {variantPrefix}
           {RUPEE}
-          {Math.round(discounted)}
+          {Math.round(discounted + extra)}
         </Text>
       </>
     );
@@ -222,12 +226,12 @@ export function ItemDetailSheet({
       <>
         <Text style={styles.strike}>
           {RUPEE}
-          {Math.round(item.originalPrice)}
+          {Math.round(item.originalPrice + extra)}
         </Text>
         <Text style={styles.addPrice}>
           {variantPrefix}
           {RUPEE}
-          {Math.round(basePrice)}
+          {Math.round(priceNum + extra)}
         </Text>
       </>
     );
@@ -236,7 +240,7 @@ export function ItemDetailSheet({
       <Text style={styles.addPrice}>
         {variantPrefix}
         {RUPEE}
-        {Math.round(basePrice)}
+        {Math.round(priceNum + extra)}
       </Text>
     );
   }
@@ -338,6 +342,34 @@ export function ItemDetailSheet({
                 );
               })}
             </View>
+          </View>
+        ) : null}
+        {extras.length ? (
+          <View style={{ marginBottom: 16 }}>
+            <Text style={{ fontSize: 14, fontWeight: "600", marginBottom: 4, color: p.title }}>Add extras</Text>
+            {extras.map((e) => {
+              const ticked = pickedIds.includes(String(e.id));
+              return (
+                <Pressable
+                  key={e.id}
+                  onPress={() => onToggleExtra(String(e.id))}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: ticked }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 }}
+                >
+                  <View
+                    style={{
+                      height: 20, width: 20, borderRadius: 4, borderWidth: 2, alignItems: "center", justifyContent: "center",
+                      borderColor: ticked ? p.colors.primary : tw.gray300, backgroundColor: ticked ? p.colors.primary : "transparent",
+                    }}
+                  >
+                    {ticked ? <Text style={{ color: "#ffffff", fontSize: 12, fontWeight: "700", lineHeight: 14 }}>{"\u2713"}</Text> : null}
+                  </View>
+                  <Text style={{ flex: 1, fontSize: 14, color: p.title }}>{e.name}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: "600", color: p.title }}>+{RUPEE}{Math.round(e.price)}</Text>
+                </Pressable>
+              );
+            })}
           </View>
         ) : null}
       </ScrollView>

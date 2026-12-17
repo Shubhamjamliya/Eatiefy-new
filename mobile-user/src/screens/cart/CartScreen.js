@@ -90,7 +90,7 @@ export default function CartScreen() {
   const p = useCartPalette();
   const goBack = useAppBack();
   const { companyName, settings } = useAppSettings();
-  const { cart, updateQuantity, addToCart, clearCart, cleanCartForRestaurant } = useCart();
+  const { cart, updateQuantity, addToCart, clearCart, cleanCartForRestaurant, setLineExtras } = useCart();
   const { getDefaultAddress, setDefaultAddress, addresses, userProfile } = useProfile();
   const { upsertOrder } = useOrders();
   const {
@@ -429,6 +429,12 @@ export default function CartScreen() {
   }, [menuFetchId, cartEmpty]);
 
   const restaurantName = restaurantData?.name || cart[0]?.restaurant || "Restaurant";
+
+  // Extras each dish in the cart offers, from the same menu.
+  const extrasByDish = useMemo(
+    () => Object.fromEntries(moreRestaurantItems.map((i) => [String(i.id), (i.extras || []).filter((e) => e.isAvailable !== false)])),
+    [moreRestaurantItems],
+  );
 
   const handleAddMoreItemToCart = (item) => {
     const cartRestaurantId = cart[0]?.restaurantId || restaurantData?.restaurantId || restaurantData?._id || restaurantId;
@@ -914,6 +920,7 @@ export default function CartScreen() {
       if (!orderPricing.couponCode && appliedCoupon?.code) orderPricing.couponCode = appliedCoupon.code;
 
       const orderItems = cart.map((item) => ({
+        extras: item.extras?.length ? item.extras : undefined,
         itemId: item.itemId || item.id,
         name: item.name,
         price: item.price,
@@ -1185,6 +1192,8 @@ export default function CartScreen() {
             cart={cart}
             restaurantData={restaurantData}
             onQuantity={(id, qty) => updateQuantity(id, qty)}
+            extrasByDish={extrasByDish}
+            onSetExtras={setLineExtras}
             onAddMore={handleBack}
           />
 

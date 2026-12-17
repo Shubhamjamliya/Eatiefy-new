@@ -29,7 +29,7 @@ import { Button, Screen, Text, inputFont, toast } from "../../components/ui";
 import { API_BASE_URL } from "../../config";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { useAuth } from "../../context/AuthContext";
-import { useCart } from "../../context/CartContext";
+import { buildCartLineId, useCart, withExtras } from "../../context/CartContext";
 import { useAppLocation } from "../../context/LocationContext";
 import { useProfile } from "../../context/ProfileContext";
 import useLatest from "../../hooks/useLatest";
@@ -37,7 +37,6 @@ import { useAppBack } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 import {
-  buildCartLineId,
   calculateBestDiscount,
   calculateDistanceKm,
   formatDistanceKm,
@@ -60,7 +59,13 @@ const EMERALD = "#009966";
 const PAGE_SIZE = 20;
 const DEFAULT_FILTERS = { sortBy: null, vegNonVeg: null, highlyReordered: false, spicy: false };
 
-const lineIdFor = (item, variant = null) => buildCartLineId(item?.id || item?._id || "", variant?.id || variant?._id || "");
+const lineIdFor = (item, variant = null, extras = []) =>
+  buildCartLineId(item?.id || item?._id || "", variant?.id || variant?._id || "", extras);
+const extrasFor = (item) => (item?.extras || []).filter((e) => e.isAvailable !== false);
+const pickedExtras = (item, ids) =>
+  extrasFor(item)
+    .filter((e) => ids.includes(String(e.id)))
+    .map((e) => ({ extraId: String(e.id), name: e.name, price: e.price }));
 const variantFor = (item, preferredId = "") => {
   const variants = getFoodVariants(item);
   if (variants.length === 0) return null;
@@ -124,6 +129,7 @@ function RestaurantDetailsContent() {
   const [showItemDetail, setShowItemDetail] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [selectedVariantId, setSelectedVariantId] = useState("");
+  const [pickedIds, setPickedIds] = useState([]);
   const [showShareModal, setShowShareModal] = useState(false);
   const [sharePayload, setSharePayload] = useState(null);
   const [highlightedDishId, setHighlightedDishId] = useState(null);
@@ -459,7 +465,7 @@ function RestaurantDetailsContent() {
   const reviewsLabel = hasRating && reviewsCount > 0 ? `${reviewsCount.toLocaleString()}+ ratings` : "New";
 
   // ---- cart ----
-  const updateItemQuantity = (item, newQuantity, event = null, preferredVariant = null) => {
+  const updateItemQuantity = (item, newQuantity, event = null, preferredVariant = null, extras = []) => {
     if (!isAuthenticated) {
       toast.error("Please login to add items to cart");
       router.push({ pathname: "/login", params: { from: `/restaurants/${slug}` } });
@@ -474,7 +480,7 @@ function RestaurantDetailsContent() {
       return;
     }
     const variant = preferredVariant || getDefaultFoodVariant(item);
-    const lineItemId = lineIdFor(item, variant);
+    const lineItemId = lineIdFor(item, variant, extras);
     if (!restaurant || !restaurant.name) {
       toast.error("Restaurant information is missing. Please refresh the page.");
       return;
@@ -490,7 +496,7 @@ function RestaurantDetailsContent() {
       discountValue > 0
         ? Math.round(isFlatDiscount ? Math.max(0, priceNum - discountValue) : priceNum * (1 - discountValue / 100))
         : priceNum;
-    const cartItem = {
+    const baseLine = {
       id: lineItemId,
       lineItemId,
       itemId: item.id,
@@ -510,6 +516,7 @@ function RestaurantDetailsContent() {
       priceOnOtherPlatforms: item.priceOnOtherPlatforms || null,
       otherPlatformGst: item.otherPlatformGst ?? null,
     };
+    const cartItem = withExtras(baseLine, extras);
     const sourcePosition = sourceFromEvent(event);
     const productInfo = { id: lineItemId, name: item.name, imageUrl: item.image };
 
@@ -672,6 +679,7 @@ function RestaurantDetailsContent() {
   const openItem = (item) => {
     setSelectedItem(item);
     setSelectedVariantId(getDefaultFoodVariant(item)?.id || "");
+    setPickedIds([]);
     setShowItemDetail(true);
   };
 
@@ -1107,8 +1115,19 @@ function RestaurantDetailsContent() {
       );
     }
     const item = row.item;
-    const quantity = getDishQuantity(item);
+    // A dish with extras can be in the cart several ways: count them all, and ask again on add.
+    const hasExtras = extrasFor(item).length > 0;
+    const dishLines = hasExtras
+      ? cart.filter((l) => l.restaurant === restaurantName && String(l.itemId) === String(item.id || item._id))
+      : [];
+    const quantity = hasExtras ? dishLines.reduce((n, l) => n + l.quantity, 0) : getDishQuantity(item);
     const disabled = shouldShowGrayscale || isRestaurantOffline;
+    const addOne = (e) => (hasExtras ? openItem(item) : updateItemQuantity(item, quantity + 1, e));
+    const removeOne = (e) => {
+      if (!hasExtras) return updateItemQuantity(item, Math.max(0, quantity - 1), e);
+      const line = dishLines[dishLines.length - 1];
+      return line && updateQuantity(line.id, line.quantity - 1);
+    };
     return (
       <View style={{ paddingHorizontal: 16 }}>
       <DishCard
@@ -1120,9 +1139,9 @@ function RestaurantDetailsContent() {
         isFavorite={isDishFavorite(item.id || item._id, restaurantKeyId)}
         highlighted={highlightedDishId === (item.id || item._id)}
         onPress={() => openItem(item)}
-        onAdd={(e) => !disabled && updateItemQuantity(item, 1, e)}
-        onIncrement={(e) => !disabled && updateItemQuantity(item, quantity + 1, e)}
-        onDecrement={(e) => !disabled && updateItemQuantity(item, Math.max(0, quantity - 1), e)}
+        onAdd={(e) => !disabled && addOne(e)}
+        onIncrement={(e) => !disabled && addOne(e)}
+        onDecrement={(e) => !disabled && removeOne(e)}
         onBookmark={() => handleBookmarkClick(item)}
         onShare={() => (s.isRec ? handleSystemShare(item) : openShareModal(dishSharePayload(item)))}
       />
@@ -1131,7 +1150,8 @@ function RestaurantDetailsContent() {
   };
 
   const selectedVariant = selectedItem ? variantFor(selectedItem, selectedVariantId) : null;
-  const selectedQty = selectedItem ? getDishQuantity(selectedItem, selectedVariantId) : 0;
+  const selectedPicks = selectedItem ? pickedExtras(selectedItem, pickedIds) : [];
+  const selectedQty = selectedItem ? quantities[lineIdFor(selectedItem, selectedVariant, selectedPicks)] || 0 : 0;
 
   return (
     <Screen background={pageBg}>
@@ -1163,15 +1183,17 @@ function RestaurantDetailsContent() {
         restaurant={restaurant}
         selectedVariantId={selectedVariantId}
         onSelectVariant={setSelectedVariantId}
+        pickedIds={pickedIds}
+        onToggleExtra={(id) => setPickedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
         quantity={selectedQty}
         disabled={shouldShowGrayscale}
         isFavorite={selectedItem ? isDishFavorite(selectedItem.id || selectedItem._id, restaurantKeyId) : false}
         onBookmark={() => selectedItem && handleBookmarkClick(selectedItem)}
-        onDecrement={(e) => !shouldShowGrayscale && updateItemQuantity(selectedItem, Math.max(0, selectedQty - 1), e, selectedVariant)}
-        onIncrement={(e) => !shouldShowGrayscale && updateItemQuantity(selectedItem, selectedQty + 1, e, selectedVariant)}
+        onDecrement={(e) => !shouldShowGrayscale && updateItemQuantity(selectedItem, Math.max(0, selectedQty - 1), e, selectedVariant, selectedPicks)}
+        onIncrement={(e) => !shouldShowGrayscale && updateItemQuantity(selectedItem, selectedQty + 1, e, selectedVariant, selectedPicks)}
         onAddItem={(e) => {
           if (shouldShowGrayscale) return;
-          updateItemQuantity(selectedItem, selectedQty + 1, e, selectedVariant);
+          updateItemQuantity(selectedItem, selectedQty + 1, e, selectedVariant, selectedPicks);
           setShowItemDetail(false);
         }}
       />

@@ -23,6 +23,8 @@ try {
 const opts = { skip: skipReason || false };
 
 const oid = () => new mongoose.Types.ObjectId();
+const DISH_1 = new mongoose.Types.ObjectId().toString();
+const DISH_2 = new mongoose.Types.ObjectId().toString();
 const round2 = (n) => Math.round(n * 100) / 100;
 
 let orderService, adminService, earnings, FoodOrder, FoodTransaction, FoodOffer;
@@ -76,6 +78,10 @@ before(async () => {
         _id: ids.restaurant, restaurantName: 'Test Kitchen', status: 'approved', isAcceptingOrders: true,
         zoneId: ids.zone, location: { type: 'Point', coordinates: [REST.lng, REST.lat] },
     });
+    await mongoose.connection.collection('food_items').insertMany([
+        { _id: new mongoose.Types.ObjectId(DISH_1), restaurantId: ids.restaurant, name: 'Paneer Tikka', price: 200, approvalStatus: 'approved' },
+        { _id: new mongoose.Types.ObjectId(DISH_2), restaurantId: ids.restaurant, name: 'Naan', price: 50, approvalStatus: 'approved' },
+    ]);
     await mongoose.model('FoodDeliveryPartner').collection.insertOne({
         _id: ids.rider, name: 'Rider', phone: '9000000001', status: 'approved', availabilityStatus: 'online',
         zoneId: ids.zone, lastLat: REST.lat, lastLng: REST.lng,
@@ -92,8 +98,8 @@ after(async () => {
 });
 
 const items = [
-    { itemId: 'i1', name: 'Paneer Tikka', price: 200, quantity: 1 },
-    { itemId: 'i2', name: 'Naan', price: 50, quantity: 2 },
+    { itemId: DISH_1, name: 'Paneer Tikka', price: 200, quantity: 1 },
+    { itemId: DISH_2, name: 'Naan', price: 50, quantity: 2 },
 ];
 const address = {
     fullName: 'Customer', phone: '9000000002', street: 'MG Road', city: 'Indore', state: 'MP', zipCode: '452001',

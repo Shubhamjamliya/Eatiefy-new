@@ -40,6 +40,14 @@ const getUploadErrorMessage = (error, fileName = "image") => {
   return `Failed to upload ${fileName}: ${message}`
 }
 
+const createExtraDraft = (extra = {}) => ({
+  localId: String(extra?.id || extra?._id || `extra-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+  persistedId: String(extra?.id || extra?._id || ""),
+  name: String(extra?.name || ""),
+  price: extra?.price != null ? String(extra.price) : "",
+  isAvailable: extra?.isAvailable !== false,
+})
+
 const createVariantDraft = (variant = {}) => ({
   localId: String(variant?.id || variant?._id || `variant-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
   persistedId: String(variant?.id || variant?._id || ""),
@@ -71,6 +79,7 @@ export default function ItemDetailsPage() {
   const [foodType, setFoodType] = useState("Non-Veg")
   const [basePrice, setBasePrice] = useState("")
   const [variants, setVariants] = useState([])
+  const [extras, setExtras] = useState([])
   const [preparationTime, setPreparationTime] = useState("")
   const [gst, setGst] = useState("5.0")
   const [isRecommended, setIsRecommended] = useState(false)
@@ -126,6 +135,7 @@ export default function ItemDetailsPage() {
     setFoodType(item.foodType === "Veg" ? "Veg" : "Non-Veg")
     const itemVariants = getFoodVariants(item)
     setVariants(itemVariants.map(createVariantDraft))
+    setExtras((item.extras || []).map(createExtraDraft))
     setBasePrice(itemVariants.length === 0 ? item.price?.toString() || "" : "")
     setPreparationTime(item.preparationTime || "")
     setGst(item.gst?.toString() || "5.0")
@@ -667,6 +677,15 @@ export default function ItemDetailsPage() {
         price: variant.price,
       }))
 
+      const extraPayload = extras
+        .map((e) => ({ ...(e.persistedId ? { _id: e.persistedId } : {}), name: String(e.name || "").trim(), price: Number(e.price), isAvailable: e.isAvailable }))
+        .filter((e) => e._id || e.name || e.price)
+      if (extraPayload.some((e) => !e.name || !Number.isFinite(e.price) || e.price <= 0)) {
+        toast.error("Each extra needs a name and a price")
+        setUploadingImages(false)
+        return
+      }
+
       // Create/update FoodItem in DB (single call per explicit Save; no autosave spam)
       let itemId
       if (isNewItem) {
@@ -675,6 +694,7 @@ export default function ItemDetailsPage() {
           description: itemDescription.trim(),
           price: hasVariants ? undefined : parsedBasePrice,
           variants: variantPayload,
+          extras: extraPayload,
           image: allImageUrls.length > 0 ? allImageUrls[0] : "",
           foodType: foodType,
           isAvailable: isInStock,
@@ -698,6 +718,7 @@ export default function ItemDetailsPage() {
           description: itemDescription.trim(),
           price: hasVariants ? undefined : parsedBasePrice,
           variants: variantPayload,
+          extras: extraPayload,
           image: allImageUrls.length > 0 ? allImageUrls[0] : "",
           foodType: foodType,
           isAvailable: isInStock,
@@ -758,6 +779,9 @@ export default function ItemDetailsPage() {
       ),
     )
   }
+
+  const updateExtra = (localId, field, value) =>
+    setExtras((prev) => prev.map((e) => (e.localId === localId ? { ...e, [field]: value } : e)))
 
   const handleAddVariant = () => {
     setVariants((prev) => [...prev, createVariantDraft()])
@@ -1138,6 +1162,53 @@ export default function ItemDetailsPage() {
                 ) : (
                   <p className="text-xs text-gray-500">No variants added. This item will use the base price only.</p>
                 )}
+              </div>
+
+              <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">Extras</p>
+                    <p className="text-xs text-gray-500">Optional, added on top of this dish. For example Extra pav.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setExtras((prev) => [...prev, createExtraDraft()])}
+                    className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-100"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add extra
+                  </button>
+                </div>
+                {extras.map((extra) => (
+                  <div key={extra.localId} className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={extra.name}
+                      onChange={(e) => updateExtra(extra.localId, "name", e.target.value)}
+                      placeholder="Extra name"
+                      className="flex-1 min-w-[140px] px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white"
+                    />
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={extra.price}
+                      onChange={(e) => updateExtra(extra.localId, "price", e.target.value.replace(/[^0-9.]/g, ""))}
+                      placeholder={"Price \u20B9"}
+                      className="w-24 px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white"
+                    />
+                    <label className="flex items-center gap-1 text-xs text-gray-600">
+                      <input type="checkbox" checked={extra.isAvailable} onChange={(e) => updateExtra(extra.localId, "isAvailable", e.target.checked)} />
+                      In stock
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setExtras((prev) => prev.filter((e) => e.localId !== extra.localId))}
+                      className="h-10 w-10 rounded-full border border-gray-200 bg-white text-gray-500 hover:bg-gray-100 flex items-center justify-center"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
               </div>
 
               {/* Preparation Time */}
