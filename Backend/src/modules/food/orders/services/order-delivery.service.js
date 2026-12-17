@@ -5,6 +5,7 @@ import { FoodTransaction } from '../models/foodTransaction.model.js';
 import { FoodDeliveryPartner } from '../../delivery/models/deliveryPartner.model.js';
 import { FoodDeliveryCashDeposit } from '../../delivery/models/foodDeliveryCashDeposit.model.js';
 import { FoodDeliveryCashLimit } from '../../admin/models/deliveryCashLimit.model.js';
+import { FoodBusinessSettings } from '../../admin/models/businessSettings.model.js';
 import {
   ACTIVE_DELIVERY_ORDER_STATUSES,
   acquireDeliveryAcceptanceLock,
@@ -1205,6 +1206,16 @@ export async function completeDelivery(orderId, deliveryPartnerId, body = {}) {
 
   if (!order.deliveryVerification) order.deliveryVerification = {};
   if (!order.deliveryVerification.dropOtp) order.deliveryVerification.dropOtp = { required: false, verified: false };
+
+  // With "Mark as Delivered" switched off the handover OTP cannot be skipped, even by an older app.
+  // The message must not contain "delivered": the rider apps read that as already completed.
+  const { dropOtp } = order.deliveryVerification;
+  if (!dropOtp.verified && (isOtpBypassed || !dropOtp.required)) {
+    const settings = await FoodBusinessSettings.findOne().select('deliveryMarkDelivered').lean();
+    if (settings?.deliveryMarkDelivered === false) {
+      throw new ValidationError("Direct completion is turned off. Enter the customer's handover OTP to finish this order.");
+    }
+  }
 
   if (
     otp &&

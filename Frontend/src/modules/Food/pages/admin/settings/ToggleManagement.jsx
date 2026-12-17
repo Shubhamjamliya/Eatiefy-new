@@ -11,6 +11,7 @@ const TOGGLE_LABELS = {
   restaurantRegistration: "Restaurant registration",
   deliveryRegistration: "Delivery partner registration",
   deliverySimulation: "Delivery simulation",
+  deliveryMarkDelivered: "Mark as Delivered",
 };
 
 export default function ToggleManagement() {
@@ -25,6 +26,7 @@ export default function ToggleManagement() {
     restaurantRegistration: true,
     deliveryRegistration: true,
     deliverySimulation: false,
+    deliveryMarkDelivered: true,
   });
 
   const codSaveTimerRef = useRef(null);
@@ -52,6 +54,7 @@ export default function ToggleManagement() {
           restaurantRegistration: settings.restaurantRegistration !== false,
           deliveryRegistration: settings.deliveryRegistration !== false,
           deliverySimulation: settings.deliverySimulation === true,
+          deliveryMarkDelivered: settings.deliveryMarkDelivered !== false,
         }));
       }
     } catch (error) {
@@ -287,6 +290,31 @@ export default function ToggleManagement() {
                     <span
                       className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
                         toggles.deliveryRegistration ? "translate-x-5" : "translate-x-0"
+                      }`}
+                    />
+                  )}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between border border-slate-100 p-4 rounded-xl bg-slate-50/50">
+                <div>
+                  <p className="text-sm font-semibold text-slate-800">Mark as Delivered</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Let riders finish an order without the customer's handover OTP (delivery app and web).</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isSaving("deliveryMarkDelivered")}
+                  onClick={() => handleToggleChange("deliveryMarkDelivered")}
+                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-60 ${
+                    toggles.deliveryMarkDelivered ? "bg-blue-600" : "bg-slate-200"
+                  }`}
+                >
+                  {isSaving("deliveryMarkDelivered") ? (
+                    <Loader2 className="absolute inset-0 m-auto h-3.5 w-3.5 animate-spin text-white" />
+                  ) : (
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        toggles.deliveryMarkDelivered ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
                   )}

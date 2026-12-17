@@ -183,6 +183,7 @@ export async function updateBusinessToggles(req, res, next) {
             restaurantRegistration,
             deliveryRegistration,
             deliverySimulation,
+            deliveryMarkDelivered,
         } = req.body || {};
 
         let settings = await FoodBusinessSettings.findOne();
@@ -213,6 +214,9 @@ export async function updateBusinessToggles(req, res, next) {
         }
         if (deliverySimulation !== undefined) {
             settings.deliverySimulation = Boolean(deliverySimulation);
+        }
+        if (deliveryMarkDelivered !== undefined) {
+            settings.deliveryMarkDelivered = Boolean(deliveryMarkDelivered);
         }
 
         await settings.save();

@@ -44,6 +44,12 @@ export async function getSimulationEnabled() {
   return res?.data?.deliverySimulation === true;
 }
 
+// Admin toggle "Mark as Delivered" (finishing without the handover OTP). Never cached, as above.
+export async function getMarkDeliveredEnabled() {
+  const res = await publicGetOnce("/food/admin/business-settings/public", { noCache: true, skipAuthRefresh: true });
+  return res?.data?.deliveryMarkDelivered !== false;
+}
+
 // GET /app-config/delivery_app -> {primaryColor, secondaryColor, logoUrl, fontFamily}. 404 in production
 // today ("Config not found"); callers keep the default theme on error.
 export function getAppConfig(appName = "delivery_app") {

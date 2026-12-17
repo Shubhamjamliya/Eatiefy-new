@@ -48,7 +48,9 @@ const businessSettingsSchema = new mongoose.Schema(
         restaurantRegistration: { type: Boolean, default: true },
         deliveryRegistration: { type: Boolean, default: true },
         // Shows the test simulation button in the delivery app (to every rider while on).
-        deliverySimulation: { type: Boolean, default: false }
+        deliverySimulation: { type: Boolean, default: false },
+        // Lets riders finish an order without the customer's handover OTP ("Mark as Delivered").
+        deliveryMarkDelivered: { type: Boolean, default: true }
     },
     { timestamps: true }
 );

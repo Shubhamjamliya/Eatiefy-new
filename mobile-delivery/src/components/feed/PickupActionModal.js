@@ -149,9 +149,11 @@ export default function PickupActionModal({
                   onConfirm={onReachedPickup}
                   color={colors.primary}
                 />
-                <View style={styles.markWrap}>
-                  <MarkDeliveredButton onPress={() => onMarkDelivered?.(order)} />
-                </View>
+                {onMarkDelivered && (
+                  <View style={styles.markWrap}>
+                    <MarkDeliveredButton onPress={() => onMarkDelivered(order)} />
+                  </View>
+                )}
               </View>
             ) : (
               <View>
@@ -211,9 +213,11 @@ export default function PickupActionModal({
                   </>
                 ) : null}
 
-                <View style={styles.markWrap}>
-                  <MarkDeliveredButton onPress={() => onMarkDelivered?.(order)} />
-                </View>
+                {onMarkDelivered && (
+                  <View style={styles.markWrap}>
+                    <MarkDeliveredButton onPress={() => onMarkDelivered(order)} />
+                  </View>
+                )}
               </View>
             )}
 

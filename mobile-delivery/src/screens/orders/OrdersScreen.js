@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { Pressable, SectionList, StyleSheet, View } from "react-native";
 import OrderInfo from "../../components/orders/OrderInfo";
 import { dvCard } from "../../components/pocket/common";
+import useMarkDeliveredEnabled from "../../components/shell/useMarkDeliveredEnabled";
 import useShellActions from "../../components/shell/useShellActions";
 import { Screen, Text } from "../../components/ui";
 import { useDelivery } from "../../context/DeliveryContext";
@@ -54,13 +55,15 @@ function AcceptedCard({ order, onOpen, onMarkDelivered }) {
           </Text>
         </View>
         <View style={styles.footRight}>
-          <Pressable
-            onPress={() => onMarkDelivered(order)}
-            style={({ pressed }) => [styles.deliveredBtn, pressed && { transform: [{ scale: 0.95 }] }]}
-          >
-            <CheckCircle2 size={14} color="#ffffff" />
-            <Text style={styles.deliveredText}>MARK DELIVERED</Text>
-          </Pressable>
+          {onMarkDelivered && (
+            <Pressable
+              onPress={() => onMarkDelivered(order)}
+              style={({ pressed }) => [styles.deliveredBtn, pressed && { transform: [{ scale: 0.95 }] }]}
+            >
+              <CheckCircle2 size={14} color="#ffffff" />
+              <Text style={styles.deliveredText}>MARK DELIVERED</Text>
+            </Pressable>
+          )}
           <Text style={styles.openText}>Open →</Text>
         </View>
       </View>
@@ -79,6 +82,9 @@ function EmptyCard({ text }) {
 export default function OrdersScreen() {
   const { incomingOrders = [], acceptedOrders = [], orderCapacity = {} } = useDelivery();
   const { acceptOrder, passOrder, openOrder, markDelivered } = useShellActions();
+
+  const markDeliveredEnabled = useMarkDeliveredEnabled(acceptedOrders.length);
+  const onMarkDelivered = markDeliveredEnabled ? markDelivered : undefined;
 
   const capacity = orderCapacity || {};
   const limit = Number(capacity.effectiveLimit || 1);
@@ -140,7 +146,7 @@ export default function OrdersScreen() {
           section.key === "offers" ? (
             <OfferCard order={item} canAccept={canAccept} onAccept={handleAccept} onPass={passOrder} />
           ) : (
-            <AcceptedCard order={item} onOpen={openOrder} onMarkDelivered={markDelivered} />
+            <AcceptedCard order={item} onOpen={openOrder} onMarkDelivered={onMarkDelivered} />
           )
         }
       />

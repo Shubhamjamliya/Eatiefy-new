@@ -24,6 +24,7 @@ import Text, { useScopedFont } from "../ui/Text";
 import { toast } from "../ui/Toast";
 import { useTabBarHeight } from "./DeliveryTabBar";
 import { closeVerification, openVerification, setModalMinimized, useShellState } from "./shellStore";
+import useMarkDeliveredEnabled from "./useMarkDeliveredEnabled";
 import useShellActions from "./useShellActions";
 
 const NAV_GAP = 11; // web overlays end at bottom-[92px]; the nav is ~81 px tall
@@ -89,6 +90,9 @@ export default function ShellOverlays() {
   const incomingOrder = visibleOffer; // already hidden while orderCapacity.canAcceptMore === false
   const offerKey = incomingOrder ? getOrderMongoId(incomingOrder) || getOrderAcceptId(incomingOrder) : "";
 
+  const markDeliveredEnabled = useMarkDeliveredEnabled(`${tripStatus}:${getOrderMongoId(activeOrder) || ""}`);
+  const onMarkDelivered = markDeliveredEnabled ? markDelivered : undefined;
+
   // Auto-restore the panel when the phase, the verification state or the offer changes.
   useEffect(() => {
     setModalMinimized(false);
@@ -123,7 +127,7 @@ export default function ShellOverlays() {
           eta={eta}
           onReachedPickup={reachPickup}
           onPickedUp={(otp) => pickUpOrder(otp)}
-          onMarkDelivered={markDelivered}
+          onMarkDelivered={onMarkDelivered}
           onMinimize={minimize}
         />
       ) : null}
@@ -135,7 +139,7 @@ export default function ShellOverlays() {
           distanceToTarget={distanceToTarget}
           eta={eta}
           onArrive={reachDrop}
-          onMarkDelivered={markDelivered}
+          onMarkDelivered={onMarkDelivered}
           onMinimize={minimize}
         />
       ) : null}

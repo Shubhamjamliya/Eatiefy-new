@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useDeliveryStore } from '@/modules/DeliveryV2/store/useDeliveryStore';
 import { useProximityCheck } from '@/modules/DeliveryV2/hooks/useProximityCheck';
 import { useOrderManager } from '@/modules/DeliveryV2/hooks/useOrderManager';
+import { useMarkDeliveredEnabled } from '@/modules/DeliveryV2/hooks/useMarkDeliveredEnabled';
 import { useDeliveryNotificationContext } from '@food/context/DeliveryNotificationContext';
 import { deliveryAPI } from '@food/api';
 import {
@@ -1291,6 +1292,9 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
     setShowVerification(true);
   }, [activeOrder, setActiveOrder]);
 
+  const markDeliveredEnabled = useMarkDeliveredEnabled(`${currentTab}:${getOrderMongoId(activeOrder) || ''}`);
+  const onMarkDelivered = markDeliveredEnabled ? handleTriggerMarkDelivered : undefined;
+
   // Handle auto-killed order reasoning
   useEffect(() => {
     if (autoKilledOrder) {
@@ -1711,7 +1715,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
              onAccept={handleAcceptOffer}
              onPass={handlePassOffer}
              onOpen={handleOpenAcceptedOrder}
-             onMarkDelivered={handleTriggerMarkDelivered}
+             onMarkDelivered={onMarkDelivered}
            />
          ) : (
            <ProfileV2 />
@@ -1790,7 +1794,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                     eta={eta}
                     onReachedPickup={reachPickup} 
                     onPickedUp={(billImageUrl, otp) => pickUpOrder(billImageUrl, otp)} 
-                    onMarkDelivered={handleTriggerMarkDelivered}
+                    onMarkDelivered={onMarkDelivered}
                     onMinimize={() => setIsModalMinimized(true)}
                   />
                 )}
@@ -1880,16 +1884,18 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                            )}
                         </div>
                         <ActionSlider label="Slide to Arrive" successLabel="Arrived ✓" disabled={!isWithinRange} onConfirm={reachDrop} color="bg-blue-600" />
-                        <div className="w-full pt-3">
-                          <button
-                            type="button"
-                            onClick={() => handleTriggerMarkDelivered(activeOrder)}
-                            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs uppercase tracking-wider active:scale-95 transition-all shadow-xs"
-                          >
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                            <span>Mark as Delivered</span>
-                          </button>
-                        </div>
+                        {onMarkDelivered && (
+                          <div className="w-full pt-3">
+                            <button
+                              type="button"
+                              onClick={() => onMarkDelivered(activeOrder)}
+                              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs uppercase tracking-wider active:scale-95 transition-all shadow-xs"
+                            >
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                              <span>Mark as Delivered</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <button 

@@ -110,9 +110,11 @@ export function DropCard({ order, isWithinRange, distanceToTarget, eta, onArrive
           onConfirm={onArrive}
           color={colors.primary}
         />
-        <View style={styles.markWrap}>
-          <MarkDeliveredButton onPress={() => onMarkDelivered?.(order)} />
-        </View>
+        {onMarkDelivered && (
+          <View style={styles.markWrap}>
+            <MarkDeliveredButton onPress={() => onMarkDelivered(order)} />
+          </View>
+        )}
       </ScrollView>
     </View>
     </View>
