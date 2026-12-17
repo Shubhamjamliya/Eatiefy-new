@@ -83,5 +83,5 @@ const styles = StyleSheet.create({
   editor: { marginTop: 16 },
   label: { fontSize: 12, fontWeight: "500", marginBottom: 6 },
   input: { borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 },
-  hint: { fontSize: 11, marginTop: 12 },
+  hint: { fontSize: 12, marginTop: 12 },
 });

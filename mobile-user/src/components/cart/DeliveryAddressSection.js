@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   savedText: { fontSize: 14, marginTop: 4, paddingRight: 16 },
   gpsRow: { marginTop: 4, flexDirection: "row" },
   gpsBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1 },
-  gpsText: { fontSize: 10, fontWeight: "600" },
+  gpsText: { fontSize: 12, fontWeight: "600" },
   selectHint: { fontSize: 14, fontWeight: "500", marginTop: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
   chip: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999 },
@@ -192,6 +192,6 @@ const styles = StyleSheet.create({
   addrLabel: { fontSize: 14, fontWeight: "700" },
   addrText: { fontSize: 12, marginTop: 4 },
   selectedBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
-  selectedText: { fontSize: 10, fontWeight: "700", color: "#ffffff", letterSpacing: 0.5 },
+  selectedText: { fontSize: 12, fontWeight: "700", color: "#ffffff" },
   chevron: { padding: 8, borderRadius: 999 },
 });

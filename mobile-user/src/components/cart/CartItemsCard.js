@@ -2,7 +2,7 @@
 import { Minus, Plus } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppImage, Text } from "../ui";
-import { shadow, tw } from "../../theme/tokens";
+import { tw } from "../../theme/tokens";
 import { getLineDisplayPrices, RUPEE } from "../../screens/cart/cartUtils";
 import { DashedDivider, useCartPalette } from "./palette";
 
@@ -15,7 +15,7 @@ function VegBox({ isVeg }) {
   );
 }
 
-// Tick boxes under a dish: its available extras, each priced per unit.
+// "Add extras" box under a dish: its available extras, each priced per unit.
 function LineExtras({ item, extras, onSetExtras, p }) {
   const ticked = item.extras || [];
   // Keeps already-ticked ones visible even before the menu loads.
@@ -25,7 +25,8 @@ function LineExtras({ item, extras, onSetExtras, p }) {
   ];
   if (!rows.length) return null;
   return (
-    <View style={styles.extras}>
+    <View style={[styles.extras, { borderColor: p.isDark ? tw.gray800 : tw.gray200 }]}>
+      <Text style={[styles.extrasTitle, { color: p.t500 }]}>Add extras</Text>
       {rows.map((row) => {
         const on = ticked.some((t) => t.extraId === row.extraId);
         return (
@@ -39,8 +40,11 @@ function LineExtras({ item, extras, onSetExtras, p }) {
             <View style={[styles.extraBox, { borderColor: on ? p.primary : tw.gray300, backgroundColor: on ? p.primary : "transparent" }]}>
               {on ? <Text style={styles.tick}>{"\u2713"}</Text> : null}
             </View>
-            <Text style={[styles.extraText, { color: p.t500 }]}>
-              {row.name} +{RUPEE}
+            <Text numberOfLines={1} style={[styles.extraName, { color: p.t900 }]}>
+              {row.name}
+            </Text>
+            <Text style={[styles.extraPrice, { color: p.t900 }]}>
+              +{RUPEE}
               {Math.round(row.price)}
             </Text>
           </Pressable>
@@ -57,59 +61,49 @@ function CartLine({ item, restaurantData, onQuantity, p }) {
   const hasDiscount = originalDisplayPrice > displayPrice;
   return (
     <View style={styles.row}>
-      <VegBox isVeg={isVeg} />
+      <View style={[styles.imageWrap, { backgroundColor: p.isDark ? tw.gray800 : tw.gray100 }]}>
+        {item.image ? <AppImage src={item.image} width={72} style={styles.image} placeholderType="none" /> : null}
+      </View>
       <View style={styles.middle}>
-        {item.image ? (
-          <View style={[styles.imageWrap, { borderColor: p.isDark ? tw.gray800 : tw.gray100 }]}>
-            <AppImage src={item.image} width={64} style={styles.image} placeholderType="none" />
-          </View>
-        ) : null}
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={[styles.name, { color: p.t900 }]}>
+        <View style={styles.titleRow}>
+          <VegBox isVeg={isVeg} />
+          <Text numberOfLines={2} style={[styles.name, { color: p.t900 }]}>
             {item.name}
           </Text>
-          {item.variantName ? (
-            <View style={[styles.variant, { backgroundColor: p.isDark ? "rgba(31,41,55,0.5)" : tw.gray50 }]}>
-              <Text style={[styles.variantText, { color: p.t500 }]}>{item.variantName}</Text>
-            </View>
-          ) : null}
         </View>
-      </View>
-      <View style={styles.right}>
-        <View
-          style={[
-            styles.stepper,
-            { borderColor: p.primary + (p.isDark ? "66" : "4D"), backgroundColor: p.isDark ? tw.gray900 : "#ffffff" },
-          ]}
-        >
-          <Pressable hitSlop={4} onPress={() => onQuantity(item.id, item.quantity - 1)} style={styles.stepBtn}>
-            <Minus size={14} color={p.primary} />
-          </Pressable>
-          <Text style={[styles.qty, { color: p.primary }]}>{item.quantity}</Text>
-          <Pressable hitSlop={4} onPress={() => onQuantity(item.id, item.quantity + 1)} style={styles.stepBtn}>
-            <Plus size={14} color={p.primary} />
-          </Pressable>
-        </View>
-        <View style={{ alignItems: "flex-end" }}>
+        {item.variantName ? <Text style={[styles.variantText, { color: p.t500 }]}>{item.variantName}</Text> : null}
+        <View style={styles.bottomRow}>
           <View style={styles.priceRow}>
-            {hasDiscount ? (
-              <Text style={styles.strike}>
-                {RUPEE}
-                {(originalDisplayPrice * qty).toFixed(0)}
-              </Text>
-            ) : null}
             <Text style={[styles.price, { color: p.t900 }]}>
               {RUPEE}
               {(displayPrice * qty).toFixed(0)}
             </Text>
+            {hasDiscount ? (
+              <>
+                <Text style={styles.strike}>
+                  {RUPEE}
+                  {(originalDisplayPrice * qty).toFixed(0)}
+                </Text>
+                <Text style={styles.offText}>
+                  {Math.round(((originalDisplayPrice - displayPrice) / originalDisplayPrice) * 100)}% off
+                </Text>
+              </>
+            ) : null}
           </View>
-          {hasDiscount ? (
-            <View style={styles.offBadge}>
-              <Text style={styles.offText}>
-                {Math.round(((originalDisplayPrice - displayPrice) / originalDisplayPrice) * 100)}% OFF
-              </Text>
-            </View>
-          ) : null}
+          <View
+            style={[
+              styles.stepper,
+              { borderColor: p.primary + (p.isDark ? "66" : "4D"), backgroundColor: p.isDark ? tw.gray900 : "#ffffff" },
+            ]}
+          >
+            <Pressable accessibilityLabel="Remove one" onPress={() => onQuantity(item.id, item.quantity - 1)} style={styles.stepBtn}>
+              <Minus size={16} color={p.primary} />
+            </Pressable>
+            <Text style={[styles.qty, { color: p.primary }]}>{item.quantity}</Text>
+            <Pressable accessibilityLabel="Add one" onPress={() => onQuantity(item.id, item.quantity + 1)} style={styles.stepBtn}>
+              <Plus size={16} color={p.primary} />
+            </Pressable>
+          </View>
         </View>
       </View>
     </View>
@@ -138,38 +132,31 @@ export default function CartItemsCard({ cart, restaurantData, onQuantity, onAddM
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 16 },
-  extras: { marginLeft: 32, marginTop: 8, gap: 6 },
-  extraRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 2 },
-  extraBox: { width: 16, height: 16, borderRadius: 4, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  tick: { color: "#ffffff", fontSize: 10, fontWeight: "700", lineHeight: 12 },
-  extraText: { fontSize: 12, fontWeight: "500" },
-  vegBox: { width: 16, height: 16, borderWidth: 2, borderRadius: 2, alignItems: "center", justifyContent: "center" },
-  vegDot: { width: 8, height: 8, borderRadius: 4 },
-  middle: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 16 },
-  imageWrap: { width: 64, height: 64, borderRadius: 16, overflow: "hidden", borderWidth: 1, ...shadow.sm },
+  row: { flexDirection: "row", gap: 12 },
+  imageWrap: { width: 72, height: 72, borderRadius: 12, overflow: "hidden" },
   image: { width: "100%", height: "100%" },
-  name: { fontSize: 14, fontWeight: "700", lineHeight: 18 },
-  variant: { alignSelf: "flex-start", marginTop: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  variantText: { fontSize: 10, fontWeight: "500" },
-  right: { alignItems: "flex-end", gap: 10 },
-  stepper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: 8, overflow: "hidden", ...shadow.sm },
-  stepBtn: { paddingHorizontal: 10, paddingVertical: 6 },
-  qty: { paddingHorizontal: 8, minWidth: 28, textAlign: "center", fontSize: 14, fontWeight: "900" },
-  priceRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  middle: { flex: 1, minWidth: 0 },
+  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  vegBox: { marginTop: 2, width: 14, height: 14, borderWidth: 1, borderRadius: 3, alignItems: "center", justifyContent: "center" },
+  vegDot: { width: 6, height: 6, borderRadius: 3 },
+  name: { flex: 1, fontSize: 14, fontWeight: "600", lineHeight: 19 },
+  variantText: { marginTop: 2, fontSize: 12 },
+  bottomRow: { marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  priceRow: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
+  price: { fontSize: 14, fontWeight: "700" },
   strike: { fontSize: 12, color: tw.gray400, textDecorationLine: "line-through" },
-  price: { fontSize: 14, fontWeight: "900" },
-  offBadge: {
-    marginTop: 4,
-    backgroundColor: tw.green50,
-    borderWidth: 1,
-    borderColor: "#b9f8cf",
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  offText: { fontSize: 10, fontWeight: "700", color: tw.green600, textTransform: "uppercase" },
-  dashed: { marginTop: 24, marginBottom: 24 },
+  offText: { fontSize: 12, fontWeight: "600", color: tw.green600 },
+  stepper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: 8, overflow: "hidden" },
+  stepBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  qty: { minWidth: 28, textAlign: "center", fontSize: 14, fontWeight: "700" },
+  extras: { marginTop: 12, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4 },
+  extrasTitle: { paddingTop: 6, fontSize: 12, fontWeight: "600" },
+  extraRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
+  extraBox: { width: 20, height: 20, borderRadius: 4, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  tick: { color: "#ffffff", fontSize: 12, fontWeight: "700", lineHeight: 14 },
+  extraName: { flex: 1, fontSize: 14 },
+  extraPrice: { fontSize: 14, fontWeight: "600" },
+  dashed: { marginTop: 16, marginBottom: 16 },
   addMore: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16, alignSelf: "flex-start" },
   addMoreText: { fontSize: 14, fontWeight: "500" },
 });

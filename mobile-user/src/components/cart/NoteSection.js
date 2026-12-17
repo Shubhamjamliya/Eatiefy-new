@@ -88,5 +88,5 @@ const styles = StyleSheet.create({
   noteLabel: { fontSize: 12, fontWeight: "500", marginBottom: 8 },
   textarea: { borderWidth: 1, borderRadius: radius.md, padding: 12, fontSize: 14, height: 80 },
   noteFooter: { marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  small: { fontSize: 11 },
+  small: { fontSize: 12 },
 });

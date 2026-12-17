@@ -2364,8 +2364,8 @@ export default function Cart() {
               {/* Cart Items */}
               <div className="bg-white dark:bg-[#1a1a1a] px-4 md:px-6 py-4 md:py-5 rounded-2xl md:rounded-3xl shadow-sm border border-slate-100 dark:border-gray-800">
                 <div className="space-y-3 md:space-y-4">
-                  <div className="space-y-6">
-                    {cart.map((item, index) => {
+                  <div>
+                    {cart.map((item) => {
                       const storedPrice = Number(item.price) || 0;
                       let originalDisplayPrice = Math.max(
                         storedPrice,
@@ -2420,104 +2420,99 @@ export default function Cart() {
                         displayPrice = Math.max(0, originalDisplayPrice - bestDiscountAmount);
                       }
 
-                      return (
-                        <div key={item.id}>
-                          <div className="flex items-center gap-4">
-                          {/* Veg/Non-veg indicator */}
-                          <div className={`w-4 h-4 border-2 ${item.isVeg === true || item.foodType === 'Veg' ? 'border-green-600' : 'border-red-600'} flex items-center justify-center flex-shrink-0 rounded-[2px]`}>
-                            <div className={`w-2 h-2 rounded-full ${item.isVeg === true || item.foodType === 'Veg' ? 'bg-green-600' : 'bg-red-600'}`} />
-                          </div>
+                      const isVeg = item.isVeg === true || item.foodType === 'Veg'
+                      const quantity = item.quantity || 1
+                      const hasDiscount = originalDisplayPrice > displayPrice
+                      const dish = moreRestaurantItems.find((d) => String(d.id || d._id) === String(item.itemId))
+                      const ticked = item.extras || []
+                      const offered = (dish?.extras || [])
+                        .filter((e) => e.isAvailable !== false)
+                        .map((e) => ({ extraId: String(e.id), name: e.name, price: e.price }))
+                      // Keeps already-ticked ones visible even before the menu loads.
+                      const extraRows = [...offered, ...ticked.filter((t) => !offered.some((o) => o.extraId === t.extraId))]
 
-                          <div className="flex-1 min-w-0 flex items-center gap-4">
-                            {item.image && (
-                              <div className="w-16 h-16 md:w-20 md:h-20 flex-shrink-0 rounded-2xl overflow-hidden shadow-sm border border-gray-100 dark:border-gray-800">
+                      return (
+                        <div key={item.id} className="border-b border-slate-100 py-4 first:pt-0 last:border-b-0 dark:border-gray-800">
+                          <div className="flex gap-3">
+                            <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-gray-800">
+                              {item.image ? (
                                 <img
                                   src={item.image}
                                   alt={item.name}
-                                  className="w-full h-full object-cover transform hover:scale-110 transition-transform duration-700"
+                                  className="h-full w-full object-cover"
                                   onError={(e) => {
                                     e.target.style.display = 'none';
                                   }}
                                 />
-                              </div>
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <h3 className="text-sm md:text-base font-bold text-gray-900 dark:text-gray-100 leading-tight truncate">{item.name}</h3>
-                              {item.variantName ? (
-                                <p className="text-[10px] md:text-xs text-gray-500 dark:text-gray-400 mt-1 font-medium bg-gray-50 dark:bg-gray-800/50 w-fit px-2 py-0.5 rounded-full">
-                                  {item.variantName}
-                                </p>
                               ) : null}
-                              {(() => {
-                                const dish = moreRestaurantItems.find((d) => String(d.id || d._id) === String(item.itemId))
-                                const ticked = item.extras || []
-                                const offered = (dish?.extras || [])
-                                  .filter((e) => e.isAvailable !== false)
-                                  .map((e) => ({ extraId: String(e.id), name: e.name, price: e.price }))
-                                // Keeps already-ticked ones visible even before the menu loads.
-                                const rows = [...offered, ...ticked.filter((t) => !offered.some((o) => o.extraId === t.extraId))]
-                                return rows.map((row) => {
-                                  const on = ticked.some((t) => t.extraId === row.extraId)
-                                  return (
-                                    <label key={row.extraId} className="flex items-center gap-2 mt-1.5 cursor-pointer text-xs text-gray-600 dark:text-gray-400">
-                                      <input
-                                        type="checkbox"
-                                        className="h-4 w-4 accent-[var(--primary)]"
-                                        checked={on}
-                                        onChange={() => setLineExtras(item.id, on ? ticked.filter((t) => t.extraId !== row.extraId) : [...ticked, row])}
-                                      />
-                                      {row.name} +{RUPEE_SYMBOL}{Math.round(row.price)}
-                                    </label>
-                                  )
-                                })
-                              })()}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-start gap-2">
+                                <span className={`mt-1 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border ${isVeg ? 'border-green-600' : 'border-red-600'}`}>
+                                  <span className={`h-1.5 w-1.5 rounded-full ${isVeg ? 'bg-green-600' : 'bg-red-600'}`} />
+                                </span>
+                                <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 dark:text-gray-100 md:text-base">{item.name}</h3>
+                              </div>
+                              {item.variantName ? <p className="mt-0.5 text-xs text-slate-500">{item.variantName}</p> : null}
+                              <div className="mt-2 flex items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-sm font-bold text-slate-900 dark:text-gray-100 md:text-base">
+                                    {RUPEE_SYMBOL}{(displayPrice * quantity).toFixed(0)}
+                                  </span>
+                                  {hasDiscount && (
+                                    <>
+                                      <span className="text-xs text-slate-400 line-through">
+                                        {RUPEE_SYMBOL}{(originalDisplayPrice * quantity).toFixed(0)}
+                                      </span>
+                                      <span className="text-xs font-semibold text-green-600">
+                                        {Math.round(((originalDisplayPrice - displayPrice) / originalDisplayPrice) * 100)}% off
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                                <div className="flex shrink-0 items-center overflow-hidden rounded-lg border border-primary/40 bg-white dark:bg-gray-900">
+                                  <button
+                                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                    className="flex h-9 w-9 items-center justify-center text-primary"
+                                    aria-label="Remove one"
+                                  >
+                                    <Minus className="h-4 w-4" />
+                                  </button>
+                                  <span className="min-w-[28px] text-center text-sm font-bold text-primary">{item.quantity}</span>
+                                  <button
+                                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                    className="flex h-9 w-9 items-center justify-center text-primary"
+                                    aria-label="Add one"
+                                  >
+                                    <Plus className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              </div>
                             </div>
                           </div>
 
-                          <div className="flex flex-col items-end gap-2.5 flex-shrink-0">
-                            <div className="flex items-center border border-primary/30 dark:border-primary/40 rounded-lg overflow-hidden bg-white dark:bg-gray-900 shadow-sm">
-                              <button
-                                onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                                className="px-2.5 py-1.5 hover:bg-primary/5 text-primary transition-colors"
-                              >
-                                <Minus className="w-3.5 h-3.5" />
-                              </button>
-                              <span className="px-2 text-sm md:text-base font-black text-primary min-w-[28px] text-center">
-                                {item.quantity}
-                              </span>
-                              <button
-                                onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                                className="px-2.5 py-1.5 hover:bg-primary/5 text-primary transition-colors"
-                              >
-                                <Plus className="w-3.5 h-3.5" />
-                              </button>
+                          {extraRows.length > 0 && (
+                            <div className="mt-3 rounded-xl border border-slate-200 px-3 py-1 dark:border-gray-700">
+                              <p className="pt-1.5 text-xs font-semibold text-slate-500">Add extras</p>
+                              {extraRows.map((row) => {
+                                const on = ticked.some((t) => t.extraId === row.extraId)
+                                return (
+                                  <label key={row.extraId} className="flex cursor-pointer items-center gap-3 py-2 text-sm text-slate-800 dark:text-gray-200">
+                                    <input
+                                      type="checkbox"
+                                      className="h-5 w-5 accent-[var(--primary)]"
+                                      checked={on}
+                                      onChange={() => setLineExtras(item.id, on ? ticked.filter((t) => t.extraId !== row.extraId) : [...ticked, row])}
+                                    />
+                                    <span className="min-w-0 flex-1 truncate">{row.name}</span>
+                                    <span className="font-semibold">+{RUPEE_SYMBOL}{Math.round(row.price)}</span>
+                                  </label>
+                                )
+                              })}
                             </div>
-                            <div className="flex flex-col items-end text-right">
-                              <div className="flex items-center justify-end gap-1.5">
-                                {originalDisplayPrice > displayPrice && (
-                                  <p className="text-xs md:text-sm text-gray-400 line-through">
-                                    {RUPEE_SYMBOL}{(originalDisplayPrice * (item.quantity || 1)).toFixed(0)}
-                                  </p>
-                                )}
-                                <p className="text-sm md:text-base font-black text-gray-900 dark:text-gray-100">
-                                  {RUPEE_SYMBOL}{(displayPrice * (item.quantity || 1)).toFixed(0)}
-                                </p>
-                              </div>
-                              {originalDisplayPrice > displayPrice && (
-                                <div className="mt-1 flex flex-col items-end">
-                                  <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-1 py-0.5 rounded uppercase">
-                                    {Math.round(((originalDisplayPrice - displayPrice) / originalDisplayPrice) * 100)}% OFF
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                          )}
                         </div>
-                        {index < cart.length - 1 && (
-                          <div className="mt-6 border-b border-gray-100 dark:border-gray-800/40 border-dashed" />
-                        )}
-                      </div>
-                    )})}
+                      )})}
                   </div>
                 </div>
 
@@ -2545,7 +2540,7 @@ export default function Cart() {
                 </div>
                 <button
                   onClick={() => setSendCutlery(!sendCutlery)}
-                  className={`flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 border rounded-lg md:rounded-xl text-sm md:text-base h-full ${sendCutlery ? 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300' : 'border-primary dark:border-primary/50 text-primary dark:text-primary bg-[#7e386605] dark:bg-[#7e386610]'}`}
+                  className={`flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 border rounded-lg md:rounded-xl text-sm md:text-base h-full ${sendCutlery ? 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300' : 'border-primary dark:border-primary/50 text-primary dark:text-primary bg-primary/5'}`}
                 >
                   <Utensils className="h-4 w-4 md:h-5 md:w-5" />
                   <span className="whitespace-nowrap">
@@ -2568,10 +2563,10 @@ export default function Cart() {
                     maxLength={240}
                   />
                   <div className="mt-2 flex items-center justify-between gap-3">
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
                       Note for restaurant.
                     </p>
-                    <span className="text-[11px] text-gray-400 dark:text-gray-500 whitespace-nowrap">
+                    <span className="text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap">
                       {restaurantNote.length}/240
                     </span>
                   </div>
@@ -2590,7 +2585,7 @@ export default function Cart() {
                         <h3 className="text-sm md:text-base font-bold text-gray-900 dark:text-white leading-tight">
                           More items for you
                         </h3>
-                        <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                           From {restaurantName}
                         </p>
                       </div>
@@ -2705,7 +2700,7 @@ export default function Cart() {
                                 {item.name}
                               </p>
                               {item.description && (
-                                <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1 mt-0.5">
+                                <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1 mt-0.5">
                                   {item.description}
                                 </p>
                               )}
@@ -2842,20 +2837,20 @@ export default function Cart() {
                               {availableCoupons[0].discountDisplay || `Save ${RUPEE_SYMBOL}${availableCoupons[0].discount}`} with '{availableCoupons[0].code}'
                             </p>
                             {availableCoupons[0].customerGroup === "new" ? (
-                               <p className="text-[11px] text-primary mb-1">First-time users only</p>
+                               <p className="text-xs text-primary mb-1">First-time users only</p>
                             ) : subtotal < availableCoupons[0].minOrder ? (
                               <p className="text-xs text-blue-600 font-medium mb-1">Add items worth {RUPEE_SYMBOL}{(availableCoupons[0].minOrder - subtotal).toFixed(0)} more to unlock</p>
                             ) : null}
 
                             {availableCoupons.length > 1 && (
-                               <button onClick={() => setShowCoupons(!showCoupons)} className="text-[11px] text-primary hover:underline flex items-center mt-1">
+                               <button onClick={() => setShowCoupons(!showCoupons)} className="text-xs text-primary hover:underline flex items-center mt-1">
                                  View all coupons <ChevronRight className="h-3 w-3 ml-0.5" />
                                </button>
                             )}
                           </div>
                         </div>
                         <button
-                           className="border border-primary text-primary dark:hover:bg-[#7e386610] rounded px-3 py-1.5 text-xs font-semibold uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed ml-2 shadow-sm"
+                           className="border border-primary text-primary dark:hover:bg-[#7e386610] rounded px-3 py-1.5 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed ml-2 shadow-sm"
                           onClick={() => handleApplyCoupon(availableCoupons[0])}
                           disabled={subtotal < availableCoupons[0].minOrder || (availableCoupons[0].customerGroup === "new" && userOrderCount > 0)}
                         >
@@ -2897,7 +2892,7 @@ export default function Cart() {
                                   {coupon.discountDisplay || `Save ${RUPEE_SYMBOL}${coupon.discount}`} with '{coupon.code}'
                                 </p>
                                 {coupon.customerGroup === "new" ? (
-                                   <p className="text-[11px] text-primary mb-1">First-time users only</p>
+                                   <p className="text-xs text-primary mb-1">First-time users only</p>
                                 ) : subtotal < coupon.minOrder ? (
                                   <p className="text-xs text-blue-600 font-medium mb-1 line-clamp-1">Add items worth {RUPEE_SYMBOL}{(coupon.minOrder - subtotal).toFixed(0)} more to unlock</p>
                                 ) : (
@@ -2906,7 +2901,7 @@ export default function Cart() {
                               </div>
                             </div>
                             <button
-                              className="border border-gray-300 text-gray-600 dark:border-gray-600 dark:text-gray-400 rounded px-3 py-1.5 text-xs font-semibold uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed ml-2"
+                              className="border border-gray-300 text-gray-600 dark:border-gray-600 dark:text-gray-400 rounded px-3 py-1.5 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed ml-2"
                               onClick={() => handleApplyCoupon(coupon)}
                               disabled={subtotal < coupon.minOrder || (coupon.customerGroup === "new" && userOrderCount > 0)}
                             >
@@ -3046,7 +3041,7 @@ export default function Cart() {
               <div className={`bg-white dark:bg-[#1a1a1a] px-4 md:px-6 py-5 rounded-2xl shadow-sm border border-slate-100 dark:border-gray-800 ${isTakeaway ? "hidden" : ""}`}>
                 <div className="flex items-start justify-between w-full text-left">
                   <div className="flex items-start gap-4 flex-1">
-                     <div className="bg-[#7e386605] dark:bg-[#7e386610] p-2 rounded-xl mt-0.5">
+                     <div className="bg-primary/5 p-2 rounded-xl mt-0.5">
                        <MapPin className="h-5 w-5 text-primary" />
                      </div>
                     <div className="flex-1">
@@ -3072,7 +3067,7 @@ export default function Cart() {
                                 </p>
                               )}
                               <div className="mt-1 flex items-center gap-2">
-                                 <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] md:text-[11px] font-semibold bg-[#7e386605] text-primary dark:bg-[#7e386610] dark:text-primary border border-primary/30">
+                                 <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs md:text-xs font-semibold bg-[#7e386605] text-primary dark:bg-[#7e386610] dark:text-primary border border-primary/30">
                                    GPS enabled
                                  </span>
                               </div>
@@ -3141,7 +3136,7 @@ export default function Cart() {
                                       </p>
                                     </div>
                                     {isSelected && (
-                                       <span className="text-[10px] bg-primary text-white px-2 py-0.5 rounded uppercase font-bold tracking-wider whitespace-nowrap">
+                                       <span className="text-xs bg-primary text-white px-2 py-0.5 rounded uppercase font-bold tracking-wider whitespace-nowrap">
                                          Selected
                                        </span>
                                     )}
@@ -3223,7 +3218,7 @@ export default function Cart() {
                          className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#111111] px-3 py-2.5 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:border-primary"
                       />
                     </div>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
                       Agar aap kisi aur ke liye order kar rahe ho, to yahan uska naam aur phone save kar do.
                     </p>
                   </div>
@@ -3269,13 +3264,13 @@ export default function Cart() {
                        </span>
                     </div>
                     {deliveryFeeBreakdownText && (
-                      <div className="text-[11px] text-gray-500 dark:text-gray-400 -mt-1.5 ml-1 border-l-2 border-gray-100 pl-2">
+                      <div className="text-xs text-gray-500 dark:text-gray-400 -mt-1.5 ml-1 border-l-2 border-gray-100 pl-2">
                         {deliveryFeeBreakdownText}
                       </div>
                     )}
                     {Number((pricing?.freeDeliveryUpTo ?? feeSettings.freeDeliveryUpTo) || 0) > 0 && (
                       <div className="-mt-1.5">
-                        <div className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-primary/10 via-primary/20 to-primary/10 text-primary border border-primary/25 px-2.5 py-1 text-[11px] font-semibold shadow-sm animate-pulse">
+                        <div className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-primary/10 via-primary/20 to-primary/10 text-primary border border-primary/25 px-2.5 py-1 text-xs font-semibold shadow-sm animate-pulse">
                           <Sparkles className="h-3 w-3" />
                           <span>Free delivery at</span>
                           <span className="text-secondary">
@@ -3389,7 +3384,7 @@ export default function Cart() {
                   )}
                 </div>
                 <div className="leading-tight">
-                  <p className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400 font-bold opacity-80">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 font-bold opacity-80">
                     PAYING WITH
                   </p>
                   <div className="flex items-center gap-1.5">
@@ -3397,7 +3392,7 @@ export default function Cart() {
                       {selectedPaymentLabel}
                     </p>
                     {selectedPaymentMethod === "wallet" && (
-                      <p className="text-[10px] text-green-600 dark:text-green-400 font-bold bg-green-50 dark:bg-green-900/20 px-1 rounded">
+                      <p className="text-xs text-green-600 dark:text-green-400 font-bold bg-green-50 dark:bg-green-900/20 px-1 rounded">
                         {RUPEE_SYMBOL}{walletBalance.toFixed(0)}
                       </p>
                     )}
@@ -3405,7 +3400,7 @@ export default function Cart() {
                 </div>
               </div>
 
-               <div className="flex items-center gap-0.5 text-primary font-bold text-[11px] uppercase tracking-widest bg-[#7e386605] dark:bg-[#7e386610] px-2.5 py-1 rounded-lg">
+               <div className="flex items-center gap-0.5 text-primary font-bold text-xs bg-primary/5 px-2.5 py-1 rounded-lg">
                 CHANGE <ChevronRight className="h-3.5 w-3.5" />
               </div>
             </div>
@@ -3419,7 +3414,7 @@ export default function Cart() {
               {(selectedPaymentMethod === "razorpay" || selectedPaymentMethod === "wallet" || selectedPaymentMethod === "cash") && (
                 <div className="text-left flex flex-col justify-center border-r-[1.5px] border-white/20 pr-4">
                   <span className="text-xs md:text-sm font-semibold text-white/90">{RUPEE_SYMBOL}{total.toFixed(2)}</span>
-                  <span className="text-[9px] md:text-[10px] uppercase font-bold tracking-wider text-white/80 mt-[-2px]">Total</span>
+                  <span className="text-xs md:text-xs uppercase font-bold tracking-wider text-white/80 mt-[-2px]">Total</span>
                 </div>
               )}
               <div className="flex items-center gap-1 mx-auto text-sm md:text-lg tracking-wide">
@@ -3711,7 +3706,7 @@ export default function Cart() {
                       <span className="font-bold text-primary">You Saved on this Order</span>
                     </div>
                     <div className="text-center space-y-1">
-                      <div className="text-4xl font-black text-primary">
+                      <div className="text-4xl font-bold text-primary">
                         {RUPEE_SYMBOL}{platformPricingSavings.totalSavings.toFixed(0)}
                       </div>
                       <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -3762,7 +3757,7 @@ export default function Cart() {
                     <div className="flex items-center justify-between mb-5">
                       <div>
                         <h2 className="text-xl font-extrabold text-gray-900 dark:text-white leading-none">Payment Method</h2>
-                        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-tighter mt-1">Select how you want to pay</p>
+                        <p className="text-xs font-bold text-gray-400 uppercase tracking-tighter mt-1">Select how you want to pay</p>
                       </div>
                       <button
                         onClick={() => setShowPaymentSheet(false)}
@@ -3828,12 +3823,12 @@ export default function Cart() {
                             </div>
                             <div className="text-left">
                               <div className="flex items-center gap-2">
-                                <span className={`text-sm font-black tracking-tight leading-none transition-colors ${selectedPaymentMethod === option.id ? 'text-white' : 'text-gray-900 dark:text-gray-100'
+                                <span className={`text-sm font-bold tracking-tight leading-none transition-colors ${selectedPaymentMethod === option.id ? 'text-white' : 'text-gray-900 dark:text-gray-100'
                                   }`}>
                                   {option.name}
                                 </span>
                                 {option.badge && (
-                                  <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-full shadow-sm tracking-wider ${selectedPaymentMethod === option.id
+                                  <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow-sm tracking-wider ${selectedPaymentMethod === option.id
                                       ? 'bg-white/20 text-white'
                                       : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                                     }`}>
@@ -3842,7 +3837,7 @@ export default function Cart() {
                                 )}
                               </div>
                               <div className="flex items-center gap-1.5 mt-1">
-                                <p className={`text-[11px] font-bold transition-colors ${selectedPaymentMethod === option.id ? 'text-white/80' : 'text-gray-400'
+                                <p className={`text-xs font-bold transition-colors ${selectedPaymentMethod === option.id ? 'text-white/80' : 'text-gray-400'
                                   }`}>
                                   {option.description}
                                 </p>
@@ -3850,7 +3845,7 @@ export default function Cart() {
                                   <>
                                     <span className={`w-1 h-1 rounded-full ${selectedPaymentMethod === option.id ? 'bg-white/40' : 'bg-orange-300 dark:bg-orange-700'
                                       }`} />
-                                    <p className={`text-[10px] font-black uppercase tracking-tighter transition-colors ${selectedPaymentMethod === option.id ? 'text-white' : 'text-green-600 dark:text-green-500'
+                                    <p className={`text-xs font-bold uppercase tracking-tighter transition-colors ${selectedPaymentMethod === option.id ? 'text-white' : 'text-green-600 dark:text-green-500'
                                       }`}>
                                       {option.subInfo}
                                     </p>
@@ -3858,7 +3853,7 @@ export default function Cart() {
                                 )}
                               </div>
                               {option.disabled && (
-                                <p className="text-[9px] font-black text-red-500 mt-1 uppercase tracking-wide">
+                                <p className="text-xs font-bold text-red-500 mt-1 uppercase tracking-wide">
                                   {option.disabledText}
                                 </p>
                               )}
@@ -3880,8 +3875,8 @@ export default function Cart() {
                       style={{ paddingBottom: "max(0.25rem, env(safe-area-inset-bottom, 0px))" }}
                     >
                       <div className="flex-shrink-0">
-                         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-none mb-1">Total Pay</p>
-                         <p className="text-xl font-black text-primary tabular-nums">{RUPEE_SYMBOL}{total.toFixed(0)}</p>
+                         <p className="text-xs font-bold text-gray-400 leading-none mb-1">Total Pay</p>
+                         <p className="text-xl font-bold text-primary tabular-nums">{RUPEE_SYMBOL}{total.toFixed(0)}</p>
                        </div>
                        <Button
                         onClick={() => setShowPaymentSheet(false)}
