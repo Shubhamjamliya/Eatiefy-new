@@ -4,7 +4,8 @@
 import { api } from "./client";
 import { createInFlightCache, stableStringify, withoutTs } from "./cache";
 
-const genericGetCache = createInFlightCache({ ttlMs: 300000 });
+// Public content (banners, landing settings, explore icons...): shown from the saved copy, refreshed quietly.
+const genericGetCache = createInFlightCache({ ttlMs: 60000, maxStaleMs: 24 * 3600000, persistAs: "public" });
 
 // Cached GET for public endpoints (5 min TTL, in-flight dedupe). Config: {params, noCache, ...axios}.
 export function publicGetOnce(url, config = {}) {

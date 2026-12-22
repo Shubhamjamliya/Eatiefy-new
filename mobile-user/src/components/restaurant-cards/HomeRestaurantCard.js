@@ -6,7 +6,7 @@ import { router, usePathname } from "expo-router";
 import { Bookmark, Minus, Plus, Star, Timer } from "lucide-react-native";
 import { memo, useEffect, useMemo, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { getOutletTimingsByRestaurantId } from "../../api/restaurants";
+import { getOutletTimingsByRestaurantId, prefetchRestaurant } from "../../api/restaurants";
 import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
 import { buildCartLineId, normalizeFoodVariants } from "../../screens/restaurant/lib";
@@ -320,8 +320,16 @@ function HomeRestaurantCard({ restaurant, index = 0, isOutOfService = false, isF
     Animated.timing(entrance, { toValue: 1, duration: 500, delay: Math.min(index, 9) * 50, useNativeDriver: true }).start();
   }, [animateEntrance, entrance, index]);
 
+  // The first few cards warm the restaurant page, so it opens with content already there.
+  useEffect(() => {
+    if (isBanned || !slug || index > 3) return undefined;
+    const timer = setTimeout(() => prefetchRestaurant(slug), 1200 + index * 400);
+    return () => clearTimeout(timer);
+  }, [isBanned, slug, index]);
+
   const openRestaurant = (itemId) => {
     if (isBanned) return;
+    prefetchRestaurant(slug);
     router.push({ pathname: "/restaurants/[slug]", params: itemId ? { slug, highlightItemId: String(itemId) } : { slug } });
   };
 

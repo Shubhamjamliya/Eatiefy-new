@@ -13,6 +13,7 @@ import { router, Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import BrandSplash from "../components/shell/BrandSplash";
 import { useEffect, useState } from "react";
+import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppIntroSplashHost } from "../components/shell/AppIntroSplash";
@@ -90,7 +91,9 @@ function RootStack() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
-          animation: "slide_from_right",
+          // Short transitions: the screens open from saved data, so nothing should wait on the animation.
+          animation: Platform.OS === "android" ? "fade" : "slide_from_right",
+          animationDuration: 180,
         }}
         screenLayout={userLayout}
       />

@@ -8,6 +8,7 @@ import {
   getMenuByRestaurantId,
   getPublicCategories,
   getPublicLandingSettings,
+  prefetchRestaurant,
   getRestaurants,
   getUnder250Banners,
 } from "../../api";
@@ -702,6 +703,7 @@ export default function Under250Screen() {
 
   const onViewItems = useCallback((restaurant) => {
     const slug = restaurant.slug || restaurant.name.toLowerCase().replace(/\s+/g, "-");
+    prefetchRestaurant(slug);
     router.push({ pathname: "/restaurants/[slug]", params: { slug, under250: "true" } });
   }, []);
   const onViewCart = useCallback(() => router.push("/cart"), []);

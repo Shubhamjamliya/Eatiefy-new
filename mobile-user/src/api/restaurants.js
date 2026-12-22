@@ -4,12 +4,16 @@
 import { api } from "./client";
 import { createInFlightCache, stableStringify, withoutTs } from "./cache";
 
-const restaurantsCache = createInFlightCache({ ttlMs: 1000 });
-const menuCache = createInFlightCache({ ttlMs: 300000 });
+const HOUR = 3600000;
+// Stale-while-revalidate: a saved copy opens the screen at once and is refreshed in the background.
+const restaurantsCache = createInFlightCache({ ttlMs: 15000, maxStaleMs: 5 * 60000 });
+const detailCache = createInFlightCache({ ttlMs: 30000, maxStaleMs: 12 * HOUR, persistAs: "restaurant" });
+const menuCache = createInFlightCache({ ttlMs: 30000, maxStaleMs: 12 * HOUR, persistAs: "menu" });
 // Short on purpose: restaurants change their timings and customers must see it quickly.
 const outletTimingsCache = createInFlightCache({ ttlMs: 15000 });
-const categoriesCache = createInFlightCache({ ttlMs: 300000 });
-const foodsCache = createInFlightCache({ ttlMs: 300000 });
+const categoriesCache = createInFlightCache({ ttlMs: 60000, maxStaleMs: 24 * HOUR, persistAs: "categories" });
+const foodsCache = createInFlightCache({ ttlMs: 60000, maxStaleMs: 6 * HOUR, persistAs: "foods" });
+const offersCache = createInFlightCache({ ttlMs: 30000, maxStaleMs: 6 * HOUR, persistAs: "offers" });
 
 const EMPTY = { success: false, data: null };
 
@@ -30,8 +34,26 @@ export function getRestaurants(params = {}, config = {}) {
 }
 
 // Id or dash-separated slug. Params: lat, lng. data.restaurant (raw doc + offers, rating, distanceInfo).
+// Pass `{ cached: true }` to open from the saved copy (refreshed in the background); only the
+// restaurant page does, as the cart and order screens need the live value.
 export function getRestaurantById(id, config = {}) {
-  return api.get(`/food/restaurant/restaurants/${String(id)}`, { ...config });
+  const { cached, ...rest } = config || {};
+  const request = () => api.get(`/food/restaurant/restaurants/${String(id)}`, { ...rest });
+  if (!cached) return request();
+  return detailCache.getOrCreate(`restaurant:${String(id)}:${stableStringify(rest.params || {})}`, request);
+}
+
+// Warms the saved copies the restaurant page opens from, so it shows content the moment it opens.
+export function prefetchRestaurant(slugOrId) {
+  const key = String(slugOrId || "").trim();
+  if (!key) return;
+  getRestaurantById(key, { cached: true })
+    .then((res) => {
+      const r = res?.data?.restaurant || res?.data;
+      const id = r?.restaurantId || r?._id || r?.id;
+      if (id) getMenuByRestaurantId(id).catch(() => {});
+    })
+    .catch(() => {});
 }
 
 // data.menu: {sections:[{id, categoryId, name, items, subsections}], categories}
@@ -61,7 +83,7 @@ export function getAddonsByRestaurantId(id, config = {}) {
 
 // data: {allOffers, groupedByOffer}. The backend ignores params.
 export function getPublicOffers(params = {}) {
-  return api.get("/food/restaurant/offers", { params });
+  return offersCache.getOrCreate(`offers:${stableStringify(params)}`, () => api.get("/food/restaurant/offers", { params }));
 }
 
 // Cart helper: adapts public offers into the coupon shape the Cart screen reads (data.coupons).

@@ -2,6 +2,7 @@
 // fallback), outlet timings, menu (normalized sections) and the previous-order check
 // that adds the "Recommended for you" section.
 import { useEffect, useRef, useState } from "react";
+import { whenFresh } from "../../api/cache";
 import { getMenuByRestaurantId, getOrders, getOutletTimingsByRestaurantId, getRestaurantById, getRestaurants } from "../../api";
 import { useAuth } from "../../context/AuthContext";
 import useLatest from "../../hooks/useLatest";
@@ -221,7 +222,7 @@ export default function useRestaurantDetails({ slug, zoneId, userLocation, targe
         setLoadingRestaurant(!fetchedRef.current.done && !current);
         setRestaurantError(null);
 
-        const config = {};
+        const config = { cached: true };
         if (Number.isFinite(loc?.latitude) && Number.isFinite(loc?.longitude)) {
           config.params = { lat: loc.latitude, lng: loc.longitude };
         }
@@ -230,6 +231,12 @@ export default function useRestaurantDetails({ slug, zoneId, userLocation, targe
         try {
           const res = await getRestaurantById(slug, config);
           if (res?.success && res?.data) apiRestaurant = res.data;
+          // Opened from the saved copy: swap in the fresh restaurant when the refresh lands.
+          whenFresh(res, (fresh) => {
+            if (cancelled || !fresh?.success || !fresh?.data) return;
+            const next = transformRestaurant(fresh.data, slug);
+            setRestaurant((prev) => (prev ? { ...next, menuSections: prev.menuSections, outletTimings: prev.outletTimings || next.outletTimings } : prev));
+          });
         } catch {
           // Direct lookup failed: search by name, with and without the zone.
           const variants = zoneId
@@ -367,31 +374,38 @@ export default function useRestaurantDetails({ slug, zoneId, userLocation, targe
               if (err?.status !== 404) throw err;
             }
           }
+          const applyMenu = (res) => {
+            if (!res?.data?.menu) return;
+              const sections = buildMenuSections(res.data.menu.sections || []);
+              const menuHasItems = sections.some(
+                (s) => (Array.isArray(s.items) && s.items.length > 0) || (s.subsections || []).some((ss) => ss.items?.length > 0),
+              );
+              const recommended = allMenuItems(sections).filter((item) => isRecommendedItem(item) && item.isAvailable !== false);
+              let finalSections = [...sections];
+              if (hasPreviousOrder) {
+                finalSections = [{ id: "recommended", name: "Recommended for you", items: recommended, subsections: [] }, ...finalSections];
+              }
+              if (dishId) {
+                const matched = allMenuItems(sections).find((item) => String(item.id || item._id || "").trim() === dishId);
+                if (matched) {
+                  finalSections = [
+                    { id: "search-result", name: "Result for your search", items: [matched], subsections: [], isSearchResult: true },
+                    ...finalSections,
+                  ];
+                }
+              }
+              setRestaurant((prev) => ({ ...prev, menuSections: finalSections }));
+              setMenuUnavailable(!menuHasItems);
+              setMenuVersion((v) => v + 1);
+          };
           if (cancelled) return;
           if (!menuRes) {
             setMenuUnavailable(true);
-          } else if (menuRes?.data?.menu) {
-            const sections = buildMenuSections(menuRes.data.menu.sections || []);
-            const menuHasItems = sections.some(
-              (s) => (Array.isArray(s.items) && s.items.length > 0) || (s.subsections || []).some((ss) => ss.items?.length > 0),
-            );
-            const recommended = allMenuItems(sections).filter((item) => isRecommendedItem(item) && item.isAvailable !== false);
-            let finalSections = [...sections];
-            if (hasPreviousOrder) {
-              finalSections = [{ id: "recommended", name: "Recommended for you", items: recommended, subsections: [] }, ...finalSections];
-            }
-            if (dishId) {
-              const matched = allMenuItems(sections).find((item) => String(item.id || item._id || "").trim() === dishId);
-              if (matched) {
-                finalSections = [
-                  { id: "search-result", name: "Result for your search", items: [matched], subsections: [], isSearchResult: true },
-                  ...finalSections,
-                ];
-              }
-            }
-            setRestaurant((prev) => ({ ...prev, menuSections: finalSections }));
-            setMenuUnavailable(!menuHasItems);
-            setMenuVersion((v) => v + 1);
+          } else {
+            applyMenu(menuRes);
+            whenFresh(menuRes, (fresh) => {
+              if (!cancelled) applyMenu(fresh);
+            });
           }
         } catch {
           // Non-404 menu errors are only logged on web.

@@ -9,7 +9,8 @@ export default function TabsLayout() {
     <Tabs
       tabBar={(props) => <BottomNavigation {...props} />}
       backBehavior="firstRoute"
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
+      // Tab changes cross-fade (about 150 ms) instead of cutting; the bar itself stays put.
+      screenOptions={{ headerShown: false, animation: "fade", sceneStyle: { backgroundColor: colors.background } }}
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="under-250" />
