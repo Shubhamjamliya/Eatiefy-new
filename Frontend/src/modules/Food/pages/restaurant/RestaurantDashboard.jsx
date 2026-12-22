@@ -51,7 +51,7 @@ function formatCurrency(value) {
 
 function KpiCard({ title, value, subtitle, icon: Icon, trend, accent = "primary" }) {
   const accentClasses = {
-    primary: "from-[#0A4D27]/10 to-[#04301A]/5 text-[#0A4D27]",
+    primary: "from-[#F2540B]/10 to-[#D13F00]/5 text-[#F2540B]",
     green: "from-emerald-50 to-emerald-100/50 text-emerald-700",
     amber: "from-amber-50 to-amber-100/50 text-amber-700",
     blue: "from-blue-50 to-blue-100/50 text-blue-700",
@@ -152,7 +152,7 @@ export default function RestaurantDashboard() {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-[#0A4D27] border-t-transparent" />
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-[#F2540B] border-t-transparent" />
           <p className="mt-4 text-sm font-medium text-gray-500">Loading dashboard...</p>
         </div>
       </div>
@@ -163,7 +163,7 @@ export default function RestaurantDashboard() {
     <RestaurantPageShell className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-[#0A4D27]">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#F2540B]">
             Restaurant overview
           </p>
           <h1 className="text-2xl md:text-3xl font-black text-gray-900 mt-1">
@@ -268,8 +268,8 @@ export default function RestaurantDashboard() {
                 <AreaChart data={revenueTrend}>
                   <defs>
                     <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0A4D27" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#0A4D27" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#F2540B" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#F2540B" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -280,14 +280,14 @@ export default function RestaurantDashboard() {
                   <Area
                     type="monotone"
                     dataKey="revenue"
-                    stroke="#0A4D27"
+                    stroke="#F2540B"
                     fill="url(#revGrad)"
                     name="Revenue (₹)"
                   />
                   <Line
                     type="monotone"
                     dataKey="orders"
-                    stroke="#04301A"
+                    stroke="#D13F00"
                     strokeWidth={2}
                     dot={false}
                     name="Orders"
@@ -375,8 +375,8 @@ export default function RestaurantDashboard() {
                   <YAxis tick={{ fontSize: 11 }} stroke="#9ca3af" />
                   <Tooltip contentStyle={chartTooltipStyle} />
                   <Legend />
-                  <Bar dataKey="orders" fill="#0A4D27" radius={[6, 6, 0, 0]} name="Orders" />
-                  <Bar dataKey="revenue" fill="#04301A" radius={[6, 6, 0, 0]} name="Revenue (₹)" />
+                  <Bar dataKey="orders" fill="#F2540B" radius={[6, 6, 0, 0]} name="Orders" />
+                  <Bar dataKey="revenue" fill="#D13F00" radius={[6, 6, 0, 0]} name="Revenue (₹)" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -389,7 +389,7 @@ export default function RestaurantDashboard() {
               <CardTitle className="text-lg font-bold text-gray-900">Top dishes</CardTitle>
               <p className="text-xs text-gray-500">Best sellers in selected period</p>
             </div>
-            <Package className="h-5 w-5 text-[#0A4D27]" />
+            <Package className="h-5 w-5 text-[#F2540B]" />
           </CardHeader>
           <CardContent className="space-y-3">
             {topItems.length === 0 ? (
@@ -401,7 +401,7 @@ export default function RestaurantDashboard() {
                   className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 px-4 py-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eff7f2] text-xs font-black text-[#0A4D27]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF1E8] text-xs font-black text-[#F2540B]">
                       {idx + 1}
                     </span>
                     <span className="truncate text-sm font-semibold text-gray-900">
@@ -427,7 +427,7 @@ export default function RestaurantDashboard() {
             <button
               type="button"
               onClick={() => navigate("/food/restaurant/orders/all")}
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#0A4D27] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#F2540B] hover:underline"
             >
               View all
               <ArrowUpRight className="h-3.5 w-3.5" />

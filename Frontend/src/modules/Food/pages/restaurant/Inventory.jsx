@@ -719,7 +719,7 @@ function SimpleCalendar({ selectedDate, onDateSelect, isOpen, onClose }) {
                         : isSelectedDate
                           ? 'bg-primary text-white'
                           : isTodayDate
-                            ? 'bg-[#f9f0f7] text-primary font-semibold'
+                            ? 'bg-[#FFF3EB] text-primary font-semibold'
                             : 'text-gray-700 hover:bg-gray-100'
                       }`}
                   >
@@ -2684,7 +2684,7 @@ export default function Inventory() {
                         name="outOfStockOption"
                         checked={selectedOption === "specific-time"}
                         onChange={() => setSelectedOption("specific-time")}
-                        style={{ accentColor: "#7e3866" }}
+                        style={{ accentColor: "#F2540B" }}
                           className="ml-auto w-5 h-5 border-gray-300"
                       />
                     </div>
@@ -2700,7 +2700,7 @@ export default function Inventory() {
                         name="outOfStockOption"
                         checked={selectedOption === "next-business-day"}
                         onChange={() => setSelectedOption("next-business-day")}
-                        style={{ accentColor: "#7e3866" }}
+                        style={{ accentColor: "#F2540B" }}
                         className="ml-auto w-5 h-5 border-gray-300"
                       />
                     </div>
@@ -2716,7 +2716,7 @@ export default function Inventory() {
                         name="outOfStockOption"
                         checked={selectedOption === "custom-date-time"}
                         onChange={() => setSelectedOption("custom-date-time")}
-                        style={{ accentColor: "#7e3866" }}
+                        style={{ accentColor: "#F2540B" }}
                         className="ml-auto w-5 h-5 border-gray-300"
                       />
                     </div>
@@ -2751,7 +2751,7 @@ export default function Inventory() {
                           name="outOfStockOption"
                           checked={selectedOption === "manual"}
                           onChange={() => setSelectedOption("manual")}
-                          style={{ accentColor: "#7e3866" }}
+                          style={{ accentColor: "#F2540B" }}
                           className="ml-auto w-5 h-5 border-gray-300"
                         />
                       </div>
@@ -2911,7 +2911,7 @@ export default function Inventory() {
                     <label
                       htmlFor="bulk-file-input"
                       className={`w-full flex flex-col items-center justify-center gap-3 p-8 rounded-[28px] border-2 border-dashed ${
-                        selectedBulkFile ? 'border-green-300 bg-green-50' : 'border-[#ead6e3] bg-[#fcf7fb] hover:bg-[#f9f0f7] hover:border-[#d5bdd0]'
+                        selectedBulkFile ? 'border-green-300 bg-green-50' : 'border-[#ead6e3] bg-[#FFF9F5] hover:bg-[#FFF3EB] hover:border-[#FFCDB0]'
                       } transition-all cursor-pointer`}
                     >
                       <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center shadow-sm">
@@ -2936,7 +2936,7 @@ export default function Inventory() {
                     <button
                       onClick={handleBulkSubmit}
                       disabled={isUploadingBulk}
-                      className="w-full py-4 bg-primary text-white rounded-2xl font-bold flex items-center justify-center gap-2 shadow-lg hover:bg-[#6a2f56] transition-all disabled:opacity-50"
+                      className="w-full py-4 bg-primary text-white rounded-2xl font-bold flex items-center justify-center gap-2 shadow-lg hover:bg-[#D13F00] transition-all disabled:opacity-50"
                     >
                       {isUploadingBulk ? (
                         <>
@@ -3069,7 +3069,7 @@ export default function Inventory() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 20 }}
                   transition={{ duration: 0.2 }}
-                  className="fixed right-4 bottom-36 z-30 h-[45vh] w-[60vw] max-w-sm overflow-hidden rounded-[28px] border border-[#ead6e3] bg-white shadow-[0_24px_60px_-30px_rgba(126,56,102,0.45)]"
+                  className="fixed right-4 bottom-36 z-30 h-[45vh] w-[60vw] max-w-sm overflow-hidden rounded-[28px] border border-[#ead6e3] bg-white shadow-[0_24px_60px_-30px_rgba(242,84,11,0.45)]"
                 >
                   <div className="h-full flex flex-col">
                     <div className="bg-[linear-gradient(135deg,#fcf4f9_0%,#f6e8f1_100%)] px-4 pt-4 pb-3">

@@ -68,8 +68,8 @@ export const c = {
 // global.css: --foreground, --muted-foreground, --border, --background (light / .dark).
 export function webVars(isDark) {
   return {
-    foreground: isDark ? "#F3F4F6" : "#3c0f3d",
-    mutedForeground: isDark ? "#99a1af" : "#b18da5",
+    foreground: isDark ? "#F3F4F6" : "#3B1A0B",
+    mutedForeground: isDark ? "#99a1af" : "#D98A5F",
     border: isDark ? "#27272A" : "#e2e8f0",
     background: isDark ? "#0A0A0A" : "#F9F9FB",
     muted: isDark ? "#1e2939" : "#f1f5f9",

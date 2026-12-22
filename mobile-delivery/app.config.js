@@ -93,7 +93,7 @@ module.exports = {
         "expo-notifications",
         {
           icon: "./assets/notification-icon.png",
-          color: "#0A4D27",
+          color: "#F2540B",
           defaultChannel: "default",
           sounds: ["./assets/sounds/delivery_alert.mp3"],
         },

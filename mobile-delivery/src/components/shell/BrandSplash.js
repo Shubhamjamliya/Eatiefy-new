@@ -11,7 +11,7 @@ const MIN_MS = 3700;
 export const SPLASH_BG = "#FFF4D6";
 const logo = require("../../../assets/splash-logo.png");
 const LOGO_RATIO = 535 / 482;
-const GREEN = "#0A3D1F";
+const GREEN = "#7C2D0A";
 
 // Value on the 0..MIN_MS timeline, held at both ends.
 const at = (t, inputRange, outputRange) => t.interpolate({ inputRange, outputRange, extrapolate: "clamp" });
@@ -51,7 +51,7 @@ function Ping({ s, delay }) {
   };
   return (
     <Part s={s} box={[78, 40, 144, 144]} style={style}>
-      <Circle cx={150} cy={112} r={70} fill="none" stroke="#0A4D27" strokeWidth={3} />
+      <Circle cx={150} cy={112} r={70} fill="none" stroke="#F2540B" strokeWidth={3} />
     </Part>
   );
 }
@@ -68,12 +68,12 @@ function NewOrder({ s, t }) {
       <Part s={s} box={[105, 36, 90, 162]} style={ring}>
         <Rect x={107} y={38} width={86} height={158} rx={16} fill="#23342A" />
         <Rect x={113} y={50} width={74} height={132} rx={8} fill="#F6FBF7" />
-        <Rect x={138} y={42} width={24} height={4} rx={2} fill="#4F6357" />
+        <Rect x={138} y={42} width={24} height={4} rx={2} fill="#7A5A4A" />
         <Path d="M150 62c-14 0-23 10-23 22 0 16 23 34 23 34s23-18 23-34c0-12-9-22-23-22z" fill="#E8590C" />
         <Circle cx={150} cy={84} r={8} fill="#FFF4D6" />
         <Rect x={121} y={128} width={58} height={8} rx={4} fill={GREEN} opacity={0.75} />
         <Rect x={128} y={142} width={44} height={6} rx={3} fill={GREEN} opacity={0.3} />
-        <Rect x={121} y={156} width={58} height={18} rx={9} fill="#0A4D27" />
+        <Rect x={121} y={156} width={58} height={18} rx={9} fill="#F2540B" />
         <Path d="M143 165l5 5 10-10" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
       </Part>
     </>
@@ -106,7 +106,7 @@ function Earnings({ s, t }) {
       <Coin s={s} t={t} x={152} y={68} from={2950} />
       <Coin s={s} t={t} x={182} y={94} from={3150} />
       <Part s={s} box={[78, 110, 152, 92]}>
-        <Rect x={80} y={112} width={140} height={88} rx={14} fill="#0A4D27" />
+        <Rect x={80} y={112} width={140} height={88} rx={14} fill="#F2540B" />
         <Path d="M80 130h140" stroke="#2E9E5B" strokeWidth={4} />
         <Rect x={170} y={140} width={56} height={34} rx={10} fill="#1F7A43" />
         <Circle cx={185} cy={157} r={7} fill="#F5B82E" />
@@ -168,7 +168,7 @@ function Riding({ s, t }) {
       <Layer style={ride}>
         <Layer style={{ transform: [{ translateY: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -3 * s, 0] }) }] }}>
           <Part s={s} box={[58, 58, 190, 116]}>
-            <Rect x={70} y={92} width={58} height={52} rx={8} fill="#0A4D27" />
+            <Rect x={70} y={92} width={58} height={52} rx={8} fill="#F2540B" />
             <Path d="M88 108v9a4 4 0 0 0 8 0v-9M92 108v22M108 130v-22c-7 2-7 14 0 14" fill="none" stroke="#FFF4D6" strokeWidth={3} strokeLinecap="round" />
             <Path d="M74 150h66l14 20h38l14-40h18l12 44h-14c-6-18-34-18-40 6h-70c-4-26-40-26-44-2H62c-2-16 4-24 12-28z" fill="#E8590C" />
             <Path d="M206 130l-7-22h16" fill="none" stroke="#23342A" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
@@ -278,6 +278,6 @@ const styles = StyleSheet.create({
   status: { alignSelf: "stretch", height: 24 },
   caption: { textAlign: "center", fontSize: 15, fontWeight: "600", color: GREEN },
   bars: { flexDirection: "row", gap: 8 },
-  track: { width: BAR_W, height: 5, borderRadius: 9, overflow: "hidden", backgroundColor: "rgba(10,61,31,0.14)" },
-  progress: { width: BAR_W, height: 5, borderRadius: 9, backgroundColor: "#0A4D27" },
+  track: { width: BAR_W, height: 5, borderRadius: 9, overflow: "hidden", backgroundColor: "rgba(124,45,10,0.14)" },
+  progress: { width: BAR_W, height: 5, borderRadius: 9, backgroundColor: "#F2540B" },
 });

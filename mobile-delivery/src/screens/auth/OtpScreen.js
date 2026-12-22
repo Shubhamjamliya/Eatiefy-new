@@ -23,7 +23,7 @@ import { brand, mixWithWhite, tw } from "../../theme/tokens";
 const OTP_LENGTH = 4;
 const OTP_INDEXES = Array.from({ length: OTP_LENGTH }, (_, i) => i);
 const RESEND_SECONDS = 60;
-const CYAN = "#0A4D27";
+const CYAN = "#F2540B";
 const AMBER = { bg: "rgba(255,251,235,0.8)", title: "#bb4d00", text: "#e17100" }; // amber-50/80, 700, 600
 const RED = { bg: "rgba(254,242,242,0.8)", title: tw.red700, text: tw.red600, label: tw.red500 };
 
@@ -191,7 +191,7 @@ export default function OtpScreen() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
             <LinearGradient
-              colors={["transparent", "rgba(10,77,39,0.4)", "transparent"]}
+              colors={["transparent", "rgba(242,84,11,0.4)", "transparent"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.topBar}
@@ -258,7 +258,7 @@ export default function OtpScreen() {
                         key={index}
                         style={[
                           styles.otpBox,
-                          active && { borderColor: focusBorder, boxShadow: "0px 0px 0px 4px rgba(10,77,39,0.15)" },
+                          active && { borderColor: focusBorder, boxShadow: "0px 0px 0px 4px rgba(242,84,11,0.15)" },
                           isLoading && styles.otpDisabled,
                         ]}
                       >
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
     gap: 16,
     borderWidth: 1,
     borderColor: brand.dvBorder,
-    boxShadow: "0px 10px 28px -18px rgba(10,61,31,0.24)",
+    boxShadow: "0px 10px 28px -18px rgba(124,45,10,0.24)",
   },
   gap8: { gap: 8 },
   pendingTitle: { fontSize: 14, lineHeight: 20, fontWeight: "900", letterSpacing: 0.7, textAlign: "center" },
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 9999,
-    backgroundColor: "rgba(10,77,39,0.1)",
+    backgroundColor: "rgba(242,84,11,0.1)",
   },
   resendBtnText: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: CYAN },
   dim: { opacity: 0.5 },

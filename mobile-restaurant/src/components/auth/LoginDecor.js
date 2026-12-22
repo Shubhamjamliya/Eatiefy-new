@@ -23,7 +23,7 @@ export function BotanicalLeaf({ size = 32, rotate = 0, opacity = 0.9 }) {
   );
 }
 
-// w-16 h-16 rounded-full bg-radial from-[#2E9E5B] to-[#04301A], border-2 #FF6B6B/40, with seeds.
+// w-16 h-16 rounded-full bg-radial from-[#2E9E5B] to-[#D13F00], border-2 #FF6B6B/40, with seeds.
 export function TomatoBadge() {
   return (
     <View style={styles.tomato}>
@@ -31,7 +31,7 @@ export function TomatoBadge() {
         <Defs>
           <RadialGradient id="tomatoGrad" cx="50%" cy="50%" r="50%">
             <Stop offset="0%" stopColor="#2E9E5B" />
-            <Stop offset="100%" stopColor="#04301A" />
+            <Stop offset="100%" stopColor="#D13F00" />
           </RadialGradient>
         </Defs>
         <Rect x={0} y={0} width={64} height={64} fill="url(#tomatoGrad)" />

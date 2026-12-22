@@ -1,4 +1,4 @@
-#brand-splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(120% 80% at 50% 35%,#FFFBEA 0%,#FFF4D6 55%,#FCE7B2 100%);font-family:Poppins,system-ui,sans-serif;color:#0A3D1F;overflow:hidden;transition:opacity .4s ease,transform .4s ease}
+#brand-splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(120% 80% at 50% 35%,#FFFBEA 0%,#FFF4D6 55%,#FCE7B2 100%);font-family:Poppins,system-ui,sans-serif;color:#7C2D0A;overflow:hidden;transition:opacity .4s ease,transform .4s ease}
 #brand-splash.hide{opacity:0;transform:scale(1.04);pointer-events:none}
 #brand-splash .bs-logo{width:min(270px,68vw,36vh);height:auto;animation:bs-in .55s cubic-bezier(.2,.8,.3,1.2) both}
 #brand-splash svg{width:min(300px,82vw);height:auto;overflow:visible}
@@ -35,8 +35,8 @@
 .bs-status span:nth-child(2){animation:bs-up .3s 1.45s ease forwards,bs-out .2s 2.55s forwards}
 .bs-status span:nth-child(3){animation:bs-up .3s 2.65s ease forwards}
 .bs-bar{display:flex;gap:8px;width:min(220px,60vw)}
-.bs-bar i{flex:1;height:5px;border-radius:9px;background:rgba(10,61,31,.14);overflow:hidden}
-.bs-bar i::after{content:"";display:block;height:100%;background:#0A4D27;border-radius:9px;transform:scaleX(0);transform-origin:left;animation:bs-fill 1.25s linear forwards}
+.bs-bar i{flex:1;height:5px;border-radius:9px;background:rgba(124,45,10,.14);overflow:hidden}
+.bs-bar i::after{content:"";display:block;height:100%;background:#F2540B;border-radius:9px;transform:scaleX(0);transform-origin:left;animation:bs-fill 1.25s linear forwards}
 .bs-bar i:nth-child(2)::after{animation-delay:1.35s}
 .bs-bar i:nth-child(3)::after{animation-delay:2.65s;animation-duration:.9s}
 

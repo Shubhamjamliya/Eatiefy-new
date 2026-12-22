@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderColor: brand.dvBorder,
-    boxShadow: "0px 10px 28px -18px rgba(10,61,31,0.24)",
+    boxShadow: "0px 10px 28px -18px rgba(124,45,10,0.24)",
   },
   successIcon: {
     width: 80,

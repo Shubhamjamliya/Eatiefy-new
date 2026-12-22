@@ -11,7 +11,7 @@ import { useAppBack } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 
-// Web gradient classes. Two of them use an invalid "to-#55254b" class, so they fade to transparent.
+// Web gradient classes. Two of them use an invalid "to-#D13F00" class, so they fade to transparent.
 const GRADIENTS = [
   ["#ff6467", "#dc2626"],
   ["#ff8904", "rgba(251,146,60,0)"],

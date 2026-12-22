@@ -516,7 +516,7 @@ export default function SignupStep1() {
             disabled={isSubmitting || !formData.email || !isValidEmailValue(formData.email) || Object.values(errors).some(error => error !== "")}
             className={`w-full py-4 rounded-lg font-bold text-white text-base transition-colors mt-6 ${isSubmitting || !formData.email || !isValidEmailValue(formData.email) || Object.values(errors).some(error => error !== "")
               ? "bg-gray-400 cursor-not-allowed"
-              : "bg-[#0A4D27] hover:bg-[#04301A]"
+              : "bg-[#F2540B] hover:bg-[#D13F00]"
               }`}
           >
             {isSubmitting ? "Saving..." : "Continue"}

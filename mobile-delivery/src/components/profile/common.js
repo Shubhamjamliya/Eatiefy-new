@@ -22,9 +22,9 @@ export const twp = {
 // deliveryTheme.css: [class~=rounded-2xl], [class~=rounded-3xl] get this shadow and --dv-border.
 export const dvCard = { borderColor: brand.dvBorder, ...brand.cardShadow };
 
-// deliveryTheme.css forces every input/textarea/select: border #e8dee7, white background, --dv-text.
+// deliveryTheme.css forces every input/textarea/select: border #F0E0D6, white background, --dv-text.
 export const dvInput = { borderColor: brand.inputBorder, backgroundColor: "#ffffff", color: brand.text };
-export const FOCUS_RING = "0px 0px 0px 4px rgba(10,77,39,0.15)";
+export const FOCUS_RING = "0px 0px 0px 4px rgba(242,84,11,0.15)";
 
 // web: err?.response?.data?.message || fallback
 export function serverMessage(err, fallback) {

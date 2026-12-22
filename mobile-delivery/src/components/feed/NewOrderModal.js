@@ -167,7 +167,7 @@ export default function NewOrderModal({
       <View style={styles.sheet}>
         <MinimizeHandle onPress={onMinimize} style={styles.handle} />
 
-        <LinearGradient colors={["#0A4D27", "#000000"]} {...GRADIENT_33DEG} style={styles.header}>
+        <LinearGradient colors={["#F2540B", "#000000"]} {...GRADIENT_33DEG} style={styles.header}>
           <View style={styles.headerLeft}>
             <View style={styles.headerRow}>
               <Text style={styles.incoming}>Incoming Request</Text>

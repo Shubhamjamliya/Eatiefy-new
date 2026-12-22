@@ -30,7 +30,7 @@ const MIN_DATE = new Date(2020, 0, 1);
 const MAX_DATE = new Date(2030, 11, 31);
 
 // shadcn Button variant="outline" (border-input bg-background text-foreground shadow-xs, rounded-md).
-const OUTLINE = { border: "#e2e8f0", bg: "#F9F9FB", fg: "#3c0f3d" };
+const OUTLINE = { border: "#e2e8f0", bg: "#F9F9FB", fg: "#3B1A0B" };
 
 function Pill({ label, onPress, selected, children }) {
   return (
@@ -141,5 +141,5 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 12, fontWeight: "500", color: OUTLINE.fg },
   rangeRow: { marginTop: 24, flexDirection: "row", alignItems: "center", gap: 16 },
   hairline: { height: 1, flex: 1, backgroundColor: "#f1f5f9" },
-  rangeText: { fontSize: 18, fontWeight: "600", color: "#b18da5" },
+  rangeText: { fontSize: 18, fontWeight: "600", color: "#D98A5F" },
 });

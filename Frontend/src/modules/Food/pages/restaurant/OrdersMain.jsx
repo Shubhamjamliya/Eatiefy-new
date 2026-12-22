@@ -3735,7 +3735,7 @@ function TakeawayHandover({ mongoId, orderId }) {
         onClick={submit}
         disabled={busy || otp.length !== 4}
         className="flex-1 rounded-lg px-2 py-1.5 text-[9px] font-black text-white disabled:opacity-50"
-        style={{ backgroundColor: "#7e3866" }}
+        style={{ backgroundColor: "#F2540B" }}
       >
         {busy ? "..." : "HAND OVER"}
       </button>
@@ -3772,7 +3772,7 @@ function OrderCard({
   const isReady = normalizedStatus === "ready";
   const isPreparing = normalizedStatus === "preparing";
   const isTakeaway = type === "Takeaway";
-  const brandColor = "#7e3866";
+  const brandColor = "#F2540B";
 
   let statusLabel = String(status || "")
     .replace(/_/g, " ")

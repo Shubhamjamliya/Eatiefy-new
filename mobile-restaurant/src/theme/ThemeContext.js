@@ -1,7 +1,7 @@
 // Restaurant theme: LIGHT ONLY (the web's ThemeContext defaults restaurantAppTheme to light and has
 // no toggle). Admin colours come from GET /app-config/restaurant_app (primaryColor -> --rt-primary,
 // secondaryColor -> --rt-primary-strong, logoUrl -> restaurant_app_logo), as applyDynamicTheme does.
-// That endpoint is 404 today, so the defaults (#0A4D27 / #04301A) stay.
+// That endpoint is 404 today, so the defaults (#F2540B / #D13F00) stay.
 // API kept from the shared app: {mode, isDark, colors, logoUrl, setMode, toggleMode, applyAppConfig}.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getAppConfig } from "../api/content";

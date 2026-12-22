@@ -103,7 +103,7 @@ export default function DeliverySignIn() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F1EA] text-[#0A3D1F] flex justify-center items-center relative overflow-x-hidden font-['Poppins'] select-none">
+    <div className="min-h-screen bg-[#F6F1EA] text-[#7C2D0A] flex justify-center items-center relative overflow-x-hidden font-['Poppins'] select-none">
       {/* iOS Keyboard Fix & Focus Outline Reset */}
       <style>{`
         @supports (-webkit-touch-callout: none) {
@@ -249,13 +249,13 @@ export default function DeliverySignIn() {
 
           {/* Typography Section (Exact Copy & Styling from Image) */}
           <div className="text-center px-2">
-            <h1 className="text-[26px] sm:text-[30px] font-black text-[#0A3D1F] leading-[1.15] tracking-tight font-['Outfit']">
+            <h1 className="text-[26px] sm:text-[30px] font-black text-[#7C2D0A] leading-[1.15] tracking-tight font-['Outfit']">
               Deliver smiles.
             </h1>
-            <h1 className="text-[26px] sm:text-[30px] font-black text-[#0A4D27] leading-[1.15] tracking-tight font-['Outfit']">
+            <h1 className="text-[26px] sm:text-[30px] font-black text-[#F2540B] leading-[1.15] tracking-tight font-['Outfit']">
               Earn on your schedule.
             </h1>
-            <h2 className="text-[19px] sm:text-[21px] font-bold text-[#0A3D1F] tracking-tight mt-2.5">
+            <h2 className="text-[19px] sm:text-[21px] font-bold text-[#7C2D0A] tracking-tight mt-2.5">
               Delivery Partner Login
             </h2>
             <p className="text-[13px] sm:text-[14px] text-[#64748b] font-medium leading-snug mt-1 max-w-[240px] mx-auto">
@@ -288,7 +288,7 @@ export default function DeliverySignIn() {
         <div className="relative z-20 w-full space-y-3.5">
           <form onSubmit={handleSendOTP} className="space-y-3.5">
             {/* Pill-shaped Floating White Input Field */}
-            <div className="w-full bg-white rounded-full shadow-[0_4px_22px_rgba(0,0,0,0.06)] border border-gray-100/90 px-4 py-3 sm:py-3.5 flex items-center transition-all focus-within:shadow-[0_6px_28px_rgba(0,180,216,0.18)] focus-within:border-[#0A4D27]/40">
+            <div className="w-full bg-white rounded-full shadow-[0_4px_22px_rgba(0,0,0,0.06)] border border-gray-100/90 px-4 py-3 sm:py-3.5 flex items-center transition-all focus-within:shadow-[0_6px_28px_rgba(0,180,216,0.18)] focus-within:border-[#F2540B]/40">
               
               {/* Country Code Prefix */}
               <div className="flex items-center gap-1.5 pl-1 pr-2.5 shrink-0 select-none">
@@ -297,7 +297,7 @@ export default function DeliverySignIn() {
                   alt="India Flag"
                   className="w-5 h-auto rounded-[2px] shadow-xs object-cover"
                 />
-                <span className="text-[15px] font-bold text-[#0A3D1F] tracking-tight">
+                <span className="text-[15px] font-bold text-[#7C2D0A] tracking-tight">
                   +91
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 text-gray-500 stroke-[2.2]" />
@@ -326,7 +326,7 @@ export default function DeliverySignIn() {
                 maxLength={10}
                 placeholder="9755633147"
                 style={{ outline: "none", boxShadow: "none", border: "none" }}
-                className="flex-1 bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-[#0A3D1F] font-bold text-base sm:text-[17px] tracking-wider placeholder:text-gray-300 placeholder:font-medium placeholder:tracking-normal min-w-0"
+                className="flex-1 bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-[#7C2D0A] font-bold text-base sm:text-[17px] tracking-wider placeholder:text-gray-300 placeholder:font-medium placeholder:tracking-normal min-w-0"
               />
 
               {/* Clear / Valid Status */}
@@ -351,7 +351,7 @@ export default function DeliverySignIn() {
             <button
               type="submit"
               disabled={loading || !isValidNumber}
-              className="w-full py-4 rounded-full font-bold text-white text-[16px] sm:text-[17px] tracking-wide bg-gradient-to-r from-[#0A4D27] via-[#0F6B35] to-[#0F6B35] hover:brightness-105 active:scale-[0.98] shadow-[0_12px_26px_-6px_rgba(10,77,39,0.45)] disabled:opacity-50 disabled:shadow-none transition-all flex items-center justify-center relative overflow-hidden group cursor-pointer"
+              className="w-full py-4 rounded-full font-bold text-white text-[16px] sm:text-[17px] tracking-wide bg-gradient-to-r from-[#F2540B] via-[#FF7A1A] to-[#FF7A1A] hover:brightness-105 active:scale-[0.98] shadow-[0_12px_26px_-6px_rgba(242,84,11,0.45)] disabled:opacity-50 disabled:shadow-none transition-all flex items-center justify-center relative overflow-hidden group cursor-pointer"
             >
               {loading ? (
                 <div className="flex items-center gap-2">
@@ -375,9 +375,9 @@ export default function DeliverySignIn() {
           <div className="flex justify-center pt-1">
             <Link
               to="/food/delivery/support"
-              className="w-full max-w-[270px] py-2.5 px-6 rounded-full border border-[#04301A]/20 bg-white/90 hover:bg-white text-[#04301A] font-bold text-sm shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all flex items-center justify-center gap-2 active:scale-95 group"
+              className="w-full max-w-[270px] py-2.5 px-6 rounded-full border border-[#D13F00]/20 bg-white/90 hover:bg-white text-[#D13F00] font-bold text-sm shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all flex items-center justify-center gap-2 active:scale-95 group"
             >
-              <Headphones className="w-4 h-4 text-[#04301A] stroke-[2.2] group-hover:rotate-6 transition-transform" />
+              <Headphones className="w-4 h-4 text-[#D13F00] stroke-[2.2] group-hover:rotate-6 transition-transform" />
               <span>Need Help? Support</span>
             </Link>
           </div>
@@ -388,14 +388,14 @@ export default function DeliverySignIn() {
               By continuing, you agree to our <br className="sm:hidden" />
               <Link
                 to="/food/delivery/profile/terms"
-                className="text-[#0A4D27] font-bold hover:underline mx-1"
+                className="text-[#F2540B] font-bold hover:underline mx-1"
               >
                 Terms
               </Link>
               &
               <Link
                 to="/food/delivery/profile/privacy"
-                className="text-[#0A4D27] font-bold hover:underline ml-1"
+                className="text-[#F2540B] font-bold hover:underline ml-1"
               >
                 Privacy Policy
               </Link>

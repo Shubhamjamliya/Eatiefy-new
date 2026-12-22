@@ -635,7 +635,7 @@ export default function DiningRestaurantDetailsScreen() {
           style={[
             styles.bottomBtn,
             isDiningEnabled
-              ? { borderColor: "#b18da5", backgroundColor: isDark ? pal.slate900 : "#ffffff" }
+              ? { borderColor: "#D98A5F", backgroundColor: isDark ? pal.slate900 : "#ffffff" }
               : { borderColor: isDark ? pal.slate800 : tw.gray200, backgroundColor: isDark ? pal.slate900 : tw.gray50, opacity: 0.8 },
           ]}
         >

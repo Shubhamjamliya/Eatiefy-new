@@ -356,7 +356,7 @@ export default function RestaurantNavbar({
   }
 
   return (
-    <div className="w-full bg-gradient-to-r from-[#0A4D27] to-[#04301A] rounded-b-[24px] shadow-lg px-3 pt-4 pb-4 sm:px-4 sm:pt-5 sm:pb-5 flex items-center justify-between gap-2 relative">
+    <div className="w-full bg-gradient-to-r from-[#F2540B] to-[#D13F00] rounded-b-[24px] shadow-lg px-3 pt-4 pb-4 sm:px-4 sm:pt-5 sm:pb-5 flex items-center justify-between gap-2 relative">
       {/* Search Overlay */}
       {isSearchActive && (
         <div className="absolute inset-0 bg-white z-50 flex items-center px-4 gap-3">

@@ -92,7 +92,7 @@ export default function Notifications() {
         timestamp: Date.now(),
         read: false,
         icon: "AlertCircle",
-        iconColor: "text-#55254b"
+        iconColor: "text-#D13F00"
       }
       setNotificationsList(prev => [newNotification, ...prev])
     }

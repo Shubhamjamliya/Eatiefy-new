@@ -21,7 +21,7 @@ export default function RestaurantOTP() {
   const inputRefs = useRef([])
   const hasSubmittedRef = useRef(false)
 
-  const primaryColor = "#7e3866"
+  const primaryColor = "#F2540B"
 
   useEffect(() => {
     const stored = sessionStorage.getItem("restaurantAuthData")
@@ -316,7 +316,7 @@ export default function RestaurantOTP() {
           </div>
 
           {/* OTP Input Card */}
-          <div className="bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-2xl rounded-[3rem] p-10 shadow-[0_40px_80px_-20px_rgba(126,56,102,0.2)] border border-white/20 dark:border-gray-800">
+          <div className="bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-2xl rounded-[3rem] p-10 shadow-[0_40px_80px_-20px_rgba(242,84,11,0.2)] border border-white/20 dark:border-gray-800">
             <div className="grid grid-cols-4 gap-3 sm:gap-4 max-w-[320px] mx-auto mb-10">
               {otp.map((digit, index) => (
                 <div key={index} className="relative group">
@@ -330,7 +330,7 @@ export default function RestaurantOTP() {
                     onFocus={() => setFocusedIndex(index)}
                     onBlur={() => setFocusedIndex(null)}
                     className={`w-full aspect-square bg-gray-100 dark:bg-gray-800/50 text-center text-3xl font-black text-primary border-2 border-gray-200 dark:border-gray-700 rounded-2xl outline-none transition-all ${focusedIndex === index
-                        ? "border-primary bg-white dark:bg-gray-900 scale-105 shadow-[0_10px_30px_rgba(126,56,102,0.1)]"
+                        ? "border-primary bg-white dark:bg-gray-900 scale-105 shadow-[0_10px_30px_rgba(242,84,11,0.1)]"
                         : "hover:border-gray-300 dark:hover:border-gray-600"
                       }`}
                   />
@@ -342,7 +342,7 @@ export default function RestaurantOTP() {
             <button
               onClick={() => handleVerify()}
               disabled={isLoading || !isOtpComplete}
-              className="w-full py-4.5 bg-primary hover:bg-[#6a2f56] disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white rounded-2xl font-bold text-lg shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 mb-8"
+              className="w-full py-4.5 bg-primary hover:bg-[#D13F00] disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white rounded-2xl font-bold text-lg shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 mb-8"
             >
               {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Verify & Continue"}
             </button>

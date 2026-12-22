@@ -44,17 +44,17 @@ export const tw = {
 // overwritten at runtime from GET /app-config/restaurant_app (primaryColor / secondaryColor);
 // ThemeContext applies those overrides. The navbar gradient is hard-coded on web and ignores them.
 export const brand = {
-  primary: "#0A4D27", // --rt-primary
-  primaryStrong: "#04301A", // --rt-primary-strong (hover/pressed, dark buttons)
-  primarySoft: "#eff7f2", // --rt-primary-soft (active drawer item, bg-primary/5-10)
+  primary: "#F2540B", // --rt-primary
+  primaryStrong: "#D13F00", // --rt-primary-strong (hover/pressed, dark buttons)
+  primarySoft: "#FFF1E8", // --rt-primary-soft (active drawer item, bg-primary/5-10)
   surface: "#ffffff", // --rt-surface (cards)
-  rtBorder: "#cfe3d6", // --rt-border (drawer and card borders)
+  rtBorder: "#FFD8C2", // --rt-border (drawer and card borders)
   text: "#1f1f24", // --rt-text
-  muted: "#6d6470", // --rt-muted (captions)
-  headerGradient: ["#0A4D27", "#04301A"], // RestaurantNavbar bg-gradient-to-r, fixed
+  muted: "#7A6A60", // --rt-muted (captions)
+  headerGradient: ["#F2540B", "#D13F00"], // RestaurantNavbar bg-gradient-to-r, fixed
   onlineDot: "#00e676",
-  loginRed: "#0A4D27",
-  outletPink: "#0F6B35",
+  loginRed: "#F2540B",
+  outletPink: "#FF7A1A",
   blue: "#2563EB",
   pickupOtpBg: "#ecfdf5", // emerald-50
   pickupOtpBorder: "#a4f4cf", // emerald-200
@@ -111,11 +111,11 @@ export const light = {
 export function derivePrimaryTokens(primary) {
   return {
     primaryBorder: mixWithWhite(primary, 0.3), // border-primary
-    primaryTint3: mixWithWhite(primary, 0.03), // #fcf7fb
-    primaryTint6: mixWithWhite(primary, 0.06), // #f9f0f7
+    primaryTint3: mixWithWhite(primary, 0.03), // #FFF9F5
+    primaryTint6: mixWithWhite(primary, 0.06), // #FFF3EB
     primaryTint8: mixWithWhite(primary, 0.08), // #f6e9dc
-    primaryTint15: mixWithWhite(primary, 0.15), // #e7d5e0, focus ring
-    primaryTint25: mixWithWhite(primary, 0.25), // #d5bdd0
+    primaryTint15: mixWithWhite(primary, 0.15), // #FFDFCC, focus ring
+    primaryTint25: mixWithWhite(primary, 0.25), // #FFCDB0
     focusBorder: mixWithWhite(primary, 0.55), // input focus border
   };
 }

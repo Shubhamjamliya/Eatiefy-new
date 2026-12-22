@@ -25,7 +25,7 @@ import { useAuth } from "../../context/AuthContext";
 import { fontFamilyByWeight, tw } from "../../theme/tokens";
 
 const DEFAULT_COUNTRY_CODE = "+91";
-const RED = "#0A4D27";
+const RED = "#F2540B";
 const BANNER = require("../../../assets/images/restaurant-banner.jpg");
 const FALLBACK_LOGO = require("../../../assets/images/logo.png");
 
@@ -104,14 +104,14 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >
-          <LinearGradient colors={["#FBFEFC", "#F6FBF7", "#EEF7F1"]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["#FBFEFC", "#F6FBF7", "#FFF1E8"]} style={StyleSheet.absoluteFill} />
 
           {/* Banner */}
           <View style={[styles.banner, { height: 250 + insets.top }]}>
             <Image source={BANNER} style={StyleSheet.absoluteFill} contentFit="cover" />
             <View style={[StyleSheet.absoluteFill, styles.dim]} />
             <LinearGradient
-              colors={["rgba(4,48,26,0.9)", "rgba(10,77,39,0.6)", "transparent"]}
+              colors={["rgba(4,48,26,0.9)", "rgba(242,84,11,0.6)", "transparent"]}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={StyleSheet.absoluteFill}
@@ -200,7 +200,7 @@ export default function LoginScreen() {
                 <View
                   style={[
                     styles.inputBox,
-                    focused && { borderColor: "rgba(10,77,39,0.7)", boxShadow: "0px 0px 0px 2px rgba(10,77,39,0.1)" },
+                    focused && { borderColor: "rgba(242,84,11,0.7)", boxShadow: "0px 0px 0px 2px rgba(242,84,11,0.1)" },
                   ]}
                 >
                   <View style={styles.prefix}>
@@ -244,7 +244,7 @@ export default function LoginScreen() {
                 style={[styles.ctaWrap, (loading || !isValidNumber) ? styles.ctaDisabled : styles.ctaShadow]}
               >
                 <LinearGradient
-                  colors={["#0F6B35", RED, "#04301A"]}
+                  colors={["#FF7A1A", RED, "#D13F00"]}
                   start={{ x: 0, y: 0.5 }}
                   end={{ x: 1, y: 0.5 }}
                   style={styles.cta}
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
   status: { paddingRight: 4, flexDirection: "row", alignItems: "center" },
   clearBtn: { padding: 4, borderRadius: 9999 },
   ctaWrap: { marginTop: 20, borderRadius: 9999 },
-  ctaShadow: { boxShadow: "0px 12px 28px rgba(10,77,39,0.36)" },
+  ctaShadow: { boxShadow: "0px 12px 28px rgba(242,84,11,0.36)" },
   ctaDisabled: { opacity: 0.5 },
   cta: {
     width: "100%",
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "rgba(10,77,39,0.3)",
+    borderColor: "rgba(242,84,11,0.3)",
     alignItems: "center",
     justifyContent: "center",
   },

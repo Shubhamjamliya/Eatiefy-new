@@ -19,7 +19,7 @@ import { brand, tw } from "../../theme/tokens";
 
 const DEFAULT_MAIN = "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&h=400&fit=crop";
 const DEFAULT_THUMB = "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=200&h=200&fit=crop";
-const PINK = brand.outletPink; // #0F6B35
+const PINK = brand.outletPink; // #FF7A1A
 const PINK_SOFT = "#FFEAF0";
 
 const EDIT_TITLES = {

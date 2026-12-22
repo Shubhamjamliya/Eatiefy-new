@@ -35,7 +35,7 @@ import { tw } from "../../theme/tokens";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 const RED = "#E52E2E";
-const GREEN = "#0A4D27";
+const GREEN = "#F2540B";
 // Backend issues 4-digit OTPs (otp.service generateOtpCode: 1000-9999; test OTP 1234).
 const OTP_LENGTH = 4;
 const OTP_INDEXES = Array.from({ length: OTP_LENGTH }, (_, i) => i);

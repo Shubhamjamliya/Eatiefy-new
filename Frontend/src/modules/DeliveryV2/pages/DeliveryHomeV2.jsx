@@ -1905,8 +1905,8 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                         }} 
                         className="w-full text-white rounded-2xl py-4 sm:py-5 px-4 font-bold text-xs sm:text-sm tracking-[0.14em] transform transition-all active:scale-95 flex items-center justify-center gap-2.5 sm:gap-3 border border-white/20"
                         style={{
-                          background: 'linear-gradient(33deg, #0A4D27 0%, #000000 100%)',
-                          boxShadow: '0 14px 34px rgba(10,77,39, 0.42)',
+                          background: 'linear-gradient(33deg, #F2540B 0%, #000000 100%)',
+                          boxShadow: '0 14px 34px rgba(242,84,11, 0.42)',
                         }}
                       >
                         <CheckCircle2 className="w-6 h-6" /> VERIFY & COMPLETE

@@ -252,7 +252,7 @@ export function InstructionsDialog({ visible, value, onChange, saving, onSave, o
   return (
     <Dialog visible={visible} onClose={onClose} style={[styles.roundDialog, { backgroundColor: isDark ? "#1a1a1a" : "#ffffff" }]}>
       <DialogTitleRow onClose={onClose} style={{ marginBottom: 8 }}>
-        {/* The web's gradient class is invalid (from-#55254b), so the title renders transparent-to-orange; shown in the secondary color. */}
+        {/* The web's gradient class is invalid (from-#D13F00), so the title renders transparent-to-orange; shown in the secondary color. */}
         <Text style={{ fontSize: 20, fontWeight: "700", color: colors.secondary }}>Delivery Instructions</Text>
       </DialogTitleRow>
       <View style={{ gap: 16 }}>

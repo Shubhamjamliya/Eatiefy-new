@@ -124,7 +124,7 @@ export function DropCard({ order, isWithinRange, distanceToTarget, eta, onArrive
 export function VerifyCompleteButton({ onPress }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.verifyWrap, pressed && { transform: [{ scale: 0.95 }] }]}>
-      <LinearGradient colors={["#0A4D27", "#000000"]} {...GRADIENT_33DEG} style={styles.verify}>
+      <LinearGradient colors={["#F2540B", "#000000"]} {...GRADIENT_33DEG} style={styles.verify}>
         <CheckCircle2 size={24} color="#ffffff" />
         <Text style={styles.verifyText}>VERIFY & COMPLETE</Text>
       </LinearGradient>
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   noteLabel: { fontSize: 10, fontWeight: "900", textTransform: "uppercase", letterSpacing: 2, marginBottom: 4, opacity: 0.8 },
   noteText: { fontSize: 14, fontWeight: "700", color: tw.gray950, lineHeight: 22, textTransform: "capitalize" },
   markWrap: { width: "100%", paddingTop: 12 },
-  verifyWrap: { borderRadius: 16, boxShadow: "0px 14px 34px rgba(10,77,39,0.42)" },
+  verifyWrap: { borderRadius: 16, boxShadow: "0px 14px 34px rgba(242,84,11,0.42)" },
   verify: {
     width: "100%",
     borderRadius: 16,

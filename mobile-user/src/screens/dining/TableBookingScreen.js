@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 22, backgroundColor: "#ffffff", padding: 16 },
   cardTitle: { fontSize: 14, fontWeight: "500", color: "#2f3545" },
   guestHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 16 },
-  leftPill: { backgroundColor: "#fdfafc", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  leftPill: { backgroundColor: "#FFFAF6", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   leftPillText: { fontSize: 12, fontWeight: "700" },
   grid: { flexDirection: "row", flexWrap: "wrap" },
   guestCell: { height: 44, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },

@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
     borderColor: pal.plumBorder,
     backgroundColor: "#ffffff",
     overflow: "hidden",
-    boxShadow: "0px 24px 60px -30px rgba(126,56,102,0.45)",
+    boxShadow: "0px 24px 60px -30px rgba(242,84,11,0.45)",
   },
   jumpHead: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 },
   jumpTitle: { fontSize: 14, fontWeight: "600" },

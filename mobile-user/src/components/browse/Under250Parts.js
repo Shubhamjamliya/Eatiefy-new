@@ -197,7 +197,7 @@ export function Under250Banner({ images, loading, onBack, showSearch, onOpenSear
       ) : null}
       {count === 0 && !loading ? (
         <LinearGradient
-          colors={isDark ? ["#3c0f3d", colors.secondary] : ["#fcf4f9", "#f5e8f1"]}
+          colors={isDark ? ["#3B1A0B", colors.secondary] : ["#fcf4f9", "#f5e8f1"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.bannerClip, { height }]}

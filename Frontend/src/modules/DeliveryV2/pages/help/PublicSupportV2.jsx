@@ -10,10 +10,10 @@ export const PublicSupportV2 = () => {
       {/* Header */}
       <div className="px-4 py-4 flex items-center gap-4 bg-white dark:bg-[#1a1a1a] sticky top-0 z-50">
         <button onClick={() => navigate(-1)} className="p-1 -ml-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors">
-          <ArrowLeft className="w-6 h-6 text-[#04301A] dark:text-gray-200" strokeWidth={2.5} />
+          <ArrowLeft className="w-6 h-6 text-[#D13F00] dark:text-gray-200" strokeWidth={2.5} />
         </button>
         <div className="flex flex-col">
-          <h1 className="text-[19px] font-bold text-[#04301A] dark:text-white leading-tight">Help & Support</h1>
+          <h1 className="text-[19px] font-bold text-[#D13F00] dark:text-white leading-tight">Help & Support</h1>
           <span className="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wide">DELIVERY PARTNER INFORMATION</span>
         </div>
       </div>
@@ -25,7 +25,7 @@ export const PublicSupportV2 = () => {
           <div className="w-14 h-14 rounded-[18px] border-[1.5px] border-[#E53935] flex items-center justify-center mb-4">
             <Mail className="w-6 h-6 text-[#E53935]" strokeWidth={2} />
           </div>
-          <h3 className="text-[13px] font-bold text-[#04301A] dark:text-gray-200 tracking-wider mb-1.5 uppercase">DELIVERY SUPPORT</h3>
+          <h3 className="text-[13px] font-bold text-[#D13F00] dark:text-gray-200 tracking-wider mb-1.5 uppercase">DELIVERY SUPPORT</h3>
           <p className="text-[15px] text-[#2c3e50] dark:text-gray-400 font-medium mb-3">support@eatiefy.com</p>
           <span className="text-[#E53935] text-[11px] font-bold tracking-wider uppercase">EMAIL SUPPORT</span>
         </a>
@@ -35,20 +35,20 @@ export const PublicSupportV2 = () => {
           <div className="w-14 h-14 rounded-[18px] border-[1.5px] border-[#E53935] flex items-center justify-center mb-4">
             <Phone className="w-6 h-6 text-[#E53935]" strokeWidth={2} />
           </div>
-          <h3 className="text-[13px] font-bold text-[#04301A] dark:text-gray-200 tracking-wider mb-1.5 uppercase">DELIVERY HELPLINE</h3>
+          <h3 className="text-[13px] font-bold text-[#D13F00] dark:text-gray-200 tracking-wider mb-1.5 uppercase">DELIVERY HELPLINE</h3>
           <p className="text-[15px] text-[#2c3e50] dark:text-gray-400 font-medium mb-3">9917675609</p>
           <span className="text-[#E53935] text-[11px] font-bold tracking-wider uppercase">INSTANT CALL</span>
         </a>
 
         {/* FAQs Section */}
         <div className="mt-4">
-          <h2 className="text-lg font-bold text-[#04301A] dark:text-white mb-5 px-1">Delivery FAQs</h2>
+          <h2 className="text-lg font-bold text-[#D13F00] dark:text-white mb-5 px-1">Delivery FAQs</h2>
           
           <div className="space-y-6 px-1">
             <div className="flex gap-4">
               <MessageSquare className="w-5 h-5 text-[#E53935] shrink-0 mt-0.5" strokeWidth={2} />
               <div>
-                <h4 className="text-[15px] font-bold text-[#04301A] dark:text-gray-200 mb-1.5">How to resolve login issues?</h4>
+                <h4 className="text-[15px] font-bold text-[#D13F00] dark:text-gray-200 mb-1.5">How to resolve login issues?</h4>
                 <p className="text-[14px] text-gray-500 dark:text-gray-400 leading-relaxed">Ensure you're using the correct registered mobile number. If the issue persists, contact our helpline for an instant OTP reset.</p>
               </div>
             </div>
@@ -56,7 +56,7 @@ export const PublicSupportV2 = () => {
             <div className="flex gap-4">
               <MessageSquare className="w-5 h-5 text-[#E53935] shrink-0 mt-0.5" strokeWidth={2} />
               <div>
-                <h4 className="text-[15px] font-bold text-[#04301A] dark:text-gray-200 mb-1.5">Delay in payout settlement?</h4>
+                <h4 className="text-[15px] font-bold text-[#D13F00] dark:text-gray-200 mb-1.5">Delay in payout settlement?</h4>
                 <p className="text-[14px] text-gray-500 dark:text-gray-400 leading-relaxed">Payouts are settled according to your active withdrawal cycle. Contact support for delays exceeding 48 hours.</p>
               </div>
             </div>
@@ -64,7 +64,7 @@ export const PublicSupportV2 = () => {
             <div className="flex gap-4">
               <MessageSquare className="w-5 h-5 text-[#E53935] shrink-0 mt-0.5" strokeWidth={2} />
               <div>
-                <h4 className="text-[15px] font-bold text-[#04301A] dark:text-gray-200 mb-1.5">Technical issue with app?</h4>
+                <h4 className="text-[15px] font-bold text-[#D13F00] dark:text-gray-200 mb-1.5">Technical issue with app?</h4>
                 <p className="text-[14px] text-gray-500 dark:text-gray-400 leading-relaxed">Restart the app and check internet connectivity. Make sure your app is updated to the latest version.</p>
               </div>
             </div>
@@ -75,7 +75,7 @@ export const PublicSupportV2 = () => {
         <div className="mt-4 bg-white dark:bg-[#1a1a1a] rounded-[20px] p-5 flex gap-4 shadow-sm items-start">
           <Clock className="w-5 h-5 text-[#E53935] shrink-0 mt-0.5" strokeWidth={2} />
           <div>
-            <h4 className="text-[12px] font-bold text-[#04301A] dark:text-gray-200 uppercase tracking-wider mb-1.5">BUSINESS HOURS</h4>
+            <h4 className="text-[12px] font-bold text-[#D13F00] dark:text-gray-200 uppercase tracking-wider mb-1.5">BUSINESS HOURS</h4>
             <p className="text-[14px] text-gray-500 dark:text-gray-400 leading-relaxed">Delivery support is available from 8 AM to 12 AM, 7 days a week.</p>
           </div>
         </div>

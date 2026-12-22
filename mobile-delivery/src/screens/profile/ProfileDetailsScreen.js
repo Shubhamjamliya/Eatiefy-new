@@ -706,7 +706,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 9999,
-    boxShadow: "0px 10px 15px -3px rgba(10,77,39,0.35), 0px 4px 6px -4px rgba(10,77,39,0.35)",
+    boxShadow: "0px 10px 15px -3px rgba(242,84,11,0.35), 0px 4px 6px -4px rgba(242,84,11,0.35)",
   },
   idPillText: { ...LABEL_10, color: "#ffffff", letterSpacing: 1 },
   scroll: { paddingTop: 16, paddingHorizontal: 16, gap: 24 },

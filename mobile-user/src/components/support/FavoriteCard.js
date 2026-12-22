@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 9999,
   },
-  ratingText: { fontWeight: "700", fontSize: 12, color: "#3c0f3d" },
+  ratingText: { fontWeight: "700", fontSize: 12, color: "#3B1A0B" },
   content: { padding: 12, gap: 8 },
   name: { fontSize: 14, fontWeight: "700", marginBottom: 2 },
   sub: { fontSize: 12, fontWeight: "500" },

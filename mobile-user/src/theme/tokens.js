@@ -40,12 +40,12 @@ export const tw = {
 };
 
 export const brand = {
-  primary: "#7e3866",
-  secondary: "#55254b",
-  accent: "#b18da5",
-  plumText: "#3c0f3d",
-  plumTint: "#FDFAFC",
-  navActive: "#FFEEF2",
+  primary: "#F2540B",
+  secondary: "#D13F00",
+  accent: "#D98A5F",
+  plumText: "#3B1A0B",
+  plumTint: "#FFFAF6",
+  navActive: "#FFEDE2",
   vegGreen: "#0A4D27",
   offerRed: "#E52E2E",
   zomatoRed: "#CB202D",

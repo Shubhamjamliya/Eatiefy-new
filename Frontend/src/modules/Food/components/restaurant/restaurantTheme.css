@@ -1,11 +1,11 @@
 :root {
-  --rt-primary: #0A4D27;
-  --rt-primary-strong: #04301A;
-  --rt-primary-soft: #eff7f2;
+  --rt-primary: #F2540B;
+  --rt-primary-strong: #D13F00;
+  --rt-primary-soft: #FFF1E8;
   --rt-surface: #ffffff;
-  --rt-border: #cfe3d6;
+  --rt-border: #FFD8C2;
   --rt-text: #1f1f24;
-  --rt-muted: #6d6470;
+  --rt-muted: #7A6A60;
   --rt-modal-z: 200;
   --rt-sidebar-z: 50;
   --rt-header-z: 30;
@@ -77,11 +77,11 @@
 }
 
 /* Dynamic overrides for hardcoded restaurant hex colors found in pages */
-.restaurant-theme [class~="bg-[#6a2f56]"] {
+.restaurant-theme [class~="bg-[#D13F00]"] {
   background-color: var(--rt-primary-strong) !important;
 }
 
-.restaurant-theme [class~="hover:bg-[#6a2f56]"]:hover {
+.restaurant-theme [class~="hover:bg-[#D13F00]"]:hover {
   background-color: var(--rt-primary-strong) !important;
 }
 
@@ -89,29 +89,29 @@
   background-color: color-mix(in srgb, var(--rt-primary) 8%, #ffffff) !important;
 }
 
-.restaurant-theme [class~="bg-[#fcf7fb]"] {
+.restaurant-theme [class~="bg-[#FFF9F5]"] {
   background-color: color-mix(in srgb, var(--rt-primary) 3%, #ffffff) !important;
 }
 
-.restaurant-theme [class~="bg-[#f9f0f7]"],
-.restaurant-theme [class~="hover:bg-[#f9f0f7]"]:hover {
+.restaurant-theme [class~="bg-[#FFF3EB]"],
+.restaurant-theme [class~="hover:bg-[#FFF3EB]"]:hover {
   background-color: color-mix(in srgb, var(--rt-primary) 6%, #ffffff) !important;
 }
 
-.restaurant-theme [class~="border-[#e7d5e0]"] {
+.restaurant-theme [class~="border-[#FFDFCC]"] {
   border-color: color-mix(in srgb, var(--rt-primary) 15%, #ffffff) !important;
 }
 
-.restaurant-theme [class~="border-[#d5bdd0]"],
-.restaurant-theme [class~="hover:border-[#d5bdd0]"]:hover {
+.restaurant-theme [class~="border-[#FFCDB0]"],
+.restaurant-theme [class~="hover:border-[#FFCDB0]"]:hover {
   border-color: color-mix(in srgb, var(--rt-primary) 25%, #ffffff) !important;
 }
 
-.restaurant-theme [class~="text-[#6d6470]"] {
+.restaurant-theme [class~="text-[#7A6A60]"] {
   color: var(--rt-muted) !important;
 }
 
-.restaurant-theme [class~="text-[#6b4d62]"] {
+.restaurant-theme [class~="text-[#7A4A32]"] {
   color: color-mix(in srgb, var(--rt-primary-strong) 40%, var(--rt-muted)) !important;
 }
 
@@ -178,7 +178,7 @@
     border-color: color-mix(in srgb, var(--rt-primary) 18%, #ffffff);
     box-shadow:
       0 4px 8px rgba(15, 23, 42, 0.04),
-      0 16px 40px -12px rgba(10,77,39, 0.12);
+      0 16px 40px -12px rgba(242,84,11, 0.12);
   }
 }
 

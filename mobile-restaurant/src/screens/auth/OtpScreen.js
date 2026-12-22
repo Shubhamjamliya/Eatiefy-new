@@ -212,7 +212,7 @@ export default function OtpScreen() {
                             borderColor: primary,
                             backgroundColor: "#ffffff",
                             transform: [{ scale: 1.05 }],
-                            boxShadow: "0px 10px 30px rgba(126,56,102,0.1)",
+                            boxShadow: "0px 10px 30px rgba(242,84,11,0.1)",
                           },
                         ]}
                       >
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
     padding: 40,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.2)",
-    boxShadow: "0px 40px 80px -20px rgba(126,56,102,0.2)",
+    boxShadow: "0px 40px 80px -20px rgba(242,84,11,0.2)",
   },
   otpRow: { flexDirection: "row", gap: 12, marginBottom: 40 },
   otpCell: { flex: 1 },

@@ -280,7 +280,7 @@ export default function SignIn() {
             transition={{ duration: 0.4, delay: 0.1 }}
             className="text-center w-full mb-6"
           >
-            <h1 className="text-[34px] sm:text-[38px] font-extrabold tracking-[-0.03em] leading-[1.12] text-[#0A4D27]">
+            <h1 className="text-[34px] sm:text-[38px] font-extrabold tracking-[-0.03em] leading-[1.12] text-[#F2540B]">
               Delicious food
             </h1>
             <div className="text-[34px] sm:text-[38px] font-extrabold tracking-[-0.03em] leading-[1.12] text-[#E52E2E] flex items-center justify-center gap-2 mt-0.5">
@@ -376,7 +376,7 @@ export default function SignIn() {
                 By continuing, you agree to our{" "}
                 <Link
                   to="/profile/terms"
-                  className="text-[#0A4D27] font-bold underline decoration-[#0A4D27]/40 underline-offset-2 hover:text-[#064E3B] transition-colors"
+                  className="text-[#F2540B] font-bold underline decoration-[#F2540B]/40 underline-offset-2 hover:text-[#064E3B] transition-colors"
                 >
                   Terms & Privacy Policy
                 </Link>

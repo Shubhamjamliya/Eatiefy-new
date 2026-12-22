@@ -25,7 +25,7 @@ export const UNDER250_SORT_OPTIONS = [
 
 export function SortSheet({ visible, onClose, draft, setDraft, onClearAll, onApply }) {
   const { colors, isDark } = useTheme();
-  const accent = isDark ? "#b18da5" : colors.primary;
+  const accent = isDark ? "#D98A5F" : colors.primary;
   const border = isDark ? tw.gray800 : tw.gray200;
   return (
     <BottomSheet visible={visible} onClose={onClose} maxHeight="60%" style={{ backgroundColor: isDark ? "#1a1a1a" : "#ffffff" }}>
@@ -46,7 +46,7 @@ export function SortSheet({ visible, onClose, draft, setDraft, onClearAll, onApp
               style={[
                 styles.optionBtn,
                 active
-                  ? { borderColor: colors.primary, backgroundColor: isDark ? colors.primary + "33" : "#fdfafc" }
+                  ? { borderColor: colors.primary, backgroundColor: isDark ? colors.primary + "33" : "#FFFAF6" }
                   : { borderColor: border },
               ]}
             >

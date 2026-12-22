@@ -73,7 +73,7 @@ export default function BottomNavigation({ state, emitter, navigateToTab }) {
               }}
               style={[
                 styles.tab,
-                active && { backgroundColor: isDark ? `${colors.primary}33` : "#ffeef2" },
+                active && { backgroundColor: isDark ? `${colors.primary}33` : "#FFEDE2" },
               ]}
             >
               <Icon size={20} color={active ? colors.primary : inactive} strokeWidth={active ? 2.5 : 2} />

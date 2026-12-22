@@ -526,7 +526,7 @@ export default function DiningRestaurantDetails() {
             onClick={() => isDiningEnabled && setIsBookingSheetOpen(true)}
             disabled={!isDiningEnabled}
             className={`h-12 w-full rounded-2xl border text-[17px] font-medium transition-all ${isDiningEnabled
-                ? "border-[#b18da5] bg-white dark:bg-slate-900 text-primary dark:text-purple-400 hover:bg-[#fdfafc] dark:hover:bg-slate-800"
+                ? "border-[#D98A5F] bg-white dark:bg-slate-900 text-primary dark:text-purple-400 hover:bg-[#FFFAF6] dark:hover:bg-slate-800"
                 : "cursor-not-allowed border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-900 text-gray-400 dark:text-slate-600 opacity-80"
               }`}
           >
@@ -575,7 +575,7 @@ export default function DiningRestaurantDetails() {
                     disabled={isBooked || isTooLarge}
                     onClick={() => setSelectedGuests(count)}
                     className={`relative rounded-2xl border px-3 py-4 text-sm font-bold transition-all ${selectedGuests === count
-                        ? "border-primary bg-[#fdfafc] dark:bg-purple-950/30 text-primary scale-[1.02] shadow-sm"
+                        ? "border-primary bg-[#FFFAF6] dark:bg-purple-950/30 text-primary scale-[1.02] shadow-sm"
                         : isBooked
                           ? "border-red-100 dark:border-red-900/30 bg-red-50 dark:bg-red-950/20 text-red-400 cursor-not-allowed opacity-70"
                           : isTooLarge

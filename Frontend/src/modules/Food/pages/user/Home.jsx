@@ -2618,7 +2618,7 @@ export default function Home() {
                   <motion.div
                     animate={{ y: [0, -25, 0] }}
                     transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
-                    className="relative z-10 w-44 h-44 bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-sm rounded-[3rem] shadow-[0_20px_50px_rgba(126,56,102,0.3)] flex items-center justify-center border border-white/50 dark:border-white/10 overflow-hidden"
+                    className="relative z-10 w-44 h-44 bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-sm rounded-[3rem] shadow-[0_20px_50px_rgba(242,84,11,0.3)] flex items-center justify-center border border-white/50 dark:border-white/10 overflow-hidden"
                   >
                     <img
                       src={chefMascot}

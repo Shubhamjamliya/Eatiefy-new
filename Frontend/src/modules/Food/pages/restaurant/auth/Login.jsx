@@ -157,7 +157,7 @@ export default function RestaurantLogin() {
       `}</style>
 
       {/* Main Container constrained to mobile app layout on desktop */}
-      <div className="w-full max-w-[430px] min-h-screen bg-gradient-to-b from-[#FBFEFC] via-[#F6FBF7] to-[#EEF7F1] sm:shadow-[0_20px_60px_rgba(0,0,0,0.08)] relative flex flex-col justify-between pb-6 overflow-hidden">
+      <div className="w-full max-w-[430px] min-h-screen bg-gradient-to-b from-[#FBFEFC] via-[#F6FBF7] to-[#FFF1E8] sm:shadow-[0_20px_60px_rgba(0,0,0,0.08)] relative flex flex-col justify-between pb-6 overflow-hidden">
         
         {/* --- Top Section: Culinary Photographic Banner & Organic Crimson Wave --- */}
         <div className="relative w-full h-[250px] sm:h-[270px] overflow-hidden">
@@ -173,11 +173,11 @@ export default function RestaurantLogin() {
           />
 
           {/* Dark Red & Crimson Gradient Overlays matching reference image */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#04301A]/90 via-[#0A4D27]/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#D13F00]/90 via-[#F2540B]/60 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/20" />
 
           {/* Sliced Tomato graphic accent on top-left */}
-          <div className="absolute top-3 left-3 w-16 h-16 rounded-full bg-radial from-[#2E9E5B] to-[#04301A] shadow-lg border-2 border-[#4ADE80]/40 flex items-center justify-center pointer-events-none opacity-90 overflow-hidden">
+          <div className="absolute top-3 left-3 w-16 h-16 rounded-full bg-radial from-[#2E9E5B] to-[#D13F00] shadow-lg border-2 border-[#4ADE80]/40 flex items-center justify-center pointer-events-none opacity-90 overflow-hidden">
             <div className="w-12 h-12 rounded-full border border-yellow-200/40 relative flex items-center justify-center">
               <div className="absolute w-2 h-2 rounded-full bg-yellow-100/60" />
               <div className="absolute top-1 left-3 w-1.5 h-1.5 rounded-full bg-yellow-200/80" />
@@ -244,7 +244,7 @@ export default function RestaurantLogin() {
             <p className="text-[12px] sm:text-[13px] font-black uppercase tracking-[0.26em] text-[#4b5563]">
               RESTAURANT PARTNER
             </p>
-            <div className="w-12 h-1 bg-[#0A4D27] rounded-full mx-auto mt-1.5" />
+            <div className="w-12 h-1 bg-[#F2540B] rounded-full mx-auto mt-1.5" />
           </div>
         </div>
 
@@ -267,7 +267,7 @@ export default function RestaurantLogin() {
             {/* Card Title */}
             <div className="text-center mb-6">
               <h1 className="text-3xl sm:text-[34px] font-black text-[#111827] tracking-tight font-['Outfit']">
-                Partner <span className="text-[#0A4D27]">Login</span>
+                Partner <span className="text-[#F2540B]">Login</span>
               </h1>
               <p className="text-[14px] sm:text-[15px] text-[#64748b] font-medium leading-relaxed max-w-[270px] mx-auto mt-2">
                 Enter your registered mobile number to manage your restaurant
@@ -278,7 +278,7 @@ export default function RestaurantLogin() {
             <form onSubmit={handleSendOTP} className="space-y-4">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between px-1">
-                  <label className="text-[11px] font-black uppercase tracking-[0.18em] text-[#0A4D27]">
+                  <label className="text-[11px] font-black uppercase tracking-[0.18em] text-[#F2540B]">
                     Mobile Number
                   </label>
                   {/* Quick Demo Fill Helper */}
@@ -291,15 +291,15 @@ export default function RestaurantLogin() {
                       })
                       if (phoneInputRef.current) phoneInputRef.current.focus()
                     }}
-                    className="text-[10px] font-bold text-gray-400 hover:text-[#0A4D27] transition-colors focus:outline-none flex items-center gap-1"
+                    className="text-[10px] font-bold text-gray-400 hover:text-[#F2540B] transition-colors focus:outline-none flex items-center gap-1"
                   >
-                    <Sparkles className="w-3 h-3 text-[#0A4D27]" />
+                    <Sparkles className="w-3 h-3 text-[#F2540B]" />
                     <span>Demo</span>
                   </button>
                 </div>
 
                 {/* Input Box */}
-                <div className="w-full bg-white rounded-2xl border border-gray-200/90 shadow-2xs px-4 py-3.5 flex items-center transition-all focus-within:border-[#0A4D27]/70 focus-within:ring-2 focus-within:ring-[#0A4D27]/10">
+                <div className="w-full bg-white rounded-2xl border border-gray-200/90 shadow-2xs px-4 py-3.5 flex items-center transition-all focus-within:border-[#F2540B]/70 focus-within:ring-2 focus-within:ring-[#F2540B]/10">
                   {/* Flag & Prefix */}
                   <div className="flex items-center gap-2 shrink-0 select-none">
                     <img
@@ -356,7 +356,7 @@ export default function RestaurantLogin() {
               <button
                 type="submit"
                 disabled={loading || !isValidNumber}
-                className="w-full py-4 rounded-full font-bold text-white text-[17px] tracking-wide bg-gradient-to-r from-[#0F6B35] via-[#0A4D27] to-[#04301A] hover:brightness-105 active:scale-[0.98] shadow-[0_12px_28px_rgba(10,77,39,0.36)] disabled:opacity-50 disabled:shadow-none transition-all flex items-center justify-center gap-2 mt-5 cursor-pointer"
+                className="w-full py-4 rounded-full font-bold text-white text-[17px] tracking-wide bg-gradient-to-r from-[#FF7A1A] via-[#F2540B] to-[#D13F00] hover:brightness-105 active:scale-[0.98] shadow-[0_12px_28px_rgba(242,84,11,0.36)] disabled:opacity-50 disabled:shadow-none transition-all flex items-center justify-center gap-2 mt-5 cursor-pointer"
               >
                 {loading ? (
                   <div className="flex items-center gap-2">
@@ -380,14 +380,14 @@ export default function RestaurantLogin() {
             By continuing, you agree to {companyName}'s <br />
             <Link
               to="/food/restaurant/profile/terms"
-              className="text-[#0A4D27] font-bold underline hover:text-[#04301A] mx-1"
+              className="text-[#F2540B] font-bold underline hover:text-[#D13F00] mx-1"
             >
               Terms of Service
             </Link>
             &
             <Link
               to="/food/restaurant/profile/privacy"
-              className="text-[#0A4D27] font-bold underline hover:text-[#04301A] ml-1"
+              className="text-[#F2540B] font-bold underline hover:text-[#D13F00] ml-1"
             >
               Privacy Policy
             </Link>
@@ -397,7 +397,7 @@ export default function RestaurantLogin() {
         {/* --- Trust Badges: BUSINESS VERIFIED & PARTNER SUCCESS --- */}
         <div className="relative z-20 flex items-center justify-center gap-5 sm:gap-6 mt-6 pb-2 text-gray-400 select-none">
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <div className="w-5 h-5 rounded-full border border-[#0A4D27]/30 text-[#0A4D27] flex items-center justify-center">
+            <div className="w-5 h-5 rounded-full border border-[#F2540B]/30 text-[#F2540B] flex items-center justify-center">
               <ShieldCheck className="w-3.5 h-3.5" />
             </div>
             <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-gray-400">
@@ -408,7 +408,7 @@ export default function RestaurantLogin() {
           <div className="h-4 w-px bg-gray-300" />
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <div className="w-5 h-5 rounded-full border border-[#0A4D27]/30 text-[#0A4D27] flex items-center justify-center">
+            <div className="w-5 h-5 rounded-full border border-[#F2540B]/30 text-[#F2540B] flex items-center justify-center">
               <Heart className="w-3.5 h-3.5" />
             </div>
             <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-gray-400">
@@ -428,7 +428,7 @@ export default function RestaurantLogin() {
         <DialogContent className="w-[calc(100vw-32px)] max-w-md bg-white text-[#1e293b] rounded-3xl p-0 overflow-hidden border border-gray-100 shadow-2xl">
           <DialogHeader className="px-5 py-4 border-b border-gray-100 pr-12">
             <DialogTitle className="text-base sm:text-lg font-bold text-gray-900 flex items-center gap-2">
-              <Headphones className="w-5 h-5 text-[#0A4D27]" />
+              <Headphones className="w-5 h-5 text-[#F2540B]" />
               <span>Restaurant Partner Support</span>
             </DialogTitle>
           </DialogHeader>
@@ -467,7 +467,7 @@ export default function RestaurantLogin() {
 
             {/* Quick Demo Credentials Info */}
             <div className="p-3 rounded-2xl bg-red-50/80 border border-red-100 space-y-1">
-              <div className="flex items-center gap-1.5 text-[#0A4D27] font-bold text-xs">
+              <div className="flex items-center gap-1.5 text-[#F2540B] font-bold text-xs">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Testing & Demo Access</span>
               </div>

@@ -10,7 +10,7 @@ import { BottomSheet, SheetHandle } from "../ui/Sheet";
 import Text from "../ui/Text";
 import { brand, dvColor, light, mixWithWhite, shadow, tw } from "../../theme/tokens";
 
-const FOCUS_RING = "0px 0px 0px 4px rgba(10,77,39,0.15)";
+const FOCUS_RING = "0px 0px 0px 4px rgba(242,84,11,0.15)";
 
 export function HelpHeader({ title, onBack, uppercase = false }) {
   const insets = useSafeAreaInsets();
@@ -55,7 +55,7 @@ export function detailStatusColors(status) {
 
 /**
  * <select> (rounded-2xl px-5 py-4 text-xs font-black uppercase tracking-widest, forced white with a
- * #e8dee7 border by deliveryTheme.css) that opens a bottom sheet of options [{value, label}].
+ * #F0E0D6 border by deliveryTheme.css) that opens a bottom sheet of options [{value, label}].
  */
 export function OptionSelect({ value, options, onChange, title }) {
   const [open, setOpen] = useState(false);

@@ -44,26 +44,26 @@ export const tw = {
 // DeliveryV2/deliveryTheme.css (audit routes §5.1). --dv-primary / --dv-primary-strong can be
 // overwritten at runtime from GET /app-config/delivery_app (404 in production, so these stay).
 export const brand = {
-  primary: "#0A4D27", // --dv-primary (headers, CTAs and every remapped accent)
-  primaryStrong: "#04301A", // --dv-primary-strong (pressed state, gradient end)
-  primarySoft: "#eff7f2", // --dv-primary-soft (remapped bg-*-50 tints and /10 alphas)
+  primary: "#F2540B", // --dv-primary (headers, CTAs and every remapped accent)
+  primaryStrong: "#D13F00", // --dv-primary-strong (pressed state, gradient end)
+  primarySoft: "#FFF1E8", // --dv-primary-soft (remapped bg-*-50 tints and /10 alphas)
   accent: "#000000", // --dv-accent (unused)
   surface: "#ffffff", // --dv-surface
-  bg: "#f1f7f3", // --dv-bg (remapped bg-yellow-*, bg-[#f6e9dc])
+  bg: "#FFF6F0", // --dv-bg (remapped bg-yellow-*, bg-[#f6e9dc])
   text: "#0f1724", // --dv-text
-  muted: "#4f6357", // --dv-muted
-  dvBorder: "#cfe3d6", // --dv-border (card borders)
-  inputBorder: "#e8dee7", // inputs
+  muted: "#7A5A4A", // --dv-muted
+  dvBorder: "#FFD8C2", // --dv-border (card borders)
+  inputBorder: "#F0E0D6", // inputs
   onlineGreen: "#22c55e", // online toggle exception (not remapped)
   offlineRed: "#ef4444",
   offlinePlaceholder: "#f8f9fa",
   routeBlue: "#3b82f6", // remaining-route polyline (map)
   routeGrey: "#9ca3af", // travelled / baseline polyline
   zoneGreen: "#22c55e", // service-zone polygon (3 % fill)
-  // Page background: radial #d9eedf / #e9f4ec over linear #f7fbf8 -> #eef7f1 (use the linear as a gradient).
-  pageGradient: ["#f7fbf8", "#eef7f1"],
-  verifyGradient: ["#0A4D27", "#04301A"], // linear-gradient(33deg, #0A4D27, #04301A)
-  cardShadow: { boxShadow: "0px 10px 28px -18px rgba(10,61,31,0.24)" }, // rounded-2xl/3xl cards
+  // Page background: radial #FFE3D1 / #FFEFE4 over linear #FFFAF6 -> #FFF1E8 (use the linear as a gradient).
+  pageGradient: ["#FFFAF6", "#FFF1E8"],
+  verifyGradient: ["#F2540B", "#D13F00"], // linear-gradient(33deg, #F2540B, #D13F00)
+  cardShadow: { boxShadow: "0px 10px 28px -18px rgba(124,45,10,0.24)" }, // rounded-2xl/3xl cards
 };
 
 // Hex colour mixed with white, like CSS color-mix() (e.g. remapped borders = primary 28 % + white).
@@ -124,7 +124,7 @@ export function derivePrimaryTokens(primary) {
 // ---- The deliveryTheme.css colour rule (".delivery-v2-theme" !important overrides, exact lists) ----
 // The rendered app is monochrome blue: these Tailwind classes / literals are repainted with the primary.
 // Anything not listed (red errors/emergency, greys, black, white, amber, other shades, arbitrary values
-// like #0A4D27 / #0A3D1F) keeps its own colour.
+// like #F2540B / #7C2D0A) keeps its own colour.
 const FAMILIES = ["orange", "green", "emerald", "blue", "cyan", "indigo", "teal"];
 const set = (list) => new Set(list);
 const TEXT_PRIMARY = set([
@@ -136,7 +136,7 @@ const TEXT_PRIMARY = set([
 const BG_PRIMARY = set([
   ...FAMILIES.flatMap((f) => [`bg-${f}-500`, `bg-${f}-600`]),
   "bg-primary",
-  "bg-[#0A4D27]",
+  "bg-[#F2540B]",
   "bg-[#10b981]",
   "bg-[#eb590e]",
   "bg-[#121212]",
@@ -173,8 +173,8 @@ const HOVER_STRONG = set([
   "hover:bg-blue-600",
   "hover:bg-cyan-600",
   "hover:bg-indigo-600",
-  "hover:bg-[#04301A]",
-  "hover:bg-[#6a2f56]",
+  "hover:bg-[#D13F00]",
+  "hover:bg-[#D13F00]",
 ]);
 const SHADOW_TINT = set([
   "shadow-orange-500/20",

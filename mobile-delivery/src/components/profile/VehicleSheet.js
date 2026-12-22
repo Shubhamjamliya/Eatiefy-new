@@ -1,6 +1,6 @@
 // ProfileDetailsV2 "Vehicle Info" popup: vehicle type (<select> bike/scooter/bicycle/car, shown here
 // as an inline option list), name/brand and number (uppercased, A-Z0-9 only), and "Save Changes".
-// deliveryTheme.css forces inputs/selects to a white background with a #e8dee7 border (the 2px
+// deliveryTheme.css forces inputs/selects to a white background with a #F0E0D6 border (the 2px
 // bottom border shows) and a 55 % primary border + ring on focus.
 import { Bike, Car, Check, ChevronDown, Plus, QrCode, Truck } from "lucide-react-native";
 import { useState } from "react";

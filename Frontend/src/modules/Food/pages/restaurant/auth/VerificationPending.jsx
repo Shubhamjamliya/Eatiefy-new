@@ -162,7 +162,7 @@ export default function VerificationPending() {
               </Button>
             ) : (
               <Button
-                className="h-14 w-full rounded-2xl bg-primary text-white font-bold text-base shadow-xl shadow-primary/20 hover:bg-[#6a2f56] transition-all active:scale-[0.98]"
+                className="h-14 w-full rounded-2xl bg-primary text-white font-bold text-base shadow-xl shadow-primary/20 hover:bg-[#D13F00] transition-all active:scale-[0.98]"
                 onClick={() => {
                   clearRestaurantPendingPhone()
                   navigate("/food/restaurant/login", { replace: true })

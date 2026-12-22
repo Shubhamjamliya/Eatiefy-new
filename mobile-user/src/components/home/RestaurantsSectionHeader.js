@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 8,
-    boxShadow: "0px 20px 50px rgba(126,56,102,0.3)",
+    boxShadow: "0px 20px 50px rgba(242,84,11,0.3)",
   },
   mascotImg: { width: "100%", height: "100%", transform: [{ scale: 1.15 }] },
   particle: { position: "absolute", top: "50%", left: "50%" },

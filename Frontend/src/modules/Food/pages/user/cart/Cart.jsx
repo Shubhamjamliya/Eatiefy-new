@@ -3489,7 +3489,7 @@ export default function Cart() {
                          className="h-full bg-gradient-to-r from-primary to-secondary rounded-full transition-all duration-100 ease-linear"
                         style={{
                            width: `${orderProgress}%`,
-                           boxShadow: '0 0 10px rgba(126, 56, 102, 0.5)'
+                           boxShadow: '0 0 10px rgba(242,84,11, 0.5)'
                          }}
                       />
                     </div>
@@ -3606,7 +3606,7 @@ export default function Cart() {
                     style={{
                       left: `${Math.random() * 100}%`,
                       top: `-10%`,
-                      backgroundColor: ['#7e3866', '#3b82f6', '#f59e0b', '#ef4444', '#55254b', '#ec4899'][Math.floor(Math.random() * 6)],
+                      backgroundColor: ['#F2540B', '#3b82f6', '#f59e0b', '#ef4444', '#D13F00', '#ec4899'][Math.floor(Math.random() * 6)],
                       animation: `confettiFall ${2 + Math.random() * 2}s linear ${Math.random() * 2}s infinite`,
                       transform: `rotate(${Math.random() * 360}deg)`,
                     }}
@@ -3796,7 +3796,7 @@ export default function Cart() {
                           name: 'Cash on Delivery',
                           description: 'Pay when order arrives',
                           icon: <Banknote className="w-5 h-5" />,
-                          color: 'bg-orange-50 text-#55254b dark:bg-orange-900/40 dark:text-orange-400',
+                          color: 'bg-orange-50 text-#D13F00 dark:bg-orange-900/40 dark:text-orange-400',
                           selectedColor: 'bg-primary text-white',
                           hidden: isCodHidden
                         }

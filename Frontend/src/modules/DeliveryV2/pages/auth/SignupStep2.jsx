@@ -572,7 +572,7 @@ export default function SignupStep2() {
                 <button
                   type="button"
                   onClick={() => handlePickFromGallery(docType)}
-                  className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-[#0A4D27] text-white text-xs font-bold cursor-pointer hover:bg-[#04301A] transition-all active:scale-95"
+                  className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-[#F2540B] text-white text-xs font-bold cursor-pointer hover:bg-[#D13F00] transition-all active:scale-95"
                 >
                   <ImageIcon className="w-4 h-4" />
                   <span>Gallery</span>
@@ -664,7 +664,7 @@ export default function SignupStep2() {
             disabled={isSubmitting}
             className={`w-full py-4 rounded-lg font-bold text-white text-base transition-colors mt-6 ${isSubmitting
               ? "bg-gray-400 cursor-not-allowed"
-              : "bg-[#0A4D27] hover:bg-[#04301A]"
+              : "bg-[#F2540B] hover:bg-[#D13F00]"
               }`}
           >
             {isSubmitting ? "Submitting..." : "Complete Signup"}

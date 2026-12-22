@@ -25,7 +25,7 @@ const PRIORITIES = [
   { value: "urgent", label: "Urgent" },
 ];
 
-const FOCUS_RING = "0px 0px 0px 4px rgba(10,77,39,0.15)";
+const FOCUS_RING = "0px 0px 0px 4px rgba(242,84,11,0.15)";
 
 function Label({ children }) {
   return <Text style={styles.label}>{children}</Text>;

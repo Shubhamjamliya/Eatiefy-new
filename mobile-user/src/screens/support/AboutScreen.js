@@ -48,7 +48,7 @@ function featureColors(feature, isDark) {
   const fg = FEATURE_COLORS[fgKey];
   const bg = FEATURE_COLORS[bgKey];
   return {
-    fg: fg ? (isDark ? fg.fgDark : fg.fg) : isDark ? "#F3F4F6" : "#3c0f3d",
+    fg: fg ? (isDark ? fg.fgDark : fg.fg) : isDark ? "#F3F4F6" : "#3B1A0B",
     bg: bg ? (isDark ? bg.bgDark : bg.bg) : "transparent",
   };
 }

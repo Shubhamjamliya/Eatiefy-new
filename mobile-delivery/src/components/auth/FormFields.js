@@ -1,7 +1,7 @@
 // SignupStep1/SignupStep2 form pieces: the white sub-page header, labelled text inputs and the native
-// stand-in for <select>. deliveryTheme.css forces every input/textarea/select to border #e8dee7 on
+// stand-in for <select>. deliveryTheme.css forces every input/textarea/select to border #F0E0D6 on
 // white (so the web's red error borders never show) and, on focus, a 55 % primary border with a
-// 4px rgba(10,77,39,.15) ring.
+// 4px rgba(242,84,11,.15) ring.
 import { ArrowLeft, Check, ChevronDown } from "lucide-react-native";
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -9,7 +9,7 @@ import { useTheme } from "../../theme/ThemeContext";
 import { brand, fontFamilyByWeight, mixWithWhite, tw } from "../../theme/tokens";
 import { BottomSheet, SheetHandle, Text } from "../ui";
 
-const FOCUS_RING = "0px 0px 0px 4px rgba(10,77,39,0.15)";
+const FOCUS_RING = "0px 0px 0px 4px rgba(242,84,11,0.15)";
 
 // bg-white px-4 py-3 border-b border-gray-200; back arrow in a p-2 rounded-full button; text-lg font-medium.
 export function SubHeader({ title, onBack }) {

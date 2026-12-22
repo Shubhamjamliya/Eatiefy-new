@@ -361,13 +361,13 @@ export default function UnifiedOTPFastLogin() {
             By continuing, you agree to our{" "}
             <Link
               to="/profile/terms"
-              className="text-[#0A4D27] font-bold underline decoration-[#0A4D27]/40 underline-offset-2 hover:text-[#064E3B] transition-colors"
+              className="text-[#F2540B] font-bold underline decoration-[#F2540B]/40 underline-offset-2 hover:text-[#064E3B] transition-colors"
             >
               Terms
             </Link>{" "}and{" "}
             <Link
               to="/profile/privacy"
-              className="text-[#0A4D27] font-bold underline decoration-[#0A4D27]/40 underline-offset-2 hover:text-[#064E3B] transition-colors"
+              className="text-[#F2540B] font-bold underline decoration-[#F2540B]/40 underline-offset-2 hover:text-[#064E3B] transition-colors"
             >
               Privacy Policy
             </Link>
@@ -511,7 +511,7 @@ export default function UnifiedOTPFastLogin() {
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.45, delay: 0.1 }}
           >
-            <h1 className="text-4xl xl:text-5xl font-black tracking-[-0.03em] leading-[1.12] text-[#0A4D27]">
+            <h1 className="text-4xl xl:text-5xl font-black tracking-[-0.03em] leading-[1.12] text-[#F2540B]">
               Delicious food
             </h1>
             <div className="text-4xl xl:text-5xl font-black tracking-[-0.03em] leading-[1.12] text-[#E52E2E] flex items-center gap-3 mt-1">
@@ -551,7 +551,7 @@ export default function UnifiedOTPFastLogin() {
             <div className="w-full flex items-center justify-between mb-6">
               <Link
                 to="/food/user"
-                className="text-xs font-black uppercase tracking-widest text-[#0A4D27] bg-[#0A4D27]/10 hover:bg-[#0A4D27]/15 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5"
+                className="text-xs font-black uppercase tracking-widest text-[#F2540B] bg-[#F2540B]/10 hover:bg-[#F2540B]/15 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5"
               >
                 ← Back to Home
               </Link>
@@ -568,7 +568,7 @@ export default function UnifiedOTPFastLogin() {
             <div className="mb-6">
               {step === 1 ? (
                 <>
-                  <h2 className="text-[26px] xl:text-[28px] font-extrabold text-[#0A4D27] leading-tight">
+                  <h2 className="text-[26px] xl:text-[28px] font-extrabold text-[#F2540B] leading-tight">
                     Login with your mobile number
                   </h2>
                   <p className="text-gray-500 font-medium text-sm mt-1.5">
@@ -577,7 +577,7 @@ export default function UnifiedOTPFastLogin() {
                 </>
               ) : (
                 <>
-                  <h2 className="text-[26px] xl:text-[28px] font-extrabold text-[#0A4D27]">
+                  <h2 className="text-[26px] xl:text-[28px] font-extrabold text-[#F2540B]">
                     Verify OTP
                   </h2>
                   <div className="flex items-center gap-2 mt-1.5 text-gray-600 font-medium text-sm">
@@ -704,7 +704,7 @@ export default function UnifiedOTPFastLogin() {
           >
             {step === 1 ? (
               <>
-                <h1 className="text-[34px] sm:text-[38px] font-extrabold tracking-[-0.03em] leading-[1.12] text-[#0A4D27]">
+                <h1 className="text-[34px] sm:text-[38px] font-extrabold tracking-[-0.03em] leading-[1.12] text-[#F2540B]">
                   Delicious food
                 </h1>
                 <div className="text-[34px] sm:text-[38px] font-extrabold tracking-[-0.03em] leading-[1.12] text-[#E52E2E] flex items-center justify-center gap-2 mt-0.5">
@@ -717,7 +717,7 @@ export default function UnifiedOTPFastLogin() {
               </>
             ) : (
               <>
-                <h1 className="text-[30px] sm:text-[34px] font-extrabold tracking-tight text-[#0A4D27]">
+                <h1 className="text-[30px] sm:text-[34px] font-extrabold tracking-tight text-[#F2540B]">
                   Verify OTP
                 </h1>
                 <div className="flex items-center justify-center gap-2 mt-1.5 text-[#6B7280] font-medium text-[15px]">
@@ -803,13 +803,13 @@ export default function UnifiedOTPFastLogin() {
                     By continuing, you agree to our{" "}
                     <Link
                       to="/profile/terms"
-                      className="text-[#0A4D27] font-bold underline decoration-[#0A4D27]/40 underline-offset-2 hover:text-[#064E3B] transition-colors"
+                      className="text-[#F2540B] font-bold underline decoration-[#F2540B]/40 underline-offset-2 hover:text-[#064E3B] transition-colors"
                     >
                       Terms
                     </Link>{" "}and{" "}
                     <Link
                       to="/profile/privacy"
-                      className="text-[#0A4D27] font-bold underline decoration-[#0A4D27]/40 underline-offset-2 hover:text-[#064E3B] transition-colors"
+                      className="text-[#F2540B] font-bold underline decoration-[#F2540B]/40 underline-offset-2 hover:text-[#064E3B] transition-colors"
                     >
                       Privacy Policy
                     </Link>
@@ -919,7 +919,7 @@ export default function UnifiedOTPFastLogin() {
       {/* --- New User Name Registration Modal (Shared) --- */}
       <Dialog open={showNameModal} onOpenChange={setShowNameModal}>
         <DialogContent className="sm:max-w-md bg-white rounded-3xl p-6 shadow-2xl border-0">
-          <DialogTitle className="text-xl font-extrabold text-[#0A4D27] text-center">
+          <DialogTitle className="text-xl font-extrabold text-[#F2540B] text-center">
             Welcome to Eatiefy! 🎉
           </DialogTitle>
           <DialogDescription className="text-center text-gray-600 text-sm mt-1">

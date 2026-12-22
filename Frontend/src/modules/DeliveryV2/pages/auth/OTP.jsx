@@ -532,14 +532,14 @@ export default function DeliveryOTP() {
       <div className="flex-1 flex flex-col justify-center px-6 pb-12 pt-4 relative z-10 w-full max-w-md mx-auto">
         <div className="bg-white/70 dark:bg-[#1a1a1a]/80 backdrop-blur-2xl rounded-[3rem] p-8 sm:p-10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.05)] border border-white/50 dark:border-gray-800 relative overflow-hidden w-full space-y-8">
           
-          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-transparent via-[#0A4D27]/40 to-transparent" />
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-transparent via-[#F2540B]/40 to-transparent" />
 
           {/* Message */}
           <div className="text-center space-y-3">
             <h2 className="text-2xl font-black text-gray-900 dark:text-white font-['Outfit'] tracking-tight">
               {showNameInput ? "Almost there!" : "Verify your number"}
             </h2>
-            <div className="h-1 w-12 bg-gradient-to-r from-[#0A4D27] to-[#2E9E5B] rounded-full mx-auto" />
+            <div className="h-1 w-12 bg-gradient-to-r from-[#F2540B] to-[#2E9E5B] rounded-full mx-auto" />
             <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">
               {showNameInput
                 ? "Please tell us your name to complete registration."
@@ -628,7 +628,7 @@ export default function DeliveryOTP() {
                     disabled={isLoading}
                     autoComplete="off"
                     autoFocus={false}
-                    className="w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black p-0 border-2 border-gray-200 dark:border-gray-700 rounded-2xl focus-visible:ring-0 focus-visible:border-[#0A4D27] bg-white/80 dark:bg-gray-900/50 shadow-sm transition-all text-gray-900 dark:text-white"
+                    className="w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black p-0 border-2 border-gray-200 dark:border-gray-700 rounded-2xl focus-visible:ring-0 focus-visible:border-[#F2540B] bg-white/80 dark:bg-gray-900/50 shadow-sm transition-all text-gray-900 dark:text-white"
                   />
                 ))}
               </div>
@@ -640,14 +640,14 @@ export default function DeliveryOTP() {
                 </p>
                 {resendTimer > 0 ? (
                   <p className="text-sm font-bold text-gray-500 bg-gray-100/50 dark:bg-gray-800/50 py-2 px-4 rounded-full inline-block">
-                    Resend SMS in <span className="text-[#0A4D27]">{resendTimer}s</span>
+                    Resend SMS in <span className="text-[#F2540B]">{resendTimer}s</span>
                   </p>
                 ) : (
                   <button
                     type="button"
                     onClick={handleResend}
                     disabled={isLoading}
-                    className="text-sm font-bold text-[#0A4D27] hover:text-[#04301A] transition-colors disabled:opacity-50 py-2 px-4 rounded-full bg-[#0A4D27]/10 hover:bg-[#0A4D27]/20 inline-block"
+                    className="text-sm font-bold text-[#F2540B] hover:text-[#D13F00] transition-colors disabled:opacity-50 py-2 px-4 rounded-full bg-[#F2540B]/10 hover:bg-[#F2540B]/20 inline-block"
                   >
                     Resend SMS
                   </button>
@@ -673,7 +673,7 @@ export default function DeliveryOTP() {
                   disabled={isLoading}
                   placeholder="Enter your name"
                   className={`h-14 rounded-2xl bg-white/80 dark:bg-gray-900/50 border-2 font-semibold text-gray-900 dark:text-white px-5 shadow-sm transition-all ${
-                    nameError ? "border-red-400 focus-visible:border-red-500" : "border-gray-200 dark:border-gray-700 focus-visible:border-[#0A4D27]"
+                    nameError ? "border-red-400 focus-visible:border-red-500" : "border-gray-200 dark:border-gray-700 focus-visible:border-[#F2540B]"
                   }`}
                 />
                 {nameError && (
@@ -686,7 +686,7 @@ export default function DeliveryOTP() {
               <button
                 onClick={handleSubmitName}
                 disabled={isLoading}
-                className="w-full py-4 bg-gradient-to-r from-[#0A4D27] to-[#2E9E5B] hover:from-[#04301A] hover:to-[#04301A] text-white rounded-2xl font-bold text-lg shadow-[0_15px_30px_-10px_rgba(10,77,39,0.5)] transition-all active:scale-[0.98] disabled:opacity-70 disabled:scale-100 flex justify-center items-center"
+                className="w-full py-4 bg-gradient-to-r from-[#F2540B] to-[#2E9E5B] hover:from-[#D13F00] hover:to-[#D13F00] text-white rounded-2xl font-bold text-lg shadow-[0_15px_30px_-10px_rgba(242,84,11,0.5)] transition-all active:scale-[0.98] disabled:opacity-70 disabled:scale-100 flex justify-center items-center"
               >
                 {isLoading ? "Continuing..." : "Continue"}
               </button>
@@ -696,7 +696,7 @@ export default function DeliveryOTP() {
           {/* Loading Spinner */}
           {isLoading && !showNameInput && (
             <div className="flex justify-center pt-4">
-              <Loader2 className="h-8 w-8 text-[#0A4D27] animate-spin" />
+              <Loader2 className="h-8 w-8 text-[#F2540B] animate-spin" />
             </div>
           )}
         </div>

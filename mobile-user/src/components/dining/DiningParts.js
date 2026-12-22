@@ -242,7 +242,7 @@ function CategorySkeleton({ index, tileWidth }) {
   return (
     <FadeInUp from={14} duration={350} delay={index * 40} style={{ width: tileWidth }}>
       <View style={[styles.categoryTile, styles.categorySkeleton]}>
-        <LinearGradient colors={["#fdfafc", "#f9f3f7"]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={["#FFFAF6", "#f9f3f7"]} style={StyleSheet.absoluteFill} />
         <View style={styles.categorySkeletonLines}>
           <View style={[styles.pill, { height: 12, width: 64, backgroundColor: "#f0dcca" }]} />
           <View style={[styles.pill, { height: 16, width: 96, marginTop: 12, backgroundColor: "#ead2bc" }]} />

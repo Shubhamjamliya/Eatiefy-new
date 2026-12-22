@@ -1,22 +1,22 @@
 @import url("https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@500;600;700;800&family=Sora:wght@600;700&display=swap");
 
 :root {
-  --dv-primary: #0A4D27;
-  --dv-primary-strong: #04301A;
-  --dv-primary-soft: #eff7f2;
-  --dv-accent: #04301A;
+  --dv-primary: #F2540B;
+  --dv-primary-strong: #D13F00;
+  --dv-primary-soft: #FFF1E8;
+  --dv-accent: #D13F00;
   --dv-surface: #ffffff;
-  --dv-bg: #f1f7f3;
+  --dv-bg: #FFF6F0;
   --dv-text: #0f1724;
-  --dv-muted: #4f6357;
-  --dv-border: #cfe3d6;
+  --dv-muted: #7A5A4A;
+  --dv-border: #FFD8C2;
 }
 
 .delivery-v2-theme {
   background:
-    radial-gradient(900px 420px at 92% -5%, #d9eedf 0%, transparent 52%),
-    radial-gradient(760px 360px at -8% 0%, #e9f4ec 0%, transparent 58%),
-    linear-gradient(180deg, #f7fbf8 0%, #eef7f1 100%);
+    radial-gradient(900px 420px at 92% -5%, #FFE3D1 0%, transparent 52%),
+    radial-gradient(760px 360px at -8% 0%, #FFEFE4 0%, transparent 58%),
+    linear-gradient(180deg, #FFFAF6 0%, #FFF1E8 100%);
   min-height: 100vh;
   color: var(--dv-text);
   font-family: "Nunito Sans", "Outfit", "Poppins", sans-serif;
@@ -53,7 +53,7 @@
 
 .delivery-v2-theme [class~="rounded-2xl"],
 .delivery-v2-theme [class~="rounded-3xl"] {
-  box-shadow: 0 10px 28px -18px rgba(10,61,31, 0.24);
+  box-shadow: 0 10px 28px -18px rgba(124,45,10, 0.24);
   border-color: var(--dv-border);
 }
 
@@ -113,7 +113,7 @@
 .delivery-v2-theme .hover\:bg-cyan-600:hover,
 .delivery-v2-theme .hover\:bg-indigo-600:hover,
 .delivery-v2-theme [class~="hover:bg-[#00A055]"]:hover,
-.delivery-v2-theme [class~="hover:bg-[#6a2f56]"]:hover {
+.delivery-v2-theme [class~="hover:bg-[#D13F00]"]:hover {
   background-color: var(--dv-primary-strong) !important;
 }
 
@@ -201,7 +201,7 @@
 .delivery-v2-theme input,
 .delivery-v2-theme textarea,
 .delivery-v2-theme select {
-  border-color: #e8dee7 !important;
+  border-color: #F0E0D6 !important;
   background-color: #fff !important;
   color: var(--dv-text) !important;
 }

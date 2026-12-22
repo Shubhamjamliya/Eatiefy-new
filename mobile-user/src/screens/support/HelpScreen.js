@@ -26,7 +26,7 @@ import { goTo } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow } from "../../theme/tokens";
 
-// color: "primary" | "foreground" (Delivery's "text-#55254b" is not a valid class, so it inherits) | hex.
+// color: "primary" | "foreground" (Delivery's "text-#D13F00" is not a valid class, so it inherits) | hex.
 const helpCategories = [
   {
     id: "ordering",
