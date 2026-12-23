@@ -12,13 +12,13 @@ module.exports = {
     name: "Eatiefy Restaurant",
     slug: "eatiefy-restaurant",
     scheme: "eatiefy-restaurant",
-    version: "1.0.1",
+    version: "1.0.4",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
     android: {
       package: "com.eatiefy.restaurant",
-      versionCode: 2,
+      versionCode: 10,
       adaptiveIcon: {
         foregroundImage: "./assets/android-icon-foreground.png",
         backgroundImage: "./assets/android-icon-background.png",
@@ -37,7 +37,7 @@ module.exports = {
         "android.permission.USE_FULL_SCREEN_INTENT",
         "android.permission.WAKE_LOCK",
       ],
-      blockedPermissions: ["android.permission.RECORD_AUDIO"],
+      blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"],
     },
     plugins: [
       "../signing-plugin.js",
@@ -93,8 +93,7 @@ module.exports = {
         },
       ],
       "@react-native-community/datetimepicker",
-      ["expo-audio", { microphonePermission: false }],
-      "expo-video",
+      ["expo-audio", { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
     ],
     experiments: {
       typedRoutes: false,

@@ -12,13 +12,13 @@ module.exports = {
     name: "Eatiefy",
     slug: "eatiefy-user",
     scheme: "eatiefy",
-    version: "1.0.2",
+    version: "1.0.4",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
     android: {
       package: "com.eatiefy.user",
-      versionCode: 3,
+      versionCode: 10,
       adaptiveIcon: {
         foregroundImage: "./assets/android-icon-foreground.png",
         backgroundImage: "./assets/android-icon-background.png",
@@ -32,7 +32,7 @@ module.exports = {
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.RECORD_AUDIO",
       ],
-      blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],
+      blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"],
     },
     plugins: [
       "../signing-plugin.js",
@@ -92,7 +92,7 @@ module.exports = {
         { microphonePermission: "Allow Eatiefy to use the microphone for voice search." },
       ],
       "@react-native-community/datetimepicker",
-      ["expo-audio", { microphonePermission: false }],
+      ["expo-audio", { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
       "expo-video",
     ],
     experiments: {

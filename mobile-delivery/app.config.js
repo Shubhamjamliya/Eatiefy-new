@@ -12,13 +12,13 @@ module.exports = {
     name: "Eatiefy Delivery",
     slug: "eatiefy-delivery",
     scheme: "eatiefy-delivery",
-    version: "1.0.1",
+    version: "1.0.2",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
     android: {
       package: "com.eatiefy.delivery",
-      versionCode: 2,
+      versionCode: 5,
       adaptiveIcon: {
         foregroundImage: "./assets/android-icon-foreground.png",
         backgroundImage: "./assets/android-icon-background.png",
@@ -40,7 +40,7 @@ module.exports = {
         "android.permission.USE_FULL_SCREEN_INTENT",
         "android.permission.WAKE_LOCK",
       ],
-      blockedPermissions: ["android.permission.RECORD_AUDIO"],
+      blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"],
     },
     plugins: [
       "../signing-plugin.js",
@@ -99,8 +99,9 @@ module.exports = {
         },
       ],
       "@react-native-community/datetimepicker",
-      ["expo-audio", { microphonePermission: false }],
-      "expo-video",
+      // Background playback off: the ring only plays in the foreground (src/lib/ring.js), and the default
+      // adds FOREGROUND_SERVICE_MEDIA_PLAYBACK + a mediaPlayback service that Play asks you to justify.
+      ["expo-audio", { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
     ],
     experiments: {
       typedRoutes: false,
