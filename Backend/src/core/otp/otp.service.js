@@ -86,6 +86,65 @@ const sendSmsViaSmsWala = async (phone, otp) => {
     }
 };
 
+/**
+ * Sends the OTP through SMS India Hub. The message must match the DLT-approved template word for word,
+ * so it comes from SMS_INDIA_HUB_OTP_TEMPLATE ({otp} or ##var## marks where the code goes).
+ */
+const sendSmsViaIndiaHub = async (phone, otp) => {
+    const requiredConfig = {
+        SMS_INDIA_HUB_API_KEY: config.smsApiKey,
+        SMS_INDIA_HUB_SENDER_ID: config.smsSenderId,
+        SMS_INDIA_HUB_OTP_TEMPLATE: config.smsIndiaHubOtpTemplate,
+    };
+    const missing = Object.entries(requiredConfig)
+        .filter(([, value]) => !String(value || '').trim())
+        .map(([key]) => key);
+    if (missing.length > 0) {
+        throw new Error(`SMS India Hub configuration missing: ${missing.join(', ')}`);
+    }
+
+    const mobile = String(phone || '').replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(mobile)) {
+        throw new ValidationError('A valid Indian mobile number is required');
+    }
+
+    const params = new URLSearchParams({
+        APIKey: config.smsApiKey,
+        msisdn: `91${mobile}`,
+        sid: config.smsSenderId,
+        msg: config.smsIndiaHubOtpTemplate.replace(/\{otp\}|##var##/i, otp),
+        fl: '0',
+        gwid: '2',
+        DLT_TE_ID: config.smsDltTemplateId,
+    });
+
+    logger.info(`[SMS] Sending OTP to ${maskPhone(mobile)} via SMS India Hub...`);
+    const response = await fetch(`https://cloud.smsindiahub.in/vendorsms/pushsms.aspx?${params}`, {
+        signal: AbortSignal.timeout(10000),
+    });
+    const resultText = (await response.text()).trim();
+    let result = null;
+    try {
+        result = JSON.parse(resultText);
+    } catch {
+        // Non-JSON replies are treated as failures below
+    }
+
+    if (!response.ok || result?.ErrorCode !== '000') {
+        const reason = result?.ErrorMessage || `HTTP ${response.status}`;
+        logger.error(`[SMS] SMS India Hub rejected OTP for ${maskPhone(mobile)}: ${reason}`);
+        throw new Error(`SMS provider rejected the OTP request: ${reason}`);
+    }
+
+    logger.info(`[SMS] OTP accepted by SMS India Hub for ${maskPhone(mobile)}`);
+};
+
+const sendOtpSms = (phone, otp) => {
+    if (config.smsProvider === 'smsindiahub') return sendSmsViaIndiaHub(phone, otp);
+    if (config.smsProvider === 'smswala') return sendSmsViaSmsWala(phone, otp);
+    throw new Error(`No SMS sender available for provider '${config.smsProvider}'`);
+};
+
 export const createOrUpdateOtp = async (phone) => {
     const existing = await FoodOtp.findOne({ phone });
     const now = new Date();
@@ -144,7 +203,7 @@ export const createOrUpdateOtp = async (phone) => {
 
     // Only send SMS if not in default OTP mode
     if (!config.useDefaultOtp && !isTestPhone(phone)) {
-        await sendSmsViaSmsWala(phone, otp);
+        await sendOtpSms(phone, otp);
     }
 
     return otp;

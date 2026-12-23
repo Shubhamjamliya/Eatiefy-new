@@ -12,13 +12,13 @@ module.exports = {
     name: "Eatiefy",
     slug: "eatiefy-user",
     scheme: "eatiefy",
-    version: "1.0.4",
+    version: "1.0.5",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
     android: {
       package: "com.eatiefy.user",
-      versionCode: 10,
+      versionCode: 11,
       adaptiveIcon: {
         foregroundImage: "./assets/android-icon-foreground.png",
         backgroundImage: "./assets/android-icon-background.png",
