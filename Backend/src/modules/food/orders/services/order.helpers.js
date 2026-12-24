@@ -3,6 +3,7 @@ import { logger } from '../../../../utils/logger.js';
 import {
   sendNotificationToOwner,
   sendNotificationToOwners,
+  notifyAdminsSafely,
 } from "../../../../core/notifications/firebase.service.js";
 import {
   sendUrgentOrderNotificationToOwner,
@@ -520,6 +521,22 @@ export async function notifyRestaurantNewOrder(orderDoc) {
       );
       io.to(rooms.restaurant(orderDoc.restaurantId)).emit("new_order", payload);
     }
+
+    // Admin panel: live alert for open tabs, web push for closed or minimised ones.
+    const adminOrderId = String(orderDoc.order_id || orderDoc._id);
+    const total = Number(orderDoc.pricing?.total) || 0;
+    io?.to("admin").emit("admin_new_order", { orderId: adminOrderId, orderMongoId: String(orderDoc._id), total });
+    void notifyAdminsSafely({
+      title: "New order received",
+      body: `Order ${adminOrderId} • ₹${total}`,
+      dataOnly: true, // the service worker shows it, so it appears exactly once
+      data: {
+        type: "admin_new_order",
+        orderId: adminOrderId,
+        notificationId: `admin-order-${adminOrderId}`,
+        link: "/admin/food/orders/all",
+      },
+    });
 
     const pushTargets = await listOwnerUrgentPushTargets({ ownerType: "RESTAURANT", ownerId: orderDoc.restaurantId });
     if (String(process.env.PUSH_DEBUG || "").toLowerCase() === "true") {

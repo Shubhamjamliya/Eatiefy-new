@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { Outlet, useLocation } from "react-router-dom"
 import AdminSidebar from "./AdminSidebar"
 import AdminNavbar from "./AdminNavbar"
+import AdminPushPrompt from "./AdminPushPrompt"
 import { API_BASE_URL } from "@food/api/config"
 import { adminAPI } from "@/services/api/index.js"
 import { resolveSocketOrigin } from "@food/utils/socketOrigin"
@@ -41,6 +42,15 @@ export default function AdminLayout() {
 
     socket.on("connect", () => {
       socket.emit("joinRoom", "admin");
+    });
+
+    socket.on("admin_new_order", (order) => {
+      window.dispatchEvent(new Event("sidebar_badges_update"));
+      // The orders pages ring on their own
+      if (window.location.pathname.includes("/orders/")) return;
+      toast.info("New order received", { description: `Order ${order?.orderId || ""}`, duration: 15000 });
+      new Audio("/alert.mp3").play().catch(() => {});
+      navigator.vibrate?.([200, 100, 200, 100, 300]);
     });
 
     socket.on("admin_notification", (payload) => {
@@ -118,6 +128,7 @@ export default function AdminLayout() {
       `}>
         {/* Top Navbar */}
         <AdminNavbar onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
+        <AdminPushPrompt />
 
         {/* Backend disconnected banner */}
         {!API_BASE_URL && (
