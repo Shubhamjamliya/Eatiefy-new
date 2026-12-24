@@ -611,6 +611,11 @@ function showForegroundNotification(payload = {}, options = {}) {
     return;
   }
 
+  // The admin panel rings and toasts new orders from its live socket.
+  if (moduleName === "admin" && payload?.data?.type === "admin_new_order") {
+    return;
+  }
+
   const title =
     payload?.notification?.title ||
     payload?.data?.title ||

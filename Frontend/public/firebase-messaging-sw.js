@@ -15,7 +15,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(clients.claim());
 });
 const getNotificationKey = (payload) => {
-  const fcmId = payload?.messageId || payload?.data?.messageId || payload?.data?.notificationId;
+  // Our own id first: the open page uses the same one as its tag, so the two never show twice.
+  const fcmId = payload?.data?.notificationId || payload?.messageId || payload?.data?.messageId;
   if (fcmId) return String(fcmId);
 
   const title = (payload?.notification?.title || payload?.data?.title || "").trim();
