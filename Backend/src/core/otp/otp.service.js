@@ -86,9 +86,18 @@ const sendSmsViaSmsWala = async (phone, otp) => {
     }
 };
 
+// The app gets a plain message; the log gets only the reason and last 4 digits, never the request URL (it holds the API key and OTP).
+const smsSendError = (mobile, reason) => {
+    logger.error(`[SMS] SMS India Hub OTP failed for ${maskPhone(mobile)}: ${reason}`);
+    const error = new Error('We could not send the OTP. Please try again.');
+    error.statusCode = 503;
+    return error;
+};
+
 /**
  * Sends the OTP through SMS India Hub. The message must match the DLT-approved template word for word,
  * so it comes from SMS_INDIA_HUB_OTP_TEMPLATE ({otp} or ##var## marks where the code goes).
+ * A server that cannot reach SMS India Hub sets SMS_INDIA_HUB_URL (.env) to its Cloudflare Worker relay.
  */
 const sendSmsViaIndiaHub = async (phone, otp) => {
     const requiredConfig = {
@@ -118,11 +127,21 @@ const sendSmsViaIndiaHub = async (phone, otp) => {
         DLT_TE_ID: config.smsDltTemplateId,
     });
 
+    const baseUrl = String(process.env.SMS_INDIA_HUB_URL || '').trim() || 'https://cloud.smsindiahub.in';
+
     logger.info(`[SMS] Sending OTP to ${maskPhone(mobile)} via SMS India Hub...`);
-    const response = await fetch(`https://cloud.smsindiahub.in/vendorsms/pushsms.aspx?${params}`, {
-        signal: AbortSignal.timeout(10000),
-    });
-    const resultText = (await response.text()).trim();
+    let response;
+    let resultText;
+    try {
+        const url = new URL('/vendorsms/pushsms.aspx', baseUrl);
+        url.search = params.toString();
+        // Longer than the relay's own 12s limit. No retry: the customer could get two messages.
+        response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+        resultText = (await response.text()).trim();
+    } catch (error) {
+        throw smsSendError(mobile, error.cause?.code || error.name);
+    }
+
     let result = null;
     try {
         result = JSON.parse(resultText);
@@ -131,9 +150,7 @@ const sendSmsViaIndiaHub = async (phone, otp) => {
     }
 
     if (!response.ok || result?.ErrorCode !== '000') {
-        const reason = result?.ErrorMessage || `HTTP ${response.status}`;
-        logger.error(`[SMS] SMS India Hub rejected OTP for ${maskPhone(mobile)}: ${reason}`);
-        throw new Error(`SMS provider rejected the OTP request: ${reason}`);
+        throw smsSendError(mobile, `HTTP ${response.status}, code ${result?.ErrorCode || 'none'}`);
     }
 
     logger.info(`[SMS] OTP accepted by SMS India Hub for ${maskPhone(mobile)}`);
