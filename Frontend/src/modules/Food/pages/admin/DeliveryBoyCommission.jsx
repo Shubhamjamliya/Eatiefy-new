@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react"
-import { Search, Edit, Trash2, IndianRupee, Settings, Check, Columns, MapPin, Loader2 } from "lucide-react"
+import { Search, Edit, Trash2, IndianRupee, Settings, Check, Columns, Loader2 } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
+import RiderPayGuide from "@food/components/admin/RiderPayGuide"
 import { adminAPI } from "@food/api"
 import { API_BASE_URL } from "@food/api/config"
 import { toast } from "sonner"
@@ -230,7 +231,7 @@ export default function DeliveryBoyCommission() {
       const minDistance = parseFloat(formData.minDistance)
       const maxDistance = formData.maxDistanceUnlimited || formData.maxDistance === "" ? null : parseFloat(formData.maxDistance)
       const commissionData = {
-        name: formData.name.trim() || `Base (0-${minDistance} km)`,
+        name: formData.name.trim() || getDistanceSlabLabel({ minDistance, maxDistance }),
         minDistance,
         maxDistance,
         commissionPerKm: parseFloat(formData.commissionPerKm),
@@ -383,11 +384,6 @@ export default function DeliveryBoyCommission() {
     actions: "Actions",
   }
 
-  const configuredMinDistance = Number(
-    formData.minDistance !== "" ? formData.minDistance : selectedCommission?.minDistance
-  )
-  const formulaMinDistance = Number.isFinite(configuredMinDistance) ? configuredMinDistance : 0
-
   return (
     <div className="p-4 lg:p-6 bg-slate-50 min-h-screen">
       <div className="max-w-7xl mx-auto">
@@ -419,22 +415,7 @@ export default function DeliveryBoyCommission() {
             </div>
           </div>
 
-          {/* Info Card */}
-          <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <div className="flex items-start gap-3">
-              <MapPin className="w-5 h-5 text-blue-600 mt-0.5" />
-              <div className="text-sm text-slate-700">
-                <p className="font-semibold text-blue-900 mb-1">Fixed + Extra Distance Commission</p>
-                <p className="text-slate-600">
-                  Commission is calculated as: <strong>Base payout for 0-{formulaMinDistance} km + Extra per km after {formulaMinDistance} km</strong>.
-                  Example: if base is ₹25 and extra is ₹5/km, then 6 km earns ₹25 + (2 x ₹5) = ₹35.
-                </p>
-                <p className="text-slate-600 mt-1">
-                  Only the slab with <strong>min distance = 0</strong> can have a base payout. All other slabs should keep base payout set to 0 and use only amount per km.
-                </p>
-              </div>
-            </div>
-          </div>
+          {!loading && <RiderPayGuide rules={commissions} />}
 
           <div className="mb-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto flex-wrap">
             <div className="relative flex-1 w-full sm:w-[280px] lg:w-[350px]">
@@ -510,7 +491,9 @@ export default function DeliveryBoyCommission() {
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex flex-col">
                             <span className="text-sm font-medium text-slate-900">{getDistanceSlabLabel(commission)}</span>
-                            <span className="text-xs text-slate-500">Base payout slab</span>
+                            <span className="text-xs text-slate-500">
+                              {Number(commission.minDistance) === 0 ? "Starting rule" : "Added on top"}
+                            </span>
                           </div>
                         </td>
                       )}
@@ -588,7 +571,7 @@ export default function DeliveryBoyCommission() {
                 className={`w-full px-4 py-2.5 border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm ${
                   formErrors.name ? "border-red-500" : "border-slate-300"
                 }`}
-                placeholder={`e.g., Base (0-${formulaMinDistance} km)`}
+                placeholder="e.g., 2-3 km"
               />
               {formErrors.name && <p className="text-xs text-red-500 mt-1">{formErrors.name}</p>}
             </div>
@@ -662,7 +645,7 @@ export default function DeliveryBoyCommission() {
             </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Extra Per Kilometer after {formulaMinDistance} km (₹) <span className="text-red-500">*</span>
+                Amount per km inside this range (₹) <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -679,7 +662,7 @@ export default function DeliveryBoyCommission() {
             </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Fixed Payout for 0-{formulaMinDistance} km (₹) <span className="text-red-500">*</span>
+                Fixed payout (₹) <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -694,7 +677,7 @@ export default function DeliveryBoyCommission() {
               />
               {formErrors.basePayout && <p className="text-xs text-red-500 mt-1">{formErrors.basePayout}</p>}
               <p className="text-xs text-slate-500 mt-1">
-                Formula: Base payout + (max(0, distance - {formulaMinDistance}) * extra per km)
+                Only the rule that starts at 0 km pays a fixed amount. Put 0 on the others.
               </p>
             </div>
           </div>
