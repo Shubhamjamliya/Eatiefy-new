@@ -8,6 +8,7 @@ import { withTransaction, sessionOpts } from '../../../../utils/dbTransaction.js
 import { toPaise, fromPaise, gtMoney, isPositiveMoney } from '../../../../utils/money.js';
 import { initiateRazorpayRefund, getRazorpayInstance } from '../helpers/razorpay.helper.js';
 import { refundWalletBalance } from '../../user/services/userWallet.service.js';
+import { countCouponUse, releaseCouponUse } from './couponUse.js';
 
 /**
  * FINANCE SERVICE — the ONLY module allowed to change payment state.
@@ -96,6 +97,12 @@ const mirrorToOrder = (orderId, set, session) =>
  * @param {string} [opts.ref] dedupe reference stored on the history entry (e.g. webhook event id)
  */
 export async function capturePayment(orderId, opts = {}) {
+    const result = await recordCapture(orderId, opts);
+    if (result?.applied) await countCouponUse(orderId);
+    return result;
+}
+
+async function recordCapture(orderId, opts) {
     const {
         method, source = 'unknown', actor = null,
         gatewayPaymentId = '', gatewayOrderId = '', signature = '',
@@ -160,7 +167,7 @@ export async function capturePayment(orderId, opts = {}) {
                 return { applied: false, reason: 'concurrent_update', transaction: (await loadTransaction(orderId, session))?.toObject() };
             }
 
-            const orderSet = { 'payment.status': 'paid' };
+            const orderSet = { 'payment.status': 'paid', 'payment.paidAt': paidAt };
             if (method) orderSet['payment.method'] = method;
             if (gatewayPaymentId) orderSet['payment.razorpay.paymentId'] = gatewayPaymentId;
             if (signature) orderSet['payment.razorpay.signature'] = signature;
@@ -639,6 +646,7 @@ export async function refundOrder(orderId, { destination, amount, reason = '', a
  *  - paid cash               -> flagged for manual handling
  */
 export async function settleCancellation(orderId, { reason = '', actor = null, refundDestination = 'source', source = 'cancel' } = {}) {
+    await releaseCouponUse(orderId);
     const tx = await loadTransaction(orderId);
     if (!tx) return { action: 'none' };
 

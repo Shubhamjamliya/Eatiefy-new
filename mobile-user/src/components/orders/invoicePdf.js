@@ -73,6 +73,7 @@ export function buildSummaryInvoiceHtml({
   const tax = Number(pricing.tax || 0);
   const deliveryFee = Number(pricing.deliveryFee || 0);
   const platformFee = Number(pricing.platformFee || 0);
+  const packagingFee = Number(pricing.packagingFee || 0);
   const discount = (Number(pricing.discount) || 0) + (Number(pricing.originalItemTotal) || 0) - (Number(pricing.subtotal) || 0);
   const total = Number(pricing.total || 0);
   const totalRow = (label, value) => `<tr><td>${label}</td><td class="r">${value}</td></tr>`;
@@ -127,6 +128,7 @@ export function buildSummaryInvoiceHtml({
     ${tax > 0 ? totalRow("GST (gov. taxes):", `Rs. ${tax.toFixed(2)}`) : ""}
     ${totalRow("Delivery Fee:", deliveryFee > 0 ? `Rs. ${deliveryFee.toFixed(2)}` : "Free")}
     ${platformFee > 0 ? totalRow("Platform Fee:", `Rs. ${platformFee.toFixed(2)}`) : ""}
+    ${packagingFee > 0 ? totalRow("Packaging Fee:", `Rs. ${packagingFee.toFixed(2)}`) : ""}
     ${discount > 0 ? totalRow("Discount:", `- Rs. ${discount.toFixed(2)}`) : ""}
     <tr class="grand"><td>Grand Total:</td><td class="r">Rs. ${total.toFixed(2)}</td></tr>
   </table>
@@ -206,6 +208,7 @@ export function buildTaxInvoiceHtml(inv) {
       <tr style="border-top:2px solid #99a1af;background:#f9fafb"><td colspan="2" class="r b-r" style="font-weight:bold;text-transform:uppercase;font-size:12px">Total</td><td class="c b-r" style="font-weight:bold">${inv.totalQty}</td><td class="b-r"></td><td class="r" style="font-weight:bold;color:#101828">₹${inv.subtotal.toFixed(2)}</td></tr>
       ${inv.deliveryFee > 0 ? extra("Delivery Charges", `₹${inv.deliveryFee.toFixed(2)}`) : ""}
       ${inv.platformFee > 0 ? extra("Platform Fee", `₹${inv.platformFee.toFixed(2)}`) : ""}
+      ${inv.packagingFee > 0 ? extra("Packaging Fee", `₹${inv.packagingFee.toFixed(2)}`) : ""}
       ${inv.tax > 0 ? extra("GST (Gov. Taxes)", `₹${inv.tax.toFixed(2)}`) : ""}
       ${inv.discount > 0 ? extra("Discount", `-₹${inv.discount.toFixed(2)}`, "font-weight:bold;color:#008236") : ""}
       <tr style="border-top:2px solid #99a1af;background:#f3f4f6"><td colspan="4" class="r b-r" style="padding:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.025em">Grand Total</td><td class="r" style="padding:12px;font-weight:800;font-size:16px;color:#101828">₹${inv.total.toFixed(2)}</td></tr>

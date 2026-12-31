@@ -152,7 +152,7 @@ export default function OrderDetails({ idProp, mongoIdProp, onClose }) {
           const paymentGatewayFee = Number(pricing.paymentGatewayFee) || 0;
           const tcs = Number(pricing.tcs) || 0;
           const restaurantGets = Math.max(0, itemSubtotal + packagingFee - restaurantCommission - gstOnItem - gstOnCommission - paymentGatewayFee - tcs);
-          const deliveryDistance = firstNumber(order.deliveryDistance, order.customer?.distance, 0);
+          const deliveryDistance = firstNumber(order.deliveryDistanceKm ?? order.deliveryDistance, order.customer?.distance, 0);
 
           const addressParts = [
             order.address?.street,
@@ -195,6 +195,15 @@ export default function OrderDetails({ idProp, mongoIdProp, onClose }) {
             order.outletName
           ) || "Restaurant"
 
+          // The outlet's own address (shown after its name), not the customer's.
+          const outlet = order.restaurantId?.location || {}
+          const restaurantAddress =
+            outlet.formattedAddress ||
+            outlet.address ||
+            [outlet.addressLine1, outlet.addressLine2, outlet.area, outlet.city, outlet.state, outlet.pincode]
+              .filter(Boolean)
+              .join(", ")
+
           const rawPaymentStatus = String(
             order.payment?.status || order.paymentStatus || ""
           ).toLowerCase()
@@ -227,7 +236,7 @@ export default function OrderDetails({ idProp, mongoIdProp, onClose }) {
             date: new Date(order.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
             time: new Date(order.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
             restaurant: restaurantName,
-            address: fullAddress,
+            address: restaurantAddress,
             customer: {
               name: customerName,
               orderCount: order.userId?.orderCount || 1,
@@ -236,6 +245,7 @@ export default function OrderDetails({ idProp, mongoIdProp, onClose }) {
             },
             items: order.items?.map(item => ({
               name: item.name,
+              variantName: item.variantName || '',
               quantity: item.quantity,
               price: item.price,
               image: item.image,
@@ -274,7 +284,8 @@ export default function OrderDetails({ idProp, mongoIdProp, onClose }) {
               ...(reached.delivered ? [{ event: 'Delivered', timestamp: order.tracking?.delivered?.timestamp ? new Date(order.tracking.delivered.timestamp).toLocaleString('en-GB') : '', status: 'completed' }] : []),
               ...(statusLower === 'cancelled' ? [{ event: 'Cancelled', timestamp: order.cancelledAt ? new Date(order.cancelledAt).toLocaleString('en-GB') : '', status: 'rejected', reason: order.cancellationReason }] : [])
             ],
-            pickupOtp: order.pickupOtp || null
+            pickupOtp: order.pickupOtp || null,
+            isTakeaway: order.orderType === 'takeaway'
           }
           
           setOrderData(transformedOrder)
@@ -354,14 +365,21 @@ export default function OrderDetails({ idProp, mongoIdProp, onClose }) {
 
       doc.setFontSize(10)
       doc.setFont("helvetica", "normal")
-      doc.text(orderData.address, pageWidth / 2, yPosition, { align: "center" })
-      yPosition += 15
+      const addressLines = doc.splitTextToSize(orderData.address || "", pageWidth - 30)
+      doc.text(addressLines, pageWidth / 2, yPosition, { align: "center" })
+      yPosition += 10 + addressLines.length * 5
 
       // Order Receipt Title
       doc.setFontSize(16)
       doc.setFont("helvetica", "bold")
       doc.text("RESTAURANT RECEIPT", pageWidth / 2, yPosition, { align: "center" })
       yPosition += 10
+
+      if (orderData.isTakeaway) {
+        doc.setFontSize(12)
+        doc.text("TAKEAWAY ORDER", pageWidth / 2, yPosition, { align: "center" })
+        yPosition += 8
+      }
 
       // Details block
       doc.setFontSize(10)
@@ -426,7 +444,7 @@ export default function OrderDetails({ idProp, mongoIdProp, onClose }) {
         ensureSpace(15)
         doc.setFontSize(10)
         doc.setFont("helvetica", "bold")
-        const itemName = `${item.quantity} x ${item.name}`
+        const itemName = `${item.quantity} x ${item.name}${item.variantName ? ` (${item.variantName})` : ""}`
         const itemPrice = formatPdfMoney(item.price)
 
         doc.text(itemName, leftMargin, yPosition)
@@ -761,7 +779,8 @@ export default function OrderDetails({ idProp, mongoIdProp, onClose }) {
               </span>
               <span className="text-xs text-gray-500">{orderData.date}, {orderData.time}</span>
               {/* Resend button for order details */}
-              {(orderData.status === "PREPARING" || orderData.status === "READY" || orderData.status === "CONFIRMED") && 
+              {(orderData.status === "PREPARING" || orderData.status === "READY" || orderData.status === "CONFIRMED") &&
+                !orderData.isTakeaway &&
                 orderData.dispatchStatus !== "accepted" && (
                 <div className="mt-2">
                   <ResendNotificationButton 
@@ -787,7 +806,8 @@ export default function OrderDetails({ idProp, mongoIdProp, onClose }) {
 
           {/* Restaurant Info */}
           <p className="text-sm text-gray-900 mb-3">
-            {orderData.restaurant}, {orderData.address}
+            {orderData.restaurant}
+            {orderData.address ? `, ${orderData.address}` : ""}
           </p>
 
           {/* Divider */}
@@ -877,6 +897,7 @@ export default function OrderDetails({ idProp, mongoIdProp, onClose }) {
                       </div>
                       <p className="text-sm font-semibold text-gray-900">
                         {item.quantity} x {item.name}
+                        {item.variantName ? ` (${item.variantName})` : ""}
                       </p>
                     </div>
                     <p className="text-sm font-semibold text-gray-900">{formatMoney(item.price)}</p>

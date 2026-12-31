@@ -11,8 +11,6 @@ import { FoodFeeSettings } from '../../admin/models/feeSettings.model.js';
 import { FoodBusinessSettings } from '../../admin/models/businessSettings.model.js';
 import { ValidationError, ForbiddenError, NotFoundError } from '../../../../core/auth/errors.js';
 import { buildPaginationOptions, buildPaginatedResult, parseQueryLimit, parseQueryPage } from '../../../../utils/helpers.js';
-import { FoodOffer } from '../../admin/models/offer.model.js';
-import { FoodOfferUsage } from '../../admin/models/offerUsage.model.js';
 import { FoodDeliveryCommissionRule } from '../../admin/models/deliveryCommissionRule.model.js';
 import { FoodRestaurantCommission } from '../../admin/models/restaurantCommission.model.js';
 import { FoodTransaction } from '../models/foodTransaction.model.js';
@@ -35,6 +33,8 @@ import * as userWalletService from '../../user/services/userWallet.service.js';
 import * as financeService from './finance.service.js';
 import { withTransaction, sessionOpts } from '../../../../utils/dbTransaction.js';
 import { calculateOrderPricing } from './order-pricing.service.js';
+import { countCouponUse } from './couponUse.js';
+import { isRestaurantOpenNow } from './outletHours.js';
 import { hideMarkup } from './markupVisibility.js';
 import { verifyOrderItems } from './order-items.service.js';
 import * as dispatchService from './order-dispatch.service.js';
@@ -59,6 +59,7 @@ import {
   buildDeliverySocketPayload,
   notifyRestaurantNewOrder,
   isStatusAdvance,
+  isPickupOtpNeeded,
 } from './order.helpers.js';
 
 
@@ -138,7 +139,7 @@ export async function calculateOrder(userId, dto) {
 // ----- Create order -----
 export async function createOrder(userId, dto) {
   const restaurant = await FoodRestaurant.findById(dto.restaurantId)
-    .select("status restaurantName zoneId location isAcceptingOrders takeawaySettings")
+    .select("status restaurantName zoneId location isAcceptingOrders takeawaySettings openingTime closingTime openDays")
     .lean();
   if (!restaurant) throw new ValidationError("Restaurant not found");
 
@@ -203,6 +204,10 @@ export async function createOrder(userId, dto) {
     throw new ValidationError("Restaurant not accepting orders");
   if (restaurant.isAcceptingOrders === false)
     throw new ValidationError("Restaurant not accepting orders");
+  // Scheduled orders are for a later time the app picks from the opening hours.
+  if (!dto.scheduledAt && !(await isRestaurantOpenNow(restaurant))) {
+    throw new ValidationError("This restaurant is closed right now. Please order during its opening hours.");
+  }
 
   // Check if delivery partners are available online in the zone (for immediate orders)
   if (!isTakeaway && !dto.scheduledAt) {
@@ -250,54 +255,30 @@ export async function createOrder(userId, dto) {
   // Never trust the app's prices: check every line against the menu.
   const orderItems = await verifyOrderItems(dto.restaurantId, dto.items || []);
 
-  // Ensure pricing is present and consistent.
-  const computedSubtotal = orderItems.reduce((sum, item) => {
-    const price = Number(item?.price);
-    const qty = Number(item?.quantity);
-    if (!Number.isFinite(price) || !Number.isFinite(qty)) return sum;
-    return sum + Math.max(0, price) * Math.max(0, qty);
-  }, 0);
+  // Fees, tax and discount are worked out here. The app's figures are only used to notice that
+  // the customer was shown less than the order really costs.
+  const { pricing: quote } = await calculateOrderPricing(userId, {
+    restaurantId: dto.restaurantId,
+    items: orderItems,
+    orderType,
+    deliveryAddress,
+    couponCode: dto.pricing?.couponCode,
+  });
+  const shownTotal = Number(dto.pricing?.total);
+  if (Number.isFinite(shownTotal) && shownTotal < quote.total - 1) {
+    throw new ValidationError(quote.couponError || "Prices have changed. Please review your cart and try again.");
+  }
   const normalizedPricing = {
-    subtotal: Number(dto.pricing?.subtotal ?? computedSubtotal),
-    tax: Number(dto.pricing?.tax ?? 0),
-    packagingFee: Number(dto.pricing?.packagingFee ?? 0),
-    deliveryFee: isTakeaway ? 0 : Number(dto.pricing?.deliveryFee ?? 0),
-    platformFee: Number(dto.pricing?.platformFee ?? 0),
-    discount: Number(dto.pricing?.discount ?? 0),
-    total: Number(dto.pricing?.total ?? 0),
-    currency: String(dto.pricing?.currency || "INR"),
+    subtotal: quote.subtotal,
+    tax: quote.tax,
+    packagingFee: quote.packagingFee,
+    deliveryFee: quote.deliveryFee,
+    platformFee: quote.platformFee,
+    discount: quote.discount,
+    total: quote.total,
+    currency: quote.currency,
+    ...(quote.appliedCoupon ? { couponCode: quote.appliedCoupon.code } : {}),
   };
-  const computedTotal = Math.max(
-    0,
-    (Number.isFinite(normalizedPricing.subtotal)
-      ? normalizedPricing.subtotal
-      : 0) +
-      (Number.isFinite(normalizedPricing.tax) ? normalizedPricing.tax : 0) +
-      (Number.isFinite(normalizedPricing.packagingFee)
-        ? normalizedPricing.packagingFee
-        : 0) +
-      (Number.isFinite(normalizedPricing.deliveryFee)
-        ? normalizedPricing.deliveryFee
-        : 0) +
-      (Number.isFinite(normalizedPricing.platformFee)
-        ? normalizedPricing.platformFee
-        : 0) -
-      (Number.isFinite(normalizedPricing.discount)
-        ? normalizedPricing.discount
-        : 0),
-  );
-  if (
-    !Number.isFinite(normalizedPricing.total) ||
-    normalizedPricing.total <= 0
-  ) {
-    normalizedPricing.total = computedTotal;
-  }
-  if (
-    normalizedPricing.subtotal < computedSubtotal - 1 ||
-    normalizedPricing.total < computedTotal - 1
-  ) {
-    throw new ValidationError("Order total does not match the items. Please refresh your cart and try again.");
-  }
 
   // The platform's share of marked-up lines; the restaurant is paid and charged commission on the rest.
   const markupTotal = Math.round(
@@ -514,28 +495,8 @@ export async function createOrder(userId, dto) {
   } catch {
     // Don't block order placement on socket failures.
   }
-  const couponCode = dto.pricing?.couponCode
-    ? String(dto.pricing.couponCode).trim().toUpperCase()
-    : "";
-  if (couponCode) {
-    const offer = await FoodOffer.findOne({ couponCode }).lean();
-    if (offer) {
-      await FoodOffer.updateOne({ _id: offer._id }, { $inc: { usedCount: 1 } });
-      if (userId) {
-        await FoodOfferUsage.updateOne(
-          { offerId: offer._id, userId: new mongoose.Types.ObjectId(userId) },
-          { $inc: { count: 1 }, $set: { lastUsedAt: new Date() } },
-          { upsert: true },
-        );
-      }
-    } else {
-      const { default: Promocode } = await import('../../../../models/Promocode.js');
-      await Promocode.updateOne(
-        { code: couponCode, restaurantId: dto.restaurantId },
-        { $inc: { usageCount: 1 } }
-      );
-    }
-  }
+  // Online payments are counted when the money arrives (see finance.service).
+  if (paymentMethod !== "razorpay") await countCouponUse(order._id);
 
   const dispatchableStatuses = [
     "confirmed",
@@ -932,7 +893,7 @@ export async function getOrderById(
 
   if (deliveryPartnerId || restaurantId) {
     const sanitized = sanitizeOrderForExternal(order);
-    if (restaurantId && order.pickupOtp) {
+    if (restaurantId && order.pickupOtp && isPickupOtpNeeded(order)) {
       sanitized.pickupOtp = order.pickupOtp;
     }
     return sanitized;
@@ -1421,6 +1382,24 @@ function applyRestaurantOrderStatusFilter(filter, statusRaw) {
   }
 }
 
+// Header search in the restaurant panel: order ID, dish name or customer name.
+async function applyRestaurantOrderSearch(filter, searchRaw) {
+  const term = String(searchRaw || "").trim().replace(/^#/, "").slice(0, 80);
+  if (!term) return;
+  const regex = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+  const customerIds = await FoodOrder.distinct("userId", { restaurantId: filter.restaurantId });
+  const namedIds = await FoodUser.find({ _id: { $in: customerIds }, name: regex }).distinct("_id");
+  const matches = [
+    { order_id: regex },
+    { orderId: regex },
+    { "items.name": regex },
+    { userId: { $in: namedIds } },
+  ];
+  if (/^[a-f\d]{24}$/i.test(term)) matches.push({ _id: new mongoose.Types.ObjectId(term) });
+  // $and, because filter.$or already limits the list to orders the restaurant may see.
+  filter.$and = [{ $or: matches }];
+}
+
 export async function listOrdersRestaurant(restaurantId, query) {
   const page = parseQueryPage(query.page, 1);
   const limit = parseQueryLimit(query.limit, 30, 100);
@@ -1434,6 +1413,7 @@ export async function listOrdersRestaurant(restaurantId, query) {
     ],
   };
   applyRestaurantOrderStatusFilter(filter, query.status);
+  await applyRestaurantOrderSearch(filter, query.search);
   const [docs, total] = await Promise.all([
     FoodOrder.find(filter)
       .populate("userId", "name phone email profileImage")
@@ -1447,7 +1427,7 @@ export async function listOrdersRestaurant(restaurantId, query) {
   const paginated = buildPaginatedResult({
     docs: docs.map((d) => {
       const o = normalizeOrderForClient(d);
-      if (d.pickupOtp) o.pickupOtp = d.pickupOtp;
+      if (!isPickupOtpNeeded(d)) delete o.pickupOtp;
       return o;
     }),
     total,
@@ -1582,9 +1562,6 @@ export async function updateOrderStatusRestaurant(
     ];
 
     const assignedRiderId = order.dispatch?.deliveryPartnerId;
-    if (assignedRiderId) {
-      notifyList.push({ ownerType: "DELIVERY_PARTNER", ownerId: assignedRiderId });
-    }
 
     let riderTitle = `Order #${order.order_id || order._id} updated`;
     let riderBody = `The order status is now ${String(orderStatus).replace(/_/g, " ")}.`;
@@ -1595,21 +1572,28 @@ export async function updateOrderStatusRestaurant(
       
     }
 
-    await notifyOwnersSafely(
-      notifyList,
-      {
-        title: title,
-        body: body,
-        image: "https://app.eatiefy.com/logo.png",
-        data: {
-          type: "order_status_update",
-          orderId: order._id.toString(),
-          orderMongoId: order._id?.toString?.() || "",
-          orderStatus: String(orderStatus || ""),
-          link: `/food/user/orders/${order._id?.toString?.() || ""}`,
-        },
+    const message = {
+      title: title,
+      body: body,
+      image: "https://app.eatiefy.com/logo.png",
+      data: {
+        type: "order_status_update",
+        orderId: order._id.toString(),
+        orderMongoId: order._id?.toString?.() || "",
+        orderStatus: String(orderStatus || ""),
+        link: `/food/user/orders/${order._id?.toString?.() || ""}`,
       },
-    );
+    };
+    await notifyOwnersSafely(notifyList, message);
+    // The rider gets rider wording: the customer text can mention their refund.
+    if (assignedRiderId) {
+      await notifyOwnersSafely([{ ownerType: "DELIVERY_PARTNER", ownerId: assignedRiderId }], {
+        ...message,
+        title: riderTitle,
+        body: riderBody,
+        data: { ...message.data, link: `/delivery/orders/${order._id}` },
+      });
+    }
   } catch (err) {
     console.error("[DEBUG] Error emitting status update to restaurant:", err);
   }

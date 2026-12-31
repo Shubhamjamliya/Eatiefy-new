@@ -3,7 +3,6 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import {
   ArrowRight,
-  ChevronDown,
   CircleCheck,
   Headphones,
   Pen,
@@ -341,9 +340,9 @@ function LoginScreenContent() {
                         phoneFocused && { borderColor: "#ffa2a2", boxShadow: "0px 8px 30px rgba(229,46,46,0.12)" },
                       ]}
                     >
+                      {/* Only Indian numbers are supported, so this is a label rather than a dropdown. */}
                       <View style={styles.country}>
                         <Text style={styles.countryText}>IN</Text>
-                        <ChevronDown size={16} color={tw.gray500} strokeWidth={2.2} />
                       </View>
                       <View style={styles.vDivider} />
                       <Smartphone size={20} color={tw.gray400} strokeWidth={1.8} style={styles.phoneIcon} />

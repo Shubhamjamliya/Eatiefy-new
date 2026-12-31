@@ -231,6 +231,15 @@ export async function sendRestaurantRegistrationReceivedEmail({ to, restaurantNa
     ]);
 }
 
+/** Tells the owner the admin approved the restaurant. */
+export async function sendRestaurantApprovedEmail({ to, restaurantName, ownerName }) {
+    if (!to) return false;
+    return sendSimpleEmail(to, 'Your Eatiefy restaurant is approved', [
+        `Hi ${ownerName || 'there'},`,
+        `Your restaurant "${restaurantName}" has been approved. You can now sign in to the restaurant app and start receiving orders.`
+    ]);
+}
+
 /** Alert to the addresses in ADMIN_NOTIFICATION_EMAILS (or the sending account). */
 export async function sendAdminAlertEmail({ subject, title = 'Admin Notification', message = '', details = [] }) {
     const to = process.env.ADMIN_NOTIFICATION_EMAILS || config.emailUser;

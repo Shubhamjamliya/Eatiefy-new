@@ -113,6 +113,43 @@ const mapFoodApprovals = (response) => {
   }));
 };
 
+const mapCategoryApprovals = (response) => {
+  const rows = response?.data?.data?.categories || [];
+
+  return (Array.isArray(rows) ? rows : []).map((item) => {
+    const restaurantName = item?.restaurant?.name || item?.createdByRestaurant?.name || "Restaurant";
+    const createdAt = item?.requestedAt || item?.createdAt || item?.updatedAt;
+    return {
+      // requestedAt is part of the id so a re-submitted category shows again after being dismissed
+      id: `approval-category-${String(item?._id || item?.id || "")}-${toDateValue(createdAt)}`,
+      title: "Category Approval Pending",
+      message: `${restaurantName} submitted the category "${item?.name || "N/A"}" for approval.`,
+      type: "approval",
+      category: "category_approval",
+      path: "/admin/food/categories",
+      createdAt,
+      timeLabel: toDateLabel(createdAt),
+      metaLabel: joinMeta(restaurantName, item?.name),
+    };
+  });
+};
+
+const mapRestaurantWithdrawals = (response) => {
+  const rows = response?.data?.data?.requests || [];
+
+  return (Array.isArray(rows) ? rows : []).map((item) => ({
+    id: `withdrawal-restaurant-${String(item?._id || item?.id || "")}`,
+    title: "Restaurant Withdrawal Request",
+    message: `${item?.restaurantName || "Restaurant"} requested a withdrawal of ₹${item?.amount || 0}.`,
+    type: "approval",
+    category: "restaurant_withdrawal",
+    path: "/admin/food/restaurant-withdraws",
+    createdAt: item?.createdAt,
+    timeLabel: toDateLabel(item?.createdAt),
+    metaLabel: joinMeta(item?.restaurantName, `₹${item?.amount || 0}`),
+  }));
+};
+
 const mapUserRestaurantSupport = (response) => {
   const payload = response?.data?.data;
   const rows =
@@ -246,6 +283,8 @@ export default function useAdminNotifications(options = {}) {
         fssaiExpiredRes,
         cashSettlementsRes,
         inquiriesRes,
+        categoryApprovalRes,
+        restaurantWithdrawalRes,
       ] = await Promise.allSettled([
         adminAPI.getPendingRestaurants(),
         adminAPI.getDeliveryPartnerJoinRequests({ page: 1, limit: 50 }),
@@ -255,6 +294,8 @@ export default function useAdminNotifications(options = {}) {
         adminAPI.getExpiredFssaiNotifications(),
         adminAPI.getCashLimitSettlements({ page: 1, limit: 30 }),
         adminAPI.getInquiries({ status: "new", limit: 30 }),
+        adminAPI.getCategories({ approvalStatus: "pending", limit: 50 }),
+        adminAPI.getWithdrawals({ status: "pending", limit: 50 }),
       ]);
 
       const val = (r) => (r.status === "fulfilled" ? r.value : null);
@@ -273,6 +314,8 @@ export default function useAdminNotifications(options = {}) {
         ...mapExpiredFssai(val(fssaiExpiredRes)),
         ...mapCashLimitSettlements(val(cashSettlementsRes)),
         ...mapPartnerInquiries(val(inquiriesRes)),
+        ...mapCategoryApprovals(val(categoryApprovalRes)),
+        ...mapRestaurantWithdrawals(val(restaurantWithdrawalRes)),
       ])
         .filter((item) => !dismissed.has(item.id))
         .sort((a, b) => toDateValue(b.createdAt) - toDateValue(a.createdAt));

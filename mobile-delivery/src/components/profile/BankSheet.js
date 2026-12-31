@@ -12,19 +12,26 @@ import { brand, fontFamilyByWeight, mixWithWhite, shadow, tw } from "../../theme
 import ProfilePopup from "./ProfilePopup";
 import { FOCUS_RING, dvCard, twp } from "./common";
 
+// `format` drops characters the field can never hold, as they are typed.
+const lettersAndCode = (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
 const FIELDS = [
-  { label: "Account Holder", key: "accountHolderName", icon: User, maxLength: 60 },
+  { label: "Account Holder", key: "accountHolderName", icon: User, maxLength: 60, format: (v) => v.replace(/[^A-Za-z .'-]/g, "") },
   { label: "Account Number", key: "accountNumber", icon: Banknote, maxLength: 20, isNumeric: true },
-  { label: "IFSC Code", key: "ifscCode", icon: Shield, format: (v) => v.toUpperCase(), maxLength: 11 },
-  { label: "Bank Name", key: "bankName", icon: MapPin, maxLength: 60 },
-  { label: "PAN Number", key: "panNumber", icon: FileText, format: (v) => v.toUpperCase(), maxLength: 10 },
-  { label: "UPI ID", key: "upiId", icon: Smartphone, maxLength: 60 },
+  { label: "IFSC Code", key: "ifscCode", icon: Shield, format: lettersAndCode, upper: true, maxLength: 11 },
+  { label: "Bank Name", key: "bankName", icon: MapPin, maxLength: 60, format: (v) => v.replace(/[^A-Za-z .&'()-]/g, "") },
+  { label: "PAN Number", key: "panNumber", icon: FileText, format: lettersAndCode, upper: true, maxLength: 10 },
+  { label: "UPI ID", key: "upiId", icon: Smartphone, maxLength: 60, format: (v) => v.replace(/\s/g, "") },
 ];
 
 const FOCUS_WITHIN = "rgba(255,105,0,0.5)"; // focus-within:border-orange-500/50 (not remapped)
 
 function BankField({ field, value, onChange }) {
   const [focused, setFocused] = useState(false);
+  // Also held here: the in-window sheet gets the parent's value one render late, and a TextInput fed
+  // the old value jumps back while typing.
+  const [draft, setDraft] = useState({ from: value, text: value });
+  if (draft.from !== value) setDraft({ from: value, text: value });
   const Icon = field.icon;
   return (
     <View style={[styles.field, focused && { borderColor: FOCUS_WITHIN }]}>
@@ -33,16 +40,17 @@ function BankField({ field, value, onChange }) {
         <Text style={styles.fieldLabel}>{field.label}</Text>
       </View>
       <TextInput
-        value={value}
+        value={draft.text}
         onChangeText={(text) => {
           let val = text;
           if (field.isNumeric) val = val.replace(/\D/g, "");
-          if (field.maxLength && val.length > field.maxLength) return;
           if (field.format) val = field.format(val);
+          if (field.maxLength && val.length > field.maxLength) return;
+          setDraft((prev) => ({ ...prev, text: val }));
           onChange(val);
         }}
         keyboardType={field.isNumeric ? "number-pad" : "default"}
-        autoCapitalize={field.format ? "characters" : field.key === "upiId" ? "none" : "words"}
+        autoCapitalize={field.upper ? "characters" : field.key === "upiId" ? "none" : "words"}
         autoCorrect={false}
         placeholder={`Enter ${field.label.toLowerCase()}`}
         placeholderTextColor={tw.gray400}
@@ -68,7 +76,7 @@ export default function BankSheet({
 }) {
   const qrSrc = upiQrPreview || bankDetails.upiQrCode;
   return (
-    <ProfilePopup isOpen={isOpen} onClose={onClose} title="Bank & Payments" maxHeight="85%" showHandle={false}>
+    <ProfilePopup isOpen={isOpen} onClose={onClose} title="Bank & Payments" maxHeight="85%" showHandle={false} inWindow>
       <View style={styles.wrap}>
         <View style={styles.grid}>
           {FIELDS.map((field) => (

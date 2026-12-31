@@ -331,13 +331,15 @@ function DeliveryPartnerDetails({ partner, onRefresh }) {
   };
 
   const handleAssignOrder = async () => {
-    if (!assignOrderId.trim()) {
+    // The server matches IDs (FOD-1234567) exactly, so forgive lower case and a leading "#"
+    const orderId = assignOrderId.trim().replace(/^#/, '').toUpperCase();
+    if (!orderId) {
       toast.error('Please enter an Order ID');
       return;
     }
     try {
       setAssigning(true);
-      const res = await api.post(`/food/admin/orders/${assignOrderId.trim()}/assign-delivery`, { deliveryPartnerId: partner._id });
+      const res = await api.post(`/food/admin/orders/${orderId}/assign-delivery`, { deliveryPartnerId: partner._id });
       if (res.data?.success) {
         toast.success('Order assigned successfully');
         setAssignOrderId('');
@@ -367,7 +369,7 @@ function DeliveryPartnerDetails({ partner, onRefresh }) {
             const loader = new Loader({
               apiKey: apiKey,
               version: "weekly",
-              libraries: ["geometry"]
+              libraries: ["places", "geometry"]
             });
             google = await loader.load();
           }
@@ -451,7 +453,7 @@ function DeliveryPartnerDetails({ partner, onRefresh }) {
         <div className="flex gap-2">
           <input 
             type="text" 
-            placeholder="Order ID (e.g. 10001)"
+            placeholder="Order ID (e.g. FOD-1234567)"
             value={assignOrderId}
             onChange={(e) => setAssignOrderId(e.target.value)}
             className="flex-1 px-3 py-2 text-sm border border-blue-200 rounded-lg focus:outline-none focus:border-blue-400"

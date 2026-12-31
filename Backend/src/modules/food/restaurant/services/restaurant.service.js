@@ -2,7 +2,7 @@ import { normalizeRestaurantType } from '../../shared/restaurantTypes.js';
 import { buildOnboardingQuote } from './onboardingPricing.service.js';
 import { isRestaurantOnboardingPaymentEnabled } from '../../admin/services/moduleAccess.service.js';
 import { FoodOnboardingPayment } from '../models/onboardingPayment.model.js';
-import { signOnboardingToken } from '../../../../core/auth/onboardingToken.js';
+import { signOnboardingToken, signApprovalStatusToken } from '../../../../core/auth/onboardingToken.js';
 import { FoodRestaurant } from '../models/restaurant.model.js';
 import { uploadRestaurantImage, uploadFileBuffer, resolveStoredUploadPath } from '../../../../services/upload.service.js';
 import { ValidationError } from '../../../../core/auth/errors.js';
@@ -16,6 +16,7 @@ import { upsertOutletTimingsForRestaurant } from './outletTimings.service.js';
 import { getDrivingDistances } from '../../../../services/googleMaps.service.js';
 import { parseQueryLimit, parseQueryPage } from '../../../../utils/helpers.js';
 import { getMarkupResolver, markupFood, markupFoods } from '../../admin/services/priceMarkup.service.js';
+import { isRestaurantOpenNow } from '../../orders/services/outletHours.js';
 
 const normalizeName = (value) =>
     String(value || '')
@@ -669,7 +670,8 @@ export const registerRestaurant = async (payload, files) => {
             console.error('Failed to notify admins of new restaurant registration:', e);
         }
 
-        return { ...restaurant.toObject(), onboarding };
+        // Lets the app's "waiting for approval" screen see the approval.
+        return { ...restaurant.toObject(), onboarding, statusToken: signApprovalStatusToken(restaurant._id) };
     } catch (err) {
         // Handle uniqueness conflicts deterministically (race-safe).
         if (err && (err.code === 11000 || err?.name === 'MongoServerError')) {
@@ -736,7 +738,10 @@ export const getCurrentRestaurantProfile = async (restaurantId) => {
             ].join(' ')
         )
         .lean();
-    return toRestaurantProfile(doc);
+    const profile = toRestaurantProfile(doc);
+    // Lets the app header show Offline outside today's outlet timings.
+    if (profile) profile.isOpenNow = await isRestaurantOpenNow(doc);
+    return profile;
 };
 
 export const updateRestaurantAcceptingOrders = async (restaurantId, isAcceptingOrders) => {
@@ -2045,12 +2050,12 @@ export const getApprovedRestaurantByIdOrSlug = async (idOrSlug, query = {}) => {
 
         const mappedPromos = validPromos.map(p => ({
             id: String(p._id),
-            title: p.discountType === 'percentage'
+            title: p.discountType === 'PERCENTAGE'
                 ? `${Number(p.discountValue) || 0}% OFF`
                 : `Flat ₹${Number(p.discountValue) || 0} OFF`,
             code: p.code,
             description: p.description || `Use code ${p.code} for discount`,
-            discountType: p.discountType,
+            discountType: p.discountType === 'PERCENTAGE' ? 'percentage' : 'flat-price',
             discountValue: p.discountValue
         }));
 
@@ -2175,6 +2180,38 @@ export const listPublicOffers = async () => {
             minOrderValue: o.minOrderValue ?? 0
         };
     });
+
+    const promos = (await Promocode.find({ isActive: true, expiryDate: { $gte: startOfTodayUtc } }).sort({ createdAt: -1 }).lean())
+        .filter((p) => !p.usageLimit || p.usageCount < p.usageLimit);
+    const owners = await FoodRestaurant.find({ _id: { $in: promos.map((p) => p.restaurantId) }, status: 'approved' })
+        .select('restaurantName restaurantNameNormalized profileImage estimatedDeliveryTime rating')
+        .lean();
+    const ownerById = new Map(owners.map((r) => [String(r._id), r]));
+    for (const p of promos) {
+        const restaurant = ownerById.get(String(p.restaurantId));
+        if (!restaurant) continue;
+        const isPercent = p.discountType === 'PERCENTAGE';
+        allOffers.push({
+            id: String(p._id),
+            offerId: String(p._id),
+            couponCode: p.code,
+            title: isPercent ? `${Number(p.discountValue) || 0}% OFF` : `Flat ₹${Number(p.discountValue) || 0} OFF`,
+            discountType: isPercent ? 'percentage' : 'flat-price',
+            discountValue: p.discountValue,
+            maxDiscount: p.maxDiscountAmount ?? null,
+            customerScope: 'all',
+            restaurantScope: 'selected',
+            restaurantId: String(restaurant._id),
+            restaurantName: restaurant.restaurantName || 'Selected Restaurant',
+            restaurantSlug: restaurant.restaurantNameNormalized || undefined,
+            restaurantImage: restaurant.profileImage || null,
+            deliveryTime: restaurant.estimatedDeliveryTime || null,
+            restaurantRating: typeof restaurant.rating === 'number' ? restaurant.rating : 0,
+            endDate: p.expiryDate || null,
+            showInCart: true,
+            minOrderValue: p.minOrderAmount ?? 0
+        });
+    }
 
     return { allOffers, groupedByOffer: {} };
 };

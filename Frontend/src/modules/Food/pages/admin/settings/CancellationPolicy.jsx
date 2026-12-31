@@ -27,13 +27,15 @@ export default function CancellationPolicy() {
       setLoading(true)
       const response = await api.get(API_ENDPOINTS.ADMIN.CANCELLATION, { contextModule: "admin" })
       if (response.data.success) {
+        // A page that was never saved comes back as data: null
+        const data = response.data.data || {}
         // Convert HTML to plain text for textarea
-        const content = response.data.data.content || ''
-        const textContent = legalHtmlToPlainText(content)
-        setCancellationData({
-          ...response.data.data,
+        const textContent = legalHtmlToPlainText(data.content || '')
+        setCancellationData(prev => ({
+          ...prev,
+          ...data,
           content: textContent
-        })
+        }))
       }
     } catch (error) {
       debugError('Error fetching cancellation data:', error)

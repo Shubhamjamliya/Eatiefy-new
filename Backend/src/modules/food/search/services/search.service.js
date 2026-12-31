@@ -20,11 +20,14 @@ export const searchUnified = async (query = {}, options = {}) => {
         minRating, 
         maxDeliveryTime, 
         isVeg,
+        vegOnly,
         page = 1,
         limit = 20,
         zoneId
     } = query;
 
+    // isVeg: pure-veg restaurants only. vegOnly: any restaurant, but only its veg dishes.
+    const vegDishes = isVeg === 'true' || vegOnly === 'true';
     const skip = (page - 1) * limit;
     const term = String(q || '').trim();
     const regex = term ? new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : null;
@@ -59,7 +62,8 @@ export const searchUnified = async (query = {}, options = {}) => {
     if (categoryId && mongoose.Types.ObjectId.isValid(categoryId)) {
         const catFoodItems = await FoodItem.find({ 
             categoryId: new mongoose.Types.ObjectId(categoryId),
-            approvalStatus: 'approved' 
+            approvalStatus: 'approved',
+            ...(vegDishes ? { foodType: 'Veg' } : {})
         }).select('restaurantId').lean();
         
         const catRestaurantIds = [...new Set(catFoodItems.map(f => f.restaurantId.toString()))];
@@ -101,8 +105,8 @@ export const searchUnified = async (query = {}, options = {}) => {
         if (categoryId && mongoose.Types.ObjectId.isValid(categoryId)) {
             foodFilters.categoryId = new mongoose.Types.ObjectId(categoryId);
         }
-        if (isVeg === 'true') foodFilters.foodType = 'Veg';
-        
+        if (vegDishes) foodFilters.foodType = 'Veg';
+
         const matchedFoods = await markupFoods(await FoodItem.find({
             ...foodFilters,
             name: { $regex: regex }
@@ -165,8 +169,8 @@ export const searchUnified = async (query = {}, options = {}) => {
                 categoryId: new mongoose.Types.ObjectId(categoryId),
                 restaurantId: { $in: validRestaurantIds }
             };
-            if (isVeg === 'true') foodFilters.foodType = 'Veg';
-            
+            if (vegDishes) foodFilters.foodType = 'Veg';
+
             const matchedFoods = await markupFoods(await FoodItem.find(foodFilters).limit(limit * 5).lean());
             
             matchedFoods.forEach(f => {

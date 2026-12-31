@@ -96,12 +96,13 @@ export const generatePayoutPDF = (pdfData = {}) => {
   currentY += 24
 
   // 4. ORDERS TABLE WITH AUTO TABLE
-  const tableHeaders = [["Sr", "Order ID", "Item Details", "Item Amount", "Payout Amount", "Delivered Date"]]
+  const tableHeaders = [["Sr", "Order ID", "Item Details", "Item Amount", "Packaging Fee", "Payout Amount", "Delivered Date"]]
   const tableRows = (pdfData.orders || []).map((o) => [
     o.srNo,
     o.orderId,
     o.itemName || "N/A",
     formatAmount(o.itemAmount),
+    formatAmount(o.packagingFee),
     formatAmount(o.payoutAmount),
     o.dateTime ? new Date(o.dateTime).toLocaleDateString("en-IN", {
       day: "2-digit",
@@ -132,9 +133,10 @@ export const generatePayoutPDF = (pdfData = {}) => {
       0: { halign: "center", cellWidth: 10 },
       1: { halign: "center", cellWidth: 26, fontStyle: "bold" },
       2: { halign: "left", cellWidth: "auto" },
-      3: { halign: "right", cellWidth: 32 },
-      4: { halign: "right", cellWidth: 32, fontStyle: "bold", textColor: [4, 120, 87] },
-      5: { halign: "center", cellWidth: 28 }
+      3: { halign: "right", cellWidth: 28 },
+      4: { halign: "right", cellWidth: 24 },
+      5: { halign: "right", cellWidth: 28, fontStyle: "bold", textColor: [4, 120, 87] },
+      6: { halign: "center", cellWidth: 24 }
     },
     alternateRowStyles: {
       fillColor: [248, 250, 252]

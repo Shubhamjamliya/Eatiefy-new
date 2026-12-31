@@ -125,7 +125,7 @@ export default function LoginScreen() {
   const disabled = loading || !isValidNumber;
 
   return (
-    <Screen background="#FFFDF9">
+    <Screen background="#FFFDF9" edges={["top", "bottom"]}>
       <LinearGradient colors={["#FFFDF9", "#FDF9F2", "#FFFBF5"]} style={StyleSheet.absoluteFill} />
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <ScrollView

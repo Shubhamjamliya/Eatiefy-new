@@ -9,10 +9,12 @@ import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { getAppIntroAds } from "../../api/content";
+import { useAppLocation } from "../../context/LocationContext";
 import { resolveMediaUrl } from "../ui/AppImage";
 import Text from "../ui/Text";
 
 let introSeen = false;
+const ZONE_WAIT_MS = 3000;
 
 export const hasSeenAppIntro = () => introSeen;
 const markIntroSeen = () => {
@@ -56,10 +58,20 @@ function Spinner() {
 
 export default function AppIntroSplash({ onComplete }) {
   const insets = useSafeAreaInsets();
+  const { zoneId, isOutOfService } = useAppLocation();
   const [screens, setScreens] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(!introSeen);
   const [fade] = useState(() => new Animated.Value(0));
+
+  // Zone-targeted screens need the customer's zone, which is read or detected after start-up.
+  // Wait for it (set once, undefined until then), but never hold the app for more than a moment.
+  const [adsZone, setAdsZone] = useState(undefined);
+  if (adsZone === undefined && (zoneId || isOutOfService)) setAdsZone(zoneId || null);
+  useEffect(() => {
+    const timer = setTimeout(() => setAdsZone((zone) => (zone === undefined ? null : zone)), ZONE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   const finish = useCallback(() => {
     markIntroSeen();
@@ -71,8 +83,9 @@ export default function AppIntroSplash({ onComplete }) {
       onComplete?.();
       return undefined;
     }
+    if (adsZone === undefined) return undefined;
     let cancelled = false;
-    getAppIntroAds()
+    getAppIntroAds(adsZone)
       .then((res) => {
         if (cancelled) return;
         if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
@@ -91,9 +104,9 @@ export default function AppIntroSplash({ onComplete }) {
     return () => {
       cancelled = true;
     };
-    // Runs once per mount, like the web effect.
+    // Runs once per mount (when the zone is settled), like the web effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [adsZone]);
 
   useEffect(() => {
     if (screens.length === 0 || currentIndex >= screens.length) return undefined;

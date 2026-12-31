@@ -346,6 +346,7 @@ function PopupBody({ order, queueLength, onReject }) {
                     <View style={styles.itemMain}>
                       <Text style={styles.itemName}>
                         {item.quantity} x {item.name}
+                        {item.variantName ? ` (${item.variantName})` : ""}
                       </Text>
                       <Text style={styles.itemPrice}>₹{item.price * item.quantity}</Text>
                     </View>

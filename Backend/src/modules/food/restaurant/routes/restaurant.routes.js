@@ -4,7 +4,7 @@ import {
     verifyOnboardingPaymentController,
     cancelOnboardingPaymentController
 } from '../controllers/onboardingPayment.controller.js';
-import { onboardingAuthMiddleware } from '../../../../core/auth/onboardingToken.js';
+import { onboardingAuthMiddleware, approvalStatusAuthMiddleware } from '../../../../core/auth/onboardingToken.js';
 import express from 'express';
 import { moneyRateLimiter } from '../../../../middleware/rateLimit.js';
 import { upload } from '../../../../middleware/upload.js';
@@ -25,7 +25,8 @@ import {
     uploadRestaurantMenuImagesController,
     getRestaurantComplaintsController,
     createDiningRequestController,
-    getPendingDiningRequestController
+    getPendingDiningRequestController,
+    getApprovalStatusController
 } from '../controllers/restaurant.controller.js';
 import {
     createRestaurantSupportTicketController,
@@ -90,6 +91,7 @@ const uploadFields = upload.fields([
 ]);
 
 router.post('/register', uploadFields, registerRestaurantController);
+router.get('/onboarding/approval-status', approvalStatusAuthMiddleware, getApprovalStatusController);
 
 // One-time onboarding fee. These use the onboarding token, not a restaurant login.
 router.get('/onboarding/payment/quote', onboardingAuthMiddleware, getOnboardingPaymentQuoteController);

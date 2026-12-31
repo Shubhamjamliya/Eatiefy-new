@@ -334,12 +334,16 @@ export default function OrderDetectDelivery() {
     handleExport,
     handleViewOrder,
     handlePrintOrder,
-    toggleColumn,
   } = useGenericTableManagement(
     orders,
     "Order Detect Delivery",
     ["orderId", "userName", "userNumber", "restaurantName", "deliveryBoyName", "status"]
   )
+
+  // The table reads this page's visibleColumns, so the settings checkboxes must toggle the same state
+  const toggleColumn = (columnKey) => {
+    setVisibleColumns(prev => ({ ...prev, [columnKey]: !prev[columnKey] }))
+  }
 
   // Statistics
   const stats = useMemo(() => {

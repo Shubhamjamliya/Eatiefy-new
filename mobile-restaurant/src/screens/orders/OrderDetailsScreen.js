@@ -27,6 +27,7 @@ import InlineToast from "../../components/orders/InlineToast";
 import { buildOrderReceiptHtml, shareReceiptPdf } from "../../components/orders/orderReceiptPdf";
 import { fmtDayMonthGB, fmtFullGB, fmtTime, pal } from "../../components/orders/ordersUtils";
 import ResendNotificationButton from "../../components/orders/ResendNotificationButton";
+import { formatExploreAddress } from "../../components/outlet/common";
 import { useShellBottomInset } from "../../components/shell";
 import AppImage from "../../components/ui/AppImage";
 import Text from "../../components/ui/Text";
@@ -105,7 +106,7 @@ function transformOrder(order) {
     0,
     itemSubtotal + packagingFee - restaurantCommission - gstOnItem - gstOnCommission - paymentGatewayFee - tcs,
   );
-  const deliveryDistance = firstNumber(order.deliveryDistance, order.customer?.distance, 0);
+  const deliveryDistance = firstNumber(order.deliveryDistanceKm ?? order.deliveryDistance, order.customer?.distance, 0);
 
   const addressParts = [order.address?.street, order.address?.area, order.address?.city, order.address?.state, order.address?.pincode].filter(
     Boolean,
@@ -140,6 +141,10 @@ function transformOrder(order) {
       order.restaurantId?.name,
       order.outletName,
     ) || "Restaurant";
+  // The outlet's own address (shown after its name), not the customer's.
+  const restaurantAddress =
+    formatExploreAddress(order.restaurantId?.location) ||
+    [order.restaurantId?.area, order.restaurantId?.city].filter(Boolean).join(", ");
 
   const rawPaymentStatus = String(order.payment?.status || order.paymentStatus || "").toLowerCase();
   const paymentMethod = String(order.payment?.method || "").toLowerCase();
@@ -166,7 +171,7 @@ function transformOrder(order) {
     date: fmtDayMonthGB(order.createdAt),
     time: fmtTime(order.createdAt),
     restaurant: restaurantName,
-    address: fullAddress,
+    address: restaurantAddress,
     customer: {
       name: customerName,
       orderCount: order.userId?.orderCount || 1,
@@ -176,6 +181,7 @@ function transformOrder(order) {
     items:
       order.items?.map((item) => ({
         name: item.name,
+        variantName: item.variantName || "",
         quantity: item.quantity,
         price: item.price,
         image: item.image,
@@ -497,7 +503,8 @@ export default function OrderDetailsScreen() {
           </View>
 
           <Text style={[styles.body14, { marginBottom: 12 }]}>
-            {orderData.restaurant}, {orderData.address}
+            {orderData.restaurant}
+            {orderData.address ? `, ${orderData.address}` : ""}
           </Text>
 
           <View style={styles.rule} />
@@ -577,6 +584,7 @@ export default function OrderDetailsScreen() {
                         </View>
                         <Text style={[styles.itemName, { flexShrink: 1 }]}>
                           {item.quantity} x {item.name}
+                          {item.variantName ? ` (${item.variantName})` : ""}
                         </Text>
                       </View>
                       <Text style={styles.itemName}>{formatMoney(item.price)}</Text>

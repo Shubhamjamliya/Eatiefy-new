@@ -650,11 +650,17 @@ export default function CartScreen() {
     selectedPaymentMethod === "wallet" ? "Wallet" : selectedPaymentMethod === "razorpay" ? "Online Payment" : "Cash on Delivery";
 
   // ---- share ----
+  // The cart lives only on this device, so a cart link opens empty for anyone else: send the
+  // item list in the message and link to the restaurant.
   const sharePayload = useMemo(() => {
     const name = restaurantName || companyName || "this restaurant";
-    const url = `${ASSET_ORIGIN}/food/user/cart`;
-    return { title: `My Cart at ${name}`, text: `Check out what I'm ordering from ${name}! ${url}`, url };
-  }, [restaurantName, companyName]);
+    const idOrSlug = restaurantData?.slug || restaurantId;
+    const url = idOrSlug ? `${ASSET_ORIGIN}/user/restaurants/${idOrSlug}` : ASSET_ORIGIN;
+    const items = cart
+      .map((item) => `${item.quantity || 1} x ${item.name}${item.variantName ? ` (${item.variantName})` : ""}`)
+      .join("\n");
+    return { title: `My Cart at ${name}`, text: `Check out what I'm ordering from ${name}!\n${items}\n${url}`, url };
+  }, [restaurantName, companyName, restaurantData?.slug, restaurantId, cart]);
 
   const handleSystemShare = async () => {
     try {
@@ -1109,12 +1115,10 @@ export default function CartScreen() {
     }
   };
 
+  // Replace, and leave the success view up while doing so: the cart is already empty, so clearing
+  // the flags here (or keeping this screen underneath) would show "Your cart is empty".
   const handleGoToOrders = () => {
-    setShowOrderSuccess(false);
-    setShowSavingsCongrats(false);
-    setCongrats({ amount: 0, percentage: 0, items: [] });
-    setOrderSuccessSavingsAmount(0);
-    router.push({ pathname: "/orders/[orderId]", params: { orderId: String(placedOrderId), confirmed: "true" } });
+    router.replace({ pathname: "/orders/[orderId]", params: { orderId: String(placedOrderId), confirmed: "true" } });
   };
 
   const addressLine = defaultAddress

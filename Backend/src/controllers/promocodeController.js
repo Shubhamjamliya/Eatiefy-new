@@ -1,30 +1,10 @@
 import Promocode from '../models/Promocode.js';
 import { sendResponse } from '../utils/response.js';
-import { FoodRestaurant } from '../modules/food/restaurant/models/restaurant.model.js';
+import { invalidateCache } from '../middleware/cache.js';
 
-const syncRestaurantDiscount = async (restaurantId) => {
-    try {
-        const now = new Date();
-        const activePromos = await Promocode.find({
-            restaurantId,
-            isActive: true,
-            expiryDate: { $gt: now }
-        });
-        
-        let maxDiscount = 0;
-        for (const promo of activePromos) {
-            if (!promo.usageLimit || promo.usageCount < promo.usageLimit) {
-                if (promo.discountType === 'PERCENTAGE' && promo.discountValue > maxDiscount) {
-                    maxDiscount = promo.discountValue;
-                }
-            }
-        }
-        
-        await FoodRestaurant.findByIdAndUpdate(restaurantId, { discount: maxDiscount });
-    } catch (err) {
-        console.error('Error syncing restaurant discount:', err);
-    }
-};
+// A promo code only applies when the customer uses it at checkout (which checks its minimum order
+// and cap). It must not become a restaurant-wide menu discount. This just refreshes the offers list.
+const promosChanged = () => invalidateCache('offers:*');
 
 // Restaurant: Create Promocode
 export const createPromocode = async (req, res, next) => {
@@ -54,7 +34,7 @@ export const createPromocode = async (req, res, next) => {
       usageLimit: usageLimit || null,
     });
 
-    await syncRestaurantDiscount(restaurantId);
+    await promosChanged();
 
     return sendResponse(res, 201, 'Promocode created successfully', { promocode });
   } catch (error) {
@@ -91,7 +71,7 @@ export const togglePromocodeStatus = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Promocode not found or you do not have permission' });
     }
 
-    await syncRestaurantDiscount(restaurantId);
+    await promosChanged();
 
     return sendResponse(res, 200, 'Promocode status updated', { promocode });
   } catch (error) {
@@ -111,7 +91,7 @@ export const deletePromocode = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Promocode not found or you do not have permission' });
     }
 
-    await syncRestaurantDiscount(restaurantId);
+    await promosChanged();
 
     return res.status(204).send();
   } catch (error) {

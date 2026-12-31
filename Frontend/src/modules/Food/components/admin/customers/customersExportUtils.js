@@ -135,7 +135,8 @@ export const exportCustomersToPDF = (customers, filename = "customers") => {
           month: 'short',
           year: 'numeric',
           hour: '2-digit',
-          minute: '2-digit'
+          minute: '2-digit',
+          hour12: true
         })
         doc.text(`Exported on: ${exportDate} | Total Records: ${customers.length}`, 14, 22)
 

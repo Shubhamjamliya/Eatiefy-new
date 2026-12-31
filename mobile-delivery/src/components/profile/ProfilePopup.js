@@ -17,9 +17,10 @@ export default function ProfilePopup({
   showCloseButton = true,
   showHandle = true,
   maxHeight = "86%",
+  inWindow = false, // for popups with text fields: see BottomSheet
 }) {
   return (
-    <BottomSheet visible={isOpen} onClose={onClose} maxHeight={maxHeight} style={styles.sheet}>
+    <BottomSheet visible={isOpen} onClose={onClose} maxHeight={maxHeight} style={styles.sheet} inWindow={inWindow}>
       {showHandle ? (
         <View style={styles.handleWrap}>
           <ChevronDown size={24} color={tw.gray400} style={styles.handleIcon} />

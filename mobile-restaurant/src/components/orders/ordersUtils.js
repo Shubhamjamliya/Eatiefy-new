@@ -93,7 +93,8 @@ const getAllOrdersTimestamp = (order) =>
   order?.cancelledAt || order?.deliveredAt || order?.updatedAt || order?.createdAt || new Date().toISOString();
 
 export const itemsSummaryOf = (order) =>
-  order.items?.map((item) => `${item.quantity}x ${item.name}`).join(", ") || "No items";
+  order.items?.map((item) => `${item.quantity}x ${item.name}${item.variantName ? ` (${item.variantName})` : ""}`).join(", ") ||
+  "No items";
 
 // OrdersMain transformOrderForList (All, New, Scheduled tabs and search results).
 export const transformOrderForList = (order) => ({
@@ -153,7 +154,7 @@ export const transformHistoryOrder = (order, kind) => ({
   mongoId: order._id,
   status: kind === "dead" ? "dead" : order.status || kind,
   customerName: order.userId?.name || order.customerName || "Customer",
-  type: "Home Delivery",
+  type: order.orderType === "takeaway" ? "Takeaway" : "Home Delivery",
   tableOrToken: null,
   deliveredAt: order.deliveredAt || order.updatedAt || order.createdAt,
   cancelledAt: order.cancelledAt || order.updatedAt || order.createdAt,

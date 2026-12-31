@@ -313,12 +313,195 @@ test('admin loses when a coupon is bigger than the admin margin', opts, async ()
     assert.equal(round2((await FoodOrder.findOne({ 'pricing.discount': 100 }).lean()).platformProfit), 74.8);
 });
 
-test('admin loses when an edited app sends its own discount and fees', opts, async () => {
-    const { got } = await settle('Edited app request', R.kashuu, async () =>
-        deliver((await place(R.kashuu, [line(D.pizza, 383.9)], {
+test('an edited app cannot set its own discount and fees', opts, async () => {
+    const before = await FoodOrder.countDocuments();
+    await assert.rejects(
+        place(R.kashuu, [line(D.pizza, 383.9)], {
             tamper: (p) => ({ ...p, deliveryFee: 0, platformFee: 0, discount: 380, total: 3.9 }),
-        }))._id));
-    assert.equal(got.customer, 3.9);
-    assert.equal(got.restaurant, 314.1);
-    assert.equal(got.admin, -340.2);
+        }),
+        /Prices have changed/,
+    );
+    assert.equal(await FoodOrder.countDocuments(), before, 'no order was created');
+
+    // Right total, made-up breakdown: the server's own figures are what gets stored.
+    const order = await place(R.kashuu, [line(D.pizza, 383.9)], {
+        tamper: (p) => ({ ...p, deliveryFee: 0, platformFee: 0, discount: 380 }),
+    });
+    assert.deepEqual(
+        [order.pricing.deliveryFee, order.pricing.platformFee, order.pricing.discount || 0, order.pricing.total],
+        [30, 5, 0, 418.9],
+    );
+    await orderService.cancelOrder(String(order._id), String(USER), 'test');
+});
+
+test('a coupon use is counted when the order is real and given back on cancel', opts, async () => {
+    const offer = await FoodOffer.create({
+        couponCode: 'TWICE', discountType: 'flat-price', discountValue: 10, status: 'active',
+        restaurantScope: 'all', customerScope: 'all', usageLimit: 5, perUserLimit: 3,
+    });
+    const { FoodOfferUsage } = await import('../src/modules/food/admin/models/offerUsage.model.js');
+    const usage = async () => [
+        (await FoodOffer.findById(offer._id).lean()).usedCount || 0,
+        (await FoodOfferUsage.findOne({ offerId: offer._id }).lean())?.count || 0,
+    ];
+    const order = (method) => place(R.kashuu, [line(D.pizza, 383.9)], { couponCode: 'TWICE', method });
+
+    const cash = await order('cash');
+    assert.deepEqual(await usage(), [1, 1], 'cash order counts when placed');
+    await orderService.cancelOrder(String(cash._id), String(USER), 'test');
+    assert.deepEqual(await usage(), [0, 0], 'cancel gives the use back');
+
+    const online = await order('razorpay');
+    assert.deepEqual(await usage(), [0, 0], 'an unpaid online order does not use the coupon');
+    for (let i = 0; i < 2; i += 1) {
+        await finance.capturePayment(online._id, { method: 'razorpay', source: 'test', gatewayPaymentId: 'pay_twice' });
+    }
+    assert.deepEqual(await usage(), [1, 1], 'counted once even if the payment is reported twice');
+});
+
+test('the coupon still applies when the app sends the quote back as it received it', opts, async () => {
+    const { validateCreateOrderDto } = await import('../src/modules/food/orders/validators/order.validator.js');
+    const items = [line(D.pizza, 383.9)];
+    const { pricing } = await orderService.calculateOrder(String(USER), {
+        restaurantId: String(R.kashuu), items, couponCode: 'TWICE', deliveryAddress: NEAR,
+    });
+    assert.ok(pricing.discount > 0);
+    // As the web and mobile carts post it: the quote object, with the coupon only inside it.
+    const dto = validateCreateOrderDto({
+        items: items.map((i) => ({ ...i, restaurantId: String(R.kashuu) })),
+        restaurantId: String(R.kashuu), address: NEAR, paymentMethod: 'cash', pricing,
+    });
+    const { order } = await orderService.createOrder(String(USER), dto);
+    const stored = await FoodOrder.findById(order._id).lean();
+    assert.deepEqual([stored.pricing.couponCode, stored.pricing.total], ['TWICE', pricing.total]);
+    await orderService.cancelOrder(String(order._id), String(USER), 'test');
+});
+
+test('a coupon ends at its stored time; a date-only one lasts its whole day', opts, async () => {
+    const coupon = (couponCode, endDate) => FoodOffer.create({
+        couponCode, endDate, discountType: 'flat-price', discountValue: 10, status: 'active',
+        restaurantScope: 'all', customerScope: 'all',
+    });
+    const applies = async (couponCode) => (await orderService.calculateOrder(String(USER), {
+        restaurantId: String(R.kashuu), items: [line(D.pizza, 383.9)], couponCode, deliveryAddress: NEAR,
+    })).pricing.discount > 0;
+
+    await coupon('JUSTENDED', new Date(Date.now() - 60_000));
+    await coupon('TODAY', new Date(new Date().toISOString().slice(0, 10)));
+    assert.equal(await applies('JUSTENDED'), false);
+    assert.equal(await applies('TODAY'), true);
+});
+
+test('a closed restaurant takes no order for now', opts, async () => {
+    const { FoodRestaurantOutletTimings } = await import('../src/modules/food/restaurant/models/outletTimings.model.js');
+    const today = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).format(new Date());
+    await FoodRestaurantOutletTimings.create({ restaurantId: R.kashuu, timings: [{ day: today, isOpen: false }] });
+    try {
+        await assert.rejects(place(R.kashuu, [line(D.pizza, 383.9)]), /closed right now/);
+    } finally {
+        await FoodRestaurantOutletTimings.deleteOne({ restaurantId: R.kashuu });
+    }
+});
+
+test('a restaurant promo code is a coupon, not a discount on the whole menu', opts, async () => {
+    const { createPromocode } = await import('../src/controllers/promocodeController.js');
+    const { listPublicOffers } = await import('../src/modules/food/restaurant/services/restaurant.service.js');
+    const res = { status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
+    await createPromocode({
+        user: { userId: String(R.blabla) },
+        body: {
+            code: 'bla20', description: '20% off', discountType: 'PERCENTAGE', discountValue: 20,
+            minOrderAmount: 100, expiryDate: new Date(Date.now() + 86400000),
+        },
+    }, res, (err) => { throw err; });
+    assert.equal(res.code, 201);
+
+    const restaurants = mongoose.connection.db.collection('food_restaurants');
+    assert.ok(!(await restaurants.findOne({ _id: R.blabla })).discount, 'the menu price is untouched');
+
+    const listed = (await listPublicOffers()).allOffers.find((o) => o.couponCode === 'BLA20');
+    assert.deepEqual(
+        [listed?.restaurantId, listed?.title, listed?.minOrderValue, listed?.showInCart],
+        [String(R.blabla), '20% OFF', 100, true],
+        'the cart can show it',
+    );
+
+    const plain = await place(R.blabla, [line(D.swish, 204)]);
+    assert.equal(plain.pricing.discount || 0, 0, 'nothing comes off without the code');
+
+    const used = await place(R.blabla, [line(D.swish, 204)], { couponCode: 'BLA20' });
+    assert.ok(used.pricing.discount > 0, 'the code takes money off');
+    assert.equal(used.pricing.total, round2(plain.pricing.total - used.pricing.discount));
+    const promo = await mongoose.connection.db.collection('promocodes').findOne({ code: 'BLA20' });
+    assert.equal(promo.usageCount, 1);
+    for (const order of [plain, used]) await orderService.cancelOrder(String(order._id), String(USER), 'test');
+});
+
+test('discounts left behind by old promo codes can be cleared; others stay', opts, async () => {
+    const { clearPromoDiscounts } = await import('../scripts/clear-promo-discounts.js');
+    const db = mongoose.connection.db;
+    const discounts = async () => Promise.all([R.blabla, R.offers].map(async (_id) =>
+        (await db.collection('food_restaurants').findOne({ _id })).discount || 0));
+    await db.collection('food_restaurants').updateOne({ _id: R.blabla }, { $set: { discount: 20 } });
+
+    assert.equal(await clearPromoDiscounts(db, { log: () => {} }), 1);
+    assert.deepEqual(await discounts(), [20, 10], 'a dry run writes nothing');
+    await clearPromoDiscounts(db, { apply: true, log: () => {} });
+    assert.deepEqual(await discounts(), [0, 10]);
+});
+
+test('only a signed-in admin can change banners; the apps can still read them', opts, async () => {
+    const { default: app } = await import('../src/app.js');
+    const { signAccessToken } = await import('../src/core/auth/token.util.js');
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    const call = async (method, path, role) => (await fetch(`http://127.0.0.1:${server.address().port}/api/v1/food${path}`, {
+        method, headers: role ? { authorization: `Bearer ${signAccessToken({ userId: String(USER), role })}` } : {},
+    })).status;
+    try {
+        const banner = `/hero-banners/${id()}`;
+        assert.equal(await call('DELETE', banner), 401);
+        assert.equal(await call('PATCH', `${banner}/status`), 401);
+        assert.equal(await call('POST', '/hero-banners/gourmet'), 401);
+        assert.equal(await call('DELETE', banner, 'USER'), 403);
+        assert.equal(await call('DELETE', banner, 'RESTAURANT'), 403);
+        assert.equal(await call('GET', '/hero-banners', 'ADMIN'), 200);
+        assert.equal(await call('GET', '/hero-banners/public'), 200);
+        assert.equal(await call('GET', '/landing/settings/public'), 200);
+    } finally {
+        server.closeAllConnections();
+        server.close();
+    }
+});
+
+test('a met rider bonus offer waits for the admin and is paid once', opts, async () => {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const offer = await adminService.createEarningAddon({
+        title: 'One today', requiredOrders: 1, earningAmount: 50, startDate: today, endDate: today,
+    });
+    const { FoodEarningAddonHistory } = await import('../src/modules/food/admin/models/earningAddonHistory.model.js');
+    const records = () => FoodEarningAddonHistory.find({ offerId: offer._id }).lean();
+    const balance = async () => {
+        const b = await balances.getRiderBalances(RIDER);
+        return round2(b.totalEarned + b.totalBonus);
+    };
+    const before = await balance();
+
+    const order = await deliver((await place(R.kashuu, [line(D.pizza, 383.9)]))._id);
+    for (let i = 0; i < 100 && !(await records()).length; i += 1) await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.deepEqual((await records()).map((r) => [r.status, r.earningAmount]), [['pending', 50]]);
+    const delivered = round2((await balance()) - before);
+    assert.equal(delivered, order.riderEarning, 'only the delivery fare until the admin credits the bonus');
+
+    const [record] = await records();
+    await adminService.creditEarningAddonHistory(String(record._id), 'ok');
+    await adminService.creditEarningAddonHistory(String(record._id), 'again');
+    await adminService.checkEarningAddonCompletions(String(RIDER));
+    assert.equal((await records()).length, 1);
+    assert.equal(round2((await balance()) - before), round2(delivered + 50));
+
+    const { FoodNotification } = await import('../src/core/notifications/models/notification.model.js');
+    const inbox = await FoodNotification.find({ ownerType: 'DELIVERY_PARTNER', ownerId: RIDER }).lean();
+    assert.ok(inbox.length, 'the rider has inbox entries');
+    assert.ok(inbox.every((n) => !/refund/i.test(n.message)), 'no customer refund text for the rider');
 });

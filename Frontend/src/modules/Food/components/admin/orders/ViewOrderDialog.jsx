@@ -115,10 +115,12 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order, onAssignD
   });
 
   const subtotal = Number(order?.subtotal ?? order?.totalItemAmount ?? pricing.subtotal ?? 0);
-  const discountFromOrder = Number(order?.restaurantDiscount ?? order?.itemDiscount ?? pricing.discount ?? 0);
+  const discountFromOrder = Number(order?.restaurantDiscount ?? order?.itemDiscount ?? 0);
   const restaurantDiscount = calculatedDiscount > 0 ? calculatedDiscount : discountFromOrder;
   const actualItemTotal = Number(order?.actualItemTotal ?? order?.originalItemCost ?? (calculatedOriginal > subtotal ? calculatedOriginal : (subtotal + restaurantDiscount)));
   const afterDiscountSubtotal = subtotal;
+  const packagingFee = Number(pricing.packagingFee || 0);
+  const couponDiscount = Number(order?.couponDiscount ?? pricing.discount ?? 0);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -180,7 +182,8 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order, onAssignD
                       month: 'short', 
                       year: 'numeric',
                       hour: '2-digit',
-                      minute: '2-digit'
+                      minute: '2-digit',
+                      hour12: true
                     }).toUpperCase()}
                   </p>
                 </div>
@@ -210,7 +213,8 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order, onAssignD
                         month: 'short', 
                         year: 'numeric',
                         hour: '2-digit',
-                        minute: '2-digit'
+                        minute: '2-digit',
+                        hour12: true
                       }).toUpperCase()}
                     </p>
                   )}
@@ -488,10 +492,10 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order, onAssignD
                 <span className="text-slate-600 font-medium">Item Total (After Discount)</span>
                 <span className="font-semibold text-slate-900">₹{afterDiscountSubtotal.toFixed(2)}</span>
               </div>
-              {order.couponDiscount !== undefined && order.couponDiscount > 0 && (
+              {couponDiscount > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Coupon Discount</span>
-                  <span className="font-medium text-emerald-600">-₹{order.couponDiscount.toFixed(2)}</span>
+                  <span className="font-medium text-emerald-600">-₹{couponDiscount.toFixed(2)}</span>
                 </div>
               )}
               {order.deliveryCharge !== undefined && (
@@ -502,6 +506,14 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order, onAssignD
                   </span>
                 </div>
               )}
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-600">Packaging Fee</span>
+                <span className="font-medium text-slate-900">
+                  {packagingFee > 0
+                    ? `₹${packagingFee.toFixed(2)}`
+                    : <span className="text-slate-400">₹0.00</span>}
+                </span>
+              </div>
               <div className="flex justify-between text-sm">
                 <span className="text-slate-600">Platform Fee</span>
                 <span className="font-medium text-slate-900">

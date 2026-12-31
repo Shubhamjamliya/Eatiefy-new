@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Loader2,
   Headphones,
-  ChevronDown,
   AlertCircle
 } from "lucide-react"
 import { motion } from "framer-motion"
@@ -297,10 +296,9 @@ export default function SignIn() {
             <form onSubmit={handleSubmit} className="w-full flex flex-col items-center">
               {/* Phone Input Pill */}
               <div className="w-full h-[58px] bg-white rounded-full shadow-[0_4px_22px_rgba(0,0,0,0.06)] border border-gray-100/90 px-4 flex items-center transition-all focus-within:shadow-[0_8px_30px_rgba(229,46,46,0.12)] focus-within:border-red-300">
-                {/* Country Selector IN ⌄ */}
-                <div className="flex items-center gap-1 cursor-pointer select-none">
+                {/* Country label: only Indian numbers are supported */}
+                <div className="flex items-center gap-1 select-none">
                   <span className="font-bold text-[#111827] text-[15px] tracking-wide">IN</span>
-                  <ChevronDown className="w-4 h-4 text-gray-500 stroke-[2.2]" />
                 </div>
 
                 {/* Vertical Divider */}

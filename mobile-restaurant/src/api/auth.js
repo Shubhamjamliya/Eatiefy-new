@@ -55,6 +55,15 @@ export function getMe() {
   return api.get("/food/auth/me");
 }
 
+// GET /food/restaurant/onboarding/approval-status (no login; statusToken from register or verify-otp).
+// data: {status, rejectionReason}
+export function getApprovalStatus(statusToken) {
+  return api.get("/food/restaurant/onboarding/approval-status", {
+    headers: { "X-Status-Token": statusToken },
+    skipAuthRefresh: true,
+  });
+}
+
 // Multipart file fields accepted by POST /food/restaurant/register (restaurant.routes.js:75-82).
 export const REGISTER_FILE_FIELDS = ["profileImage", "panImage", "gstImage", "fssaiImage", "menuImages", "menuPdf"];
 

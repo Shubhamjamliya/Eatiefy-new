@@ -22,7 +22,7 @@ import { ScalePressable, Screen, Text, toast } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import useLatest from "../../hooks/useLatest";
 import { getPushTokenForLogin } from "../../lib/push";
-import { useAppBack } from "../../navigation/back";
+import { resetTo, useAppBack, useBackOverride } from "../../navigation/back";
 import { KEYS, store } from "../../storage";
 import { useTheme } from "../../theme/ThemeContext";
 import { brand, tw } from "../../theme/tokens";
@@ -79,7 +79,7 @@ function SuccessCard() {
             Your profile has been submitted successfully. It is currently under review by the admin. We will notify you
             once your request is approved.
           </Text>
-          <ScalePressable scaleTo={0.95} onPress={() => router.replace("/login")} style={styles.successBtn}>
+          <ScalePressable scaleTo={0.95} onPress={() => resetTo("/login")} style={styles.successBtn}>
             <Text style={styles.successBtnText}>Back to Login</Text>
           </ScalePressable>
         </View>
@@ -97,6 +97,13 @@ export default function SignupDocumentsScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const documentsRef = useLatest(documents);
+
+  // Android back on the success card leaves for login, not back into the finished form.
+  useBackOverride(() => {
+    if (!isSuccess) return false;
+    resetTo("/login");
+    return true;
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -141,7 +148,7 @@ export default function SignupDocumentsScreen() {
     const details = await getSignupDetails();
     if (!details || typeof details !== "object") {
       toast.error("Session expired. Please start from Create Account.");
-      router.replace("/login"); // web: /signup, which redirects to login
+      resetTo("/login"); // web: /signup, which redirects to login
       return;
     }
     if (!details.zoneId) {

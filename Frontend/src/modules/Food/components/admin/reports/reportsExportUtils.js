@@ -132,7 +132,7 @@ export const exportReportsToJSON = (data, filename = "report") => {
 
 // Specific export functions for Transaction Report
 export const exportTransactionReportToCSV = (transactions, filename = "transaction_report") => {
-  const headers = ["SI", "Order ID", "Restaurant", "Customer Name", "Total Item Amount", "Coupon Discount", "VAT/Tax", "Delivery Charge", "Platform Fee", "Order Amount"]
+  const headers = ["SI", "Order ID", "Restaurant", "Customer Name", "Total Item Amount", "Coupon Discount", "VAT/Tax", "Delivery Charge", "Packaging Fee", "Platform Fee", "Order Amount"]
   const rows = transactions.map((transaction, index) => [
     index + 1,
     transaction.orderId,
@@ -142,6 +142,7 @@ export const exportTransactionReportToCSV = (transactions, filename = "transacti
     transaction.couponDiscount.toFixed(2),
     transaction.vatTax.toFixed(2),
     transaction.deliveryCharge.toFixed(2),
+    Number(transaction.packagingFee || 0).toFixed(2),
     Number(transaction.platformFee || 0).toFixed(2),
     transaction.orderAmount.toFixed(2)
   ])
@@ -163,7 +164,7 @@ export const exportTransactionReportToCSV = (transactions, filename = "transacti
 }
 
 export const exportTransactionReportToExcel = (transactions, filename = "transaction_report") => {
-  const headers = ["SI", "Order ID", "Restaurant", "Customer Name", "Total Item Amount", "Coupon Discount", "VAT/Tax", "Delivery Charge", "Platform Fee", "Order Amount"]
+  const headers = ["SI", "Order ID", "Restaurant", "Customer Name", "Total Item Amount", "Coupon Discount", "VAT/Tax", "Delivery Charge", "Packaging Fee", "Platform Fee", "Order Amount"]
   
   let htmlContent = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
@@ -188,6 +189,7 @@ export const exportTransactionReportToExcel = (transactions, filename = "transac
               <td>₹${transaction.couponDiscount.toFixed(2)}</td>
               <td>₹${transaction.vatTax.toFixed(2)}</td>
               <td>₹${transaction.deliveryCharge.toFixed(2)}</td>
+              <td>₹${Number(transaction.packagingFee || 0).toFixed(2)}</td>
               <td>₹${Number(transaction.platformFee || 0).toFixed(2)}</td>
               <td>₹${transaction.orderAmount.toFixed(2)}</td>
             </tr>
@@ -210,7 +212,7 @@ export const exportTransactionReportToExcel = (transactions, filename = "transac
 }
 
 export const exportTransactionReportToPDF = (transactions, filename = "transaction_report") => {
-  const headers = ["SI", "Order ID", "Restaurant", "Customer Name", "Total Item Amount", "Coupon Discount", "VAT/Tax", "Delivery Charge", "Platform Fee", "Order Amount"]
+  const headers = ["SI", "Order ID", "Restaurant", "Customer Name", "Total Item Amount", "Coupon Discount", "VAT/Tax", "Delivery Charge", "Packaging Fee", "Platform Fee", "Order Amount"]
   
   let htmlContent = `
     <!DOCTYPE html>
@@ -246,6 +248,7 @@ export const exportTransactionReportToPDF = (transactions, filename = "transacti
               <td>₹${transaction.couponDiscount.toFixed(2)}</td>
               <td>₹${transaction.vatTax.toFixed(2)}</td>
               <td>₹${transaction.deliveryCharge.toFixed(2)}</td>
+              <td>₹${Number(transaction.packagingFee || 0).toFixed(2)}</td>
               <td>₹${Number(transaction.platformFee || 0).toFixed(2)}</td>
               <td>₹${transaction.orderAmount.toFixed(2)}</td>
             </tr>

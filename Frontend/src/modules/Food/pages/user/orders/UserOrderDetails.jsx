@@ -178,18 +178,25 @@ export default function UserOrderDetails() {
   const pricing = order.pricing || {}
   const sendsCutlery = order.sendCutlery !== false
 
-  const userName = order.userName || ""
-  const userPhone = order.userPhone || ""
+  // The customer order API sends customerName / customerPhone, not userName / userPhone.
+  const userName =
+    order.customerName || order.userName || order.deliveryAddress?.fullName || order.deliveryAddress?.name || order.userId?.name || ""
+  const userPhone = order.customerPhone || order.userPhone || order.deliveryAddress?.phone || order.userId?.phone || ""
   const paymentMethod = order.payment?.method || "Online"
-  const paymentDate = order.createdAt
-    ? new Date(order.createdAt).toLocaleString("en-IN", {
+  // payment.paidAt is recorded when the money is taken. Older orders: cash, doorstep QR and pay-at-pickup
+  // were paid on handover, other paid orders at checkout.
+  const paidOnHandover = ["cash", "razorpay_qr"].includes(order.payment?.method) || order.payment?.payAtPickup
+  const settled = ["paid", "authorized", "captured", "settled", "refunded"].includes(order.payment?.status)
+  const paidAt = order.payment?.paidAt || (paidOnHandover ? order.deliveredAt : settled ? order.createdAt : null)
+  const paymentDate = paidAt
+    ? new Date(paidAt).toLocaleString("en-IN", {
       month: "long",
       day: "numeric",
       year: "numeric",
       hour: "numeric",
       minute: "2-digit",
     })
-    : ""
+    : "Not paid yet"
 
   const deliveryAddressObj = order.deliveryAddress || order.address || {}
   const addressText =

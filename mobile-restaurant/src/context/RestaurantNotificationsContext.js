@@ -118,6 +118,7 @@ export function RestaurantNotificationsProvider({ children }) {
   const cancelledIdsRef = useRef(new Set());
   const shownIdsRef = useRef(new Set()); // OrdersMain shownOrdersRef
   const acknowledgedIdsRef = useRef(new Set()); // accepted / rejected / dismissed here
+  const announcedScheduledRef = useRef(new Set()); // far-off scheduled orders already announced
   const activeOrderRef = useRef(null); // the order the ring loop is for
   const popupOrderRef = useRef(null);
   const pickupRef = useRef(null);
@@ -141,6 +142,17 @@ export function RestaurantNotificationsProvider({ children }) {
       }
     });
   }, []);
+
+  // A scheduled order too far ahead for the popup: say so once (socket and push both report it).
+  const announceScheduled = useCallback(
+    (order) => {
+      if (hasAnyId(announcedScheduledRef.current, order)) return;
+      markIds(announcedScheduledRef.current, order);
+      emit({ type: "scheduled_order", order, scheduledAt: order.scheduledAt });
+      emit({ type: "orders_refresh" });
+    },
+    [emit],
+  );
 
   // ---- pickup OTP (persisted like localStorage.restaurant_pickupOtpReveal) ----
   const setPickupOtpReveal = useCallback((data) => {
@@ -210,7 +222,7 @@ export function RestaurantNotificationsProvider({ children }) {
       return;
     }
     if (scheduledBeyond(newOrder, POLL_SCHEDULE_WINDOW_MS)) {
-      emit({ type: "scheduled_order", order: newOrder, scheduledAt: newOrder.scheduledAt });
+      announceScheduled(newOrder);
       setOrderQueue((prev) => prev.filter((o) => !sameOrder(o, newOrder)));
       return;
     }
@@ -234,7 +246,7 @@ export function RestaurantNotificationsProvider({ children }) {
       }
     }
     emit({ type: "orders_refresh" });
-  }, [newOrder, emit]);
+  }, [newOrder, emit, announceScheduled]);
 
   // ---- accept / reject / dismiss (OrdersMain handleAcceptOrder / handleRejectConfirm / handleRejectCancel) ----
   const acceptNewOrder = useCallback(
@@ -525,7 +537,8 @@ export function RestaurantNotificationsProvider({ children }) {
     const offEvents = subscribeRestaurantEvents({
       new_order: (orderData) => {
         const order = normalizeIncoming(orderData);
-        if (scheduledBeyond(order, SOCKET_SCHEDULE_WINDOW_MS)) return;
+        // Too far ahead for the popup: announce it rather than drop it silently.
+        if (scheduledBeyond(order, POLL_SCHEDULE_WINDOW_MS)) return announceScheduled(order);
         // A socket new_order for an order already seen is a backend "resend": show it again.
         if (!(popupOrderRef.current && sameOrder(popupOrderRef.current, order))) {
           orderKeys(order).forEach((k) => {
@@ -555,7 +568,7 @@ export function RestaurantNotificationsProvider({ children }) {
       offConn();
       disconnectRestaurantSocket();
     };
-  }, [isAuthenticated, restaurantId, enqueueOrder, handleIncomingOrderAlert, handleStatusUpdate, setPickupOtpReveal, reconcile, emit]);
+  }, [isAuthenticated, restaurantId, enqueueOrder, handleIncomingOrderAlert, handleStatusUpdate, setPickupOtpReveal, reconcile, emit, announceScheduled]);
 
   // ---- fallback poll while the socket is down; foreground reconciliation ----
   useEffect(() => {
@@ -606,6 +619,7 @@ export function RestaurantNotificationsProvider({ children }) {
         cancelledIdsRef.current.clear();
         shownIdsRef.current.clear();
         acknowledgedIdsRef.current.clear();
+        announcedScheduledRef.current.clear();
       }),
     [onLogout, stopAlert],
   );

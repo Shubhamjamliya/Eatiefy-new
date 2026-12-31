@@ -85,3 +85,11 @@ adminSchema.methods.comparePassword = function (candidatePassword) {
 
 export const FoodAdmin = mongoose.model('FoodAdmin', adminSchema);
 
+export const SUB_ADMIN_PASSWORD_RULE = 'Sub admin password must be 6 to 8 characters';
+
+/** Applies to a new or changed sub admin password only; existing logins are not re-checked. */
+export const isValidSubAdminPassword = (password) => {
+    const length = String(password || '').length;
+    return length >= 6 && length <= 8;
+};
+

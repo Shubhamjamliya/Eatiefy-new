@@ -3219,7 +3219,7 @@ export default function Cart() {
                       />
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Agar aap kisi aur ke liye order kar rahe ho, to yahan uska naam aur phone save kar do.
+                      Ordering for someone else? Save their name and phone number here.
                     </p>
                   </div>
                 )}

@@ -15,7 +15,6 @@ export const RESTAURANT_ORDER_TAB_STATUS = {
   scheduled: "scheduled",
   completed: "completed",
   cancelled: "cancelled",
-  dead: "dead",
   all: "all",
 };
 

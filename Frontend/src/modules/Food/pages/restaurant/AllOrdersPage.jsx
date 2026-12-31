@@ -161,14 +161,15 @@ export default function AllOrdersPage() {
     const date = createdAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
     const time = createdAt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
     
-    // Format address (backend: deliveryAddress)
-    const addr = order.deliveryAddress || order.address || null
+    // The outlet's own address (shown after its name), not the customer's.
+    const outlet = restaurantData?.location || {}
     const address =
-      addr?.formattedAddress ||
-      addr?.address ||
-      (addr?.street ? `${addr.street}, ${addr.city || ""}`.trim() : "") ||
-      "Address not available"
-    
+      outlet.formattedAddress ||
+      outlet.address ||
+      [outlet.addressLine1, outlet.addressLine2, outlet.area, outlet.city, outlet.state, outlet.pincode]
+        .filter(Boolean)
+        .join(", ")
+
     // Get restaurant name
     const restaurantName = restaurantData?.name || order.restaurantId?.name || 'Restaurant'
     
@@ -177,7 +178,7 @@ export default function AllOrdersPage() {
     
     // Format items
     const items = (order.items || []).map(item => ({
-      name: item.name || 'Item',
+      name: `${item.name || 'Item'}${item.variantName ? ` (${item.variantName})` : ''}`,
       quantity: item.quantity || 1,
       price: item.price || 0
     }))
@@ -207,7 +208,7 @@ export default function AllOrdersPage() {
     const tags = []
     if (order.scheduledAt) tags.push('SCHEDULED')
     if (order.sendCutlery) tags.push('CUTLERY')
-    tags.push('HOME DELIVERY')
+    tags.push(order.orderType === 'takeaway' ? 'TAKEAWAY' : 'HOME DELIVERY')
     // Check if all items are veg
     const allVeg = items.every(item => item.isVeg !== false)
     if (allVeg && items.length > 0) tags.push('VEG ONLY')
@@ -652,7 +653,8 @@ export default function AllOrdersPage() {
 
             {/* Restaurant Info */}
             <p className="text-sm text-gray-900 mb-1">
-              {order.restaurant}, {order.address}
+              {order.restaurant}
+              {order.address ? `, ${order.address}` : ''}
             </p>
 
             {/* Customer Info */}

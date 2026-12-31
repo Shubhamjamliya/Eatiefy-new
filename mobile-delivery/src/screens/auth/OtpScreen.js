@@ -15,7 +15,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Spinner from "../../components/content/Spinner";
 import { ScalePressable, Screen, Text } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
-import { goTo } from "../../navigation/back";
+import { goTo, resetTo } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { brand, mixWithWhite, tw } from "../../theme/tokens";
 
@@ -122,7 +122,7 @@ export default function OtpScreen() {
           return;
         }
         setIsLoading(false);
-        router.replace("/");
+        resetTo("/");
       } catch (err) {
         if (unmounted.current) return;
         setError(err?.message || "Failed to verify OTP. Please try again.");
@@ -233,7 +233,7 @@ export default function OtpScreen() {
                       <Text style={styles.reapplyText}>Re-apply Now</Text>
                     </ScalePressable>
                   ) : null}
-                  <Pressable onPress={() => router.replace("/login")} hitSlop={6}>
+                  <Pressable onPress={() => resetTo("/login")} hitSlop={6}>
                     <Text style={[styles.backLink, { color: pending.isRejected ? RED.label : AMBER.text }]}>
                       Back to login
                     </Text>

@@ -6,6 +6,7 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from "react
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
+import { displayOrderId } from "../orders/OrderInfo";
 import Text from "../ui/Text";
 import { p } from "./palette";
 
@@ -74,7 +75,7 @@ export default function OrderSummaryModal({ order, onDone }) {
             <ArrowRight size={24} color={colors.primary} />
           </Pressable>
 
-          <Text style={styles.ref}>Order Reference: {order?.orderId || order?.displayOrderId || "FOD-1234"}</Text>
+          <Text style={styles.ref}>Order Reference: {displayOrderId(order)}</Text>
         </Animated.View>
       </ScrollView>
     </View>

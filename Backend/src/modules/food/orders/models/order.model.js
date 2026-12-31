@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { logger } from '../../../../utils/logger.js';
 
 const orderItemSchema = new mongoose.Schema(
     {
@@ -62,6 +63,7 @@ const pricingSchema = new mongoose.Schema(
         paymentGatewayFee: { type: Number, default: 0, min: 0 },
         tcs: { type: Number, default: 0, min: 0 },
         discount: { type: Number, default: 0, min: 0 },
+        couponCode: { type: String },
         total: { type: Number, required: true, min: 0 },
         currency: { type: String, default: 'INR' }
     },
@@ -93,6 +95,8 @@ const paymentSchema = new mongoose.Schema(
         amountDue: { type: Number, min: 0 },
         /** True for takeaway orders placed with "Pay at Pickup (online)". Kept after payment for the record. */
         payAtPickup: { type: Boolean, default: false },
+        /** When the money was taken (payment verified, QR paid or cash collected). */
+        paidAt: { type: Date },
         razorpay: {
             orderId: { type: String },
             paymentId: { type: String },
@@ -370,6 +374,8 @@ const orderSchema = new mongoose.Schema(
         deliveryDistanceKm: { type: Number, default: null, min: 0 },
         deliveryBonusAmount: { type: Number, default: 0, min: 0 },
         platformProfit: { type: Number, default: 0, min: 0 },
+        // Whether this order is counted against its coupon (see couponUse.js).
+        couponCounted: { type: Boolean },
         /** Plain 4-digit OTP for pickup at restaurant. */
         pickupOtp: { type: String, default: '', select: false },
         /** Plain 4-digit OTP for handover; cleared after successful verify (never expose to partner in API responses). */
@@ -434,6 +440,14 @@ orderSchema.post('save', function (doc) {
     import('../../user/services/userReferral.service.js')
         .then(({ payUserReferralCommissionOnDelivery }) => payUserReferralCommissionOnDelivery(doc))
         .catch(() => {});
+
+    // Rider earning addons: record the ones this delivery completes, as 'pending' for admin approval.
+    const rider = doc.dispatch?.deliveryPartnerId;
+    if (!rider) return;
+    import('../../admin/services/admin.service.js')
+        .then(({ checkEarningAddonCompletions }) =>
+            checkEarningAddonCompletions(String(rider._id || rider), false, false, doc.createdAt))
+        .catch((error) => logger.error(`Earning addon check failed for order ${doc._id}: ${error.message}`));
 });
 
 export const FoodOrder = mongoose.model('FoodOrder', orderSchema);

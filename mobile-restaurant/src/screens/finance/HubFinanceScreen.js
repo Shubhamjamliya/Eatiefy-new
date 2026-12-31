@@ -7,7 +7,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Bell, Calendar, ChevronDown, Download, FileText, Menu, Wallet, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { createWithdrawalRequest, getFinance, getWithdrawalHistory } from "../../api";
 import AnchoredMenu from "../../components/finance/AnchoredMenu";
 import { buildReportData, shareFinanceReport } from "../../components/finance/financeReport";
@@ -621,7 +621,7 @@ function HubFinanceScreen() {
         anchorRef={dateAnchor}
         style={styles.datePanel}
       >
-        <View style={{ padding: 16 }}>
+        <ScrollView contentContainerStyle={{ padding: 16 }}>
           <Text style={styles.dateTitle}>Select Date Range</Text>
           <View style={{ gap: 8 }}>
             {getDateOptions().map((option) => (
@@ -639,7 +639,7 @@ function HubFinanceScreen() {
               </Pressable>
             ))}
           </View>
-        </View>
+        </ScrollView>
       </AnchoredMenu>
 
       <AnchoredMenu

@@ -66,6 +66,9 @@ export function AuthProvider({ children }) {
     if (name) body.name = name;
     if (ref) body.ref = ref;
     if (fcmToken) body.fcmToken = fcmToken;
+    // The service zone detected for this device; admins filter customers by it.
+    const zoneId = await store.get(KEYS.zoneId);
+    if (zoneId) body.zoneId = zoneId;
     const res = await api.post("/food/auth/user/verify-otp", body, { skipAuthRefresh: true });
     const data = res?.data || {};
     if (data.needsName && !data.accessToken && !data.token) {

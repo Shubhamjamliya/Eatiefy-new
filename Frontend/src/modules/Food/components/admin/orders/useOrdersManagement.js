@@ -337,7 +337,9 @@ export function useOrdersManagement(orders, statusKey, title) {
         order.discountAmount ??
         order.pricing?.discount
       )
-      const computedTotal = subtotal + deliveryFee + taxAmount - discountAmount
+      const packagingFee = toNumber(order.packagingFee ?? order.pricing?.packagingFee)
+      const platformFee = toNumber(order.platformFee ?? order.pricing?.platformFee)
+      const computedTotal = subtotal + deliveryFee + packagingFee + platformFee + taxAmount - discountAmount
       const totalAmount = toNumber(
         order.totalAmount ??
         order.pricing?.total ??
@@ -496,7 +498,8 @@ export function useOrdersManagement(orders, statusKey, title) {
       const tableBody = items.length > 0
         ? items.map((item) => {
           const qty = toNumber(item.quantity || 1)
-          const title = item.name || item.itemName || item.title || "Item"
+          const itemName = item.name || item.itemName || item.title || "Item"
+          const title = item.variantName ? `${itemName} (${item.variantName})` : itemName
           const unitPrice = toNumber(item.price)
           const lineTotal = qty * unitPrice
           return [qty, title, formatMoney(unitPrice), formatMoney(lineTotal)]
@@ -535,19 +538,28 @@ export function useOrdersManagement(orders, statusKey, title) {
         margin: { left: 14, right: 14 },
       })
 
-      const summaryStartY = (doc.lastAutoTable?.finalY || 130) + 10
+      const summaryRows = [
+        ["Subtotal", formatMoney(subtotal)],
+        ["Delivery Fee", formatMoney(deliveryFee)],
+        ["Packaging Fee", formatMoney(packagingFee)],
+        ["Platform Fee", formatMoney(platformFee)],
+        ["Tax", formatMoney(taxAmount)],
+        ["Discount", `- ${formatMoney(discountAmount)}`],
+        ["Grand Total", formatMoney(totalAmount)],
+      ]
+      const summaryHeight = summaryRows.length * 7.7 + 10
+      let summaryStartY = (doc.lastAutoTable?.finalY || 130) + 10
+      // Keep the totals and their box together on one page
+      if (summaryStartY + summaryHeight > doc.internal.pageSize.getHeight() - 14) {
+        doc.addPage()
+        summaryStartY = 20
+      }
       doc.setDrawColor(226, 232, 240)
       doc.setFillColor(248, 250, 252)
-      doc.roundedRect(pageWidth - 92, summaryStartY - 5, 78, 35, 2, 2, "FD")
+      doc.roundedRect(pageWidth - 92, summaryStartY - 5, 78, summaryHeight, 2, 2, "FD")
       autoTable(doc, {
         startY: summaryStartY,
-        body: [
-          ["Subtotal", formatMoney(subtotal)],
-          ["Delivery Fee", formatMoney(deliveryFee)],
-          ["Tax", formatMoney(taxAmount)],
-          ["Discount", `- ${formatMoney(discountAmount)}`],
-          ["Grand Total", formatMoney(totalAmount)],
-        ],
+        body: summaryRows,
         theme: "plain",
         styles: {
           fontSize: 10,
@@ -560,7 +572,7 @@ export function useOrdersManagement(orders, statusKey, title) {
         },
         margin: { left: pageWidth - 88 },
         didParseCell: (hookData) => {
-          if (hookData.row.index === 4) {
+          if (hookData.row.index === summaryRows.length - 1) {
             hookData.cell.styles.fontStyle = "bold"
             hookData.cell.styles.fontSize = 11
             hookData.cell.styles.textColor = [15, 118, 110]

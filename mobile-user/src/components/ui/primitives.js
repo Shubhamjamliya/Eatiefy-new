@@ -195,6 +195,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: 12,
+    // Android's default vertical padding clips 16px text in a 36px box.
+    paddingVertical: 0,
     fontSize: 16,
     ...inputFont,
   },

@@ -93,7 +93,7 @@ export function MenuCategoriesSheet({ visible, onClose, categories, onSelect }) 
   );
 }
 
-export function FilterSheet({ visible, onClose, filters, setFilters, vegMode, vegModeOption, activeFilterCount }) {
+export function FilterSheet({ visible, onClose, filters, setFilters, vegMode, vegModeOption, pureVegRestaurant, activeFilterCount }) {
   const p = usePalette();
   const sortOption = (value, label) => {
     const active = filters.sortBy === value;
@@ -153,7 +153,7 @@ export function FilterSheet({ visible, onClose, filters, setFilters, vegMode, ve
             <Text style={[styles.groupTitle, { color: p.title }]}>Veg/Non-veg preference:</Text>
             <View style={{ flexDirection: "row", gap: 8 }}>
               {vegOption("veg")}
-              {!vegMode ? vegOption("non-veg") : null}
+              {!vegMode && !pureVegRestaurant ? vegOption("non-veg") : null}
             </View>
           </View>
         ) : null}
@@ -191,6 +191,7 @@ export function ItemDetailSheet({
   onDecrement,
   onIncrement,
   onAddItem,
+  onShare,
 }) {
   const p = usePalette();
   if (!item) return null;
@@ -273,8 +274,9 @@ export function ItemDetailSheet({
               fill={isFavorite ? (p.isDark ? "#ff6467" : tw.red500) : "transparent"}
             />
           </Pressable>
-          {/* The web share button here has no handler. */}
           <Pressable
+            onPress={onShare}
+            accessibilityLabel="Share dish"
             style={[
               styles.roundBtn,
               { borderColor: p.isDark ? tw.gray800 : "#ffffff", backgroundColor: p.isDark ? "rgba(26,26,26,0.9)" : "rgba(255,255,255,0.9)" },

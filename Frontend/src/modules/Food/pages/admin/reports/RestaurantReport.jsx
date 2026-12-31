@@ -15,6 +15,8 @@ export default function RestaurantReport() {
   const [searchQuery, setSearchQuery] = useState("")
   const [restaurants, setRestaurants] = useState([])
   const [loading, setLoading] = useState(true)
+  // The full-page loader is for the first load only; later fetches keep the search box mounted
+  const [hasLoaded, setHasLoaded] = useState(false)
   const [filters, setFilters] = useState({
     zone: "All Zones",
     all: "All",
@@ -41,6 +43,7 @@ export default function RestaurantReport() {
 
   // Fetch restaurant report data
   useEffect(() => {
+    let stale = false // set when a newer search or filter replaces this request
     const fetchRestaurantReport = async () => {
       try {
         setLoading(true)
@@ -54,6 +57,7 @@ export default function RestaurantReport() {
         }
 
         const response = await adminAPI.getRestaurantReport(params)
+        if (stale) return
 
         if (response?.data?.success && response.data.data) {
           setRestaurants(response.data.data.restaurants || [])
@@ -64,15 +68,22 @@ export default function RestaurantReport() {
           }
         }
       } catch (error) {
+        if (stale) return
         debugError("Error fetching restaurant report:", error)
         toast.error("Failed to fetch restaurant report")
         setRestaurants([])
       } finally {
-        setLoading(false)
+        if (!stale) {
+          setLoading(false)
+          setHasLoaded(true)
+        }
       }
     }
 
     fetchRestaurantReport()
+    return () => {
+      stale = true
+    }
   }, [filters, searchQuery])
 
   const filteredRestaurants = useMemo(() => {
@@ -148,7 +159,7 @@ export default function RestaurantReport() {
     )
   }
 
-  if (loading) {
+  if (loading && !hasLoaded) {
     return (
       <div className="p-4 lg:p-6 bg-slate-50 min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -273,7 +284,10 @@ export default function RestaurantReport() {
         {/* Restaurant Report Table Section */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <h2 className="text-xl font-bold text-slate-900">Restaurant Report Table {totalRestaurants}</h2>
+            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+              Restaurant Report Table {totalRestaurants}
+              {loading && <Loader2 className="w-4 h-4 text-blue-600 animate-spin" />}
+            </h2>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
               <div className="relative flex-1 sm:w-[320px] lg:w-[400px]">

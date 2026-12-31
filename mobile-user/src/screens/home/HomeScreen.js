@@ -33,6 +33,8 @@ import HomeHeroBackground from "../../components/shell/HomeHeroBackground";
 import { OutOfZoneScreen } from "../../components/shell/LocationGuard";
 import OrderTrackingCard from "../../components/shell/OrderTrackingCard";
 import StickyCartCard from "../../components/shell/StickyCartCard";
+import { Text } from "../../components/ui";
+import { useAppSettings } from "../../context/AppSettingsContext";
 import { useAppLocation } from "../../context/LocationContext";
 import { useProfile } from "../../context/ProfileContext";
 import { useTheme } from "../../theme/ThemeContext";
@@ -154,6 +156,11 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const { isDark } = useTheme();
+  const { settings, refresh: refreshSettings } = useAppSettings();
+  // Maintenance mode can be switched on while the app is open: re-read it whenever Home is shown.
+  useEffect(() => {
+    if (isFocused) refreshSettings();
+  }, [isFocused, refreshSettings]);
   const {
     vegMode,
     setVegMode,
@@ -432,6 +439,12 @@ export default function HomeScreen() {
         onLayout={(e) => setHeaderBgHeight(e.nativeEvent.layout.height)}
       >
         <HomeHeaderLocationRow location={location} vegMode={vegMode} />
+        {settings?.maintenanceMode ? (
+          <View style={styles.maintenance} accessibilityRole="alert">
+            <Text style={styles.maintenanceTitle}>Under maintenance</Text>
+            <Text style={styles.maintenanceText}>Ordering may be temporarily unavailable. Please try again later.</Text>
+          </View>
+        ) : null}
         <Animated.View onLayout={onSearchRowLayout} style={{ opacity: stepAt(scrollY, searchAt, 1, 0) }}>
           <SearchRow {...searchRowProps} pushSearchDown={festVideoActive} />
         </Animated.View>
@@ -564,6 +577,17 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { position: "relative" },
   festSpacer: { height: 12 },
+  maintenance: {
+    marginHorizontal: 16,
+    marginVertical: 8,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#fcd34d",
+    backgroundColor: "#fffbeb",
+  },
+  maintenanceTitle: { fontSize: 14, fontWeight: "700", color: "#92400e" },
+  maintenanceText: { fontSize: 12, color: "#92400e" },
   festWrap: { paddingBottom: 16 },
   spacer12: { height: 12 },
   restaurantsTop: { paddingTop: 12 },

@@ -29,6 +29,8 @@ export default function SafetyEmergencyReports() {
   const [searchQuery, setSearchQuery] = useState("")
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
+  // The full-page loader is for the first load only; later fetches keep the search box mounted
+  const [hasLoaded, setHasLoaded] = useState(false)
   const [selectedReport, setSelectedReport] = useState(null)
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false)
   const [statusFilter, setStatusFilter] = useState("all")
@@ -74,6 +76,7 @@ export default function SafetyEmergencyReports() {
       toast.error(errorMessage)
     } finally {
       setLoading(false)
+      setHasLoaded(true)
     }
   }
 
@@ -169,7 +172,7 @@ export default function SafetyEmergencyReports() {
     )
   }
 
-  if (loading && reports.length === 0) {
+  if (loading && !hasLoaded) {
     return (
       <div className="p-4 lg:p-6 bg-slate-50 min-h-screen flex items-center justify-center">
         <div className="text-center">

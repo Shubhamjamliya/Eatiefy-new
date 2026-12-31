@@ -1,14 +1,17 @@
 // auth/VerificationPending.jsx: "Under Review" card, or "Action Required" with the rejection reason.
-// With a token, checks GET /current once and again whenever the app returns to the foreground
-// (web: focus/visibilitychange); approved -> "/". The web's router state {phone, isRejected,
+// Checks the status now, every 20 s and whenever the app returns to the foreground. With a login:
+// GET /current, approved -> "/". Without one (the usual case): the approval-status token from
+// register / verify-otp, approved -> "/login". The web's router state {phone, isRejected,
 // rejectionReason} comes in as route params, falling back to the last verify-otp/register outcome.
 import { router, useLocalSearchParams } from "expo-router";
 import { AlertCircle, Clock3, ShieldCheck } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Animated, AppState, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { getApprovalStatus } from "../../api/auth";
 import { useBranding } from "../../components/auth/useBranding";
-import { Screen, ScalePressable, Text } from "../../components/ui";
+import { Screen, ScalePressable, Text, toast } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
+import { KEYS, store } from "../../storage";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow, tw } from "../../theme/tokens";
 
@@ -62,20 +65,26 @@ export default function VerificationPendingScreen() {
 
     const checkApprovalStatus = async () => {
       if (isRejected && !checkingRef.current) return;
-      // Pending/rejected owners normally have no token (verify-otp returned none).
-      if (!isAuthenticated) {
-        if (!cancelled) {
-          checkingRef.current = false;
-          setCheckingStatus(false);
-        }
-        return;
-      }
       try {
-        const restaurant = await refreshRestaurant({ noCache: true });
+        let data = null;
+        if (isAuthenticated) data = await refreshRestaurant({ noCache: true });
+        else {
+          // Pending/rejected owners have no login token: ask with the status token.
+          const token = await store.get(KEYS.approvalStatusToken);
+          if (token) data = (await getApprovalStatus(token))?.data;
+        }
         if (cancelled) return;
-        if (String(restaurant?.status || "").toLowerCase() === "approved") {
+        const status = String(data?.status || "").toLowerCase();
+        if (status === "approved") {
           clearPendingPhone();
-          router.replace("/");
+          if (isAuthenticated) router.replace("/");
+          else {
+            await store.set(KEYS.approvalStatusToken, null);
+            toast.success("Your restaurant is approved. Log in to continue.");
+            router.replace("/login");
+          }
+        } else if (status === "rejected" && !isAuthenticated && !isRejected) {
+          router.setParams({ isRejected: "1", rejectionReason: data.rejectionReason || "" });
         }
       } catch {
         // Keep the pending screen visible if the status check fails.
@@ -88,11 +97,13 @@ export default function VerificationPendingScreen() {
     };
 
     checkApprovalStatus();
+    const timer = setInterval(checkApprovalStatus, 20000);
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") checkApprovalStatus();
     });
     return () => {
       cancelled = true;
+      clearInterval(timer);
       sub.remove();
     };
   }, [isAuthenticated, isRejected, refreshRestaurant, clearPendingPhone]);

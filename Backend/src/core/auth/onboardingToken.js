@@ -39,6 +39,26 @@ const readToken = (req) => {
 };
 
 /**
+ * Lets the "waiting for approval" screen read its own approval status, and nothing else. Signed with
+ * a derived key so it can never pass as an access token.
+ */
+const approvalStatusKey = () => `${config.jwtAccessSecret}:approval-status`;
+
+export const signApprovalStatusToken = (restaurantId) =>
+    jwt.sign({ restaurantId: String(restaurantId) }, approvalStatusKey(), { expiresIn: '30d' });
+
+export const approvalStatusAuthMiddleware = (req, res, next) => {
+    try {
+        const decoded = jwt.verify(String(req.headers['x-status-token'] || ''), approvalStatusKey());
+        if (!mongoose.Types.ObjectId.isValid(String(decoded?.restaurantId || ''))) throw new Error('No restaurant');
+        req.approvalStatus = { restaurantId: String(decoded.restaurantId) };
+        return next();
+    } catch {
+        return sendError(res, 401, 'Invalid status session');
+    }
+};
+
+/**
  * A partner whose phone was just OTP-verified but who has no restaurant record yet
  * gets no access token either, so the registration form could never persist its
  * uploads server-side. This token proves "this phone was verified" and only

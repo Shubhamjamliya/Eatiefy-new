@@ -43,7 +43,6 @@ const FILTER_TABS = [
   { id: "scheduled", label: "Scheduled" },
   { id: "completed", label: "Completed" },
   { id: "cancelled", label: "Cancelled" },
-  { id: "dead", label: "Dead Orders" },
 ];
 
 // Per tab: title, count style, empty text, whether it follows refreshToken / polls (web values).
@@ -56,7 +55,6 @@ const TAB_CONFIG = {
   scheduled: { title: "Scheduled orders", count: "paren", empty: "No scheduled orders found", refresh: true, history: true, italic: true, bigSpinner: true },
   completed: { title: "Completed orders", count: "total", empty: "No completed orders yet", refresh: true },
   cancelled: { title: "Cancelled orders", count: "total", empty: "No cancelled orders yet", refresh: true },
-  dead: { title: "Dead orders", count: "total", empty: "No dead orders found", refresh: true },
 };
 
 const REFRESH_EVENTS = new Set(["orders_refresh", "status_update", "accepted", "rejected", "auto_rejected"]);
@@ -215,8 +213,6 @@ function TabBody({ kind, refreshToken, focusToken, isConnected, leadingRows, ren
         return rawOrders.map((o) => transformHistoryOrder(o, "delivered"));
       case "cancelled":
         return rawOrders.map((o) => transformHistoryOrder(o, "cancelled"));
-      case "dead":
-        return rawOrders.map((o) => transformHistoryOrder(o, "dead"));
       default:
         return [];
     }
@@ -224,7 +220,7 @@ function TabBody({ kind, refreshToken, focusToken, isConnected, leadingRows, ren
 
   const renderOrder = (order) => {
     const key = order.mongoId || order.orderId;
-    if (kind === "completed" || kind === "cancelled" || kind === "dead") {
+    if (kind === "completed" || kind === "cancelled") {
       return <HistoryOrderCard order={order} kind={kind === "completed" ? "delivered" : kind} onSelect={onSelectOrder} />;
     }
     if (kind === "all") {

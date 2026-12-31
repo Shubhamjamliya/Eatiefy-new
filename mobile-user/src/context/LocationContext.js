@@ -514,7 +514,8 @@ export function LocationProvider({ children }) {
           if (err?.code !== TIMEOUT) setError(message);
           setPermissionGranted(true);
           if (showLoading) setLoading(false);
-          return fallback;
+          // Flagged so a "use my current location" action can tell this is not a GPS fix.
+          return { ...fallback, isFallback: true };
         }
         setEngineLocation(SELECT_LOCATION);
         setError(err?.code === TIMEOUT ? "Location request timed out. Please try again." : message);

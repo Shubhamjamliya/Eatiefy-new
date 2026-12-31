@@ -47,19 +47,20 @@ export const validateCreateOfferDto = (body) => {
         }
     }
 
-    const endDate = result.data.endDate ? new Date(`${result.data.endDate}T00:00:00.000Z`) : undefined;
+    // Picked dates are calendar days in India: a coupon runs from the start of startDate to the end of endDate
+    const endDate = result.data.endDate ? new Date(`${result.data.endDate}T23:59:59.999+05:30`) : undefined;
     if (endDate && Number.isNaN(endDate.getTime())) {
         throw new ValidationError('Invalid endDate');
     }
-    const startDate = result.data.startDate ? new Date(`${result.data.startDate}T00:00:00.000Z`) : undefined;
+    const startDate = result.data.startDate ? new Date(`${result.data.startDate}T00:00:00.000+05:30`) : undefined;
     if (startDate && Number.isNaN(startDate.getTime())) {
         throw new ValidationError('Invalid startDate');
     }
-    if (endDate && startDate && endDate.getTime() <= startDate.getTime()) {
-        throw new ValidationError('endDate must be after startDate');
+    if (endDate && startDate && endDate.getTime() < startDate.getTime()) {
+        throw new ValidationError('endDate cannot be before startDate');
     }
     if (endDate && endDate.getTime() <= Date.now()) {
-        throw new ValidationError('endDate must be a future date');
+        throw new ValidationError('endDate cannot be in the past');
     }
     // Business rule: percentage coupon must have maxDiscount; flat ignores it
     let maxDiscount = result.data.maxDiscount;

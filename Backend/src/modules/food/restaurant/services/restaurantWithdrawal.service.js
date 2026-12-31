@@ -5,6 +5,38 @@ import { getRestaurantBalances } from '../../../../core/payments/payoutBalances.
 import { sessionOpts } from '../../../../utils/dbTransaction.js';
 import { round2, gtMoney, isPositiveMoney } from '../../../../utils/money.js';
 
+const notifyAdminsAboutWithdrawalRequest = async (withdrawal) => {
+    const title = 'Restaurant Withdrawal Request';
+    const body = `A restaurant requested a withdrawal of ₹${withdrawal.amount}.`;
+
+    // Open admin tabs: toast, bell and sidebar refresh
+    try {
+        const { getIO } = await import('../../../../config/socket.js');
+        const io = getIO();
+        io?.to('admin').emit('admin_notification', { title, message: body });
+    } catch (e) {
+        console.error('Failed to emit withdrawal request to admins:', e);
+    }
+
+    try {
+        const { notifyAdminsSafely } = await import('../../../../core/notifications/firebase.service.js');
+        void notifyAdminsSafely({
+            title,
+            body,
+            dataOnly: true,
+            data: {
+                type: 'approval_request',
+                subType: 'restaurant_withdrawal',
+                id: String(withdrawal._id),
+                notificationId: `admin-withdrawal-${withdrawal._id}`,
+                link: '/admin/food/restaurant-withdraws'
+            }
+        });
+    } catch (e) {
+        console.error('Failed to notify admins of withdrawal request:', e);
+    }
+};
+
 /**
  * A restaurant asks to withdraw money.
  *
@@ -35,6 +67,7 @@ export async function requestRestaurantWithdrawal(restaurantId, { amount, bankDe
             );
             return created;
         });
+        void notifyAdminsAboutWithdrawalRequest(withdrawal);
         return { withdrawal, duplicate: false };
     } catch (err) {
         // The same request id arrived twice at the same moment

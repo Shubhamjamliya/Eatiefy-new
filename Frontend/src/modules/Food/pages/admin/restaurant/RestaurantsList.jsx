@@ -1948,6 +1948,15 @@ export default function RestaurantsList() {
                           }`}>
                             {(r?.isBanned || r?.status === 'rejected' || r?.isActive === false) ? 'Banned' : 'Active'}
                           </span>
+                          {typeof r?.pureVegRestaurant === "boolean" && (
+                            <span className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border ${
+                              r.pureVegRestaurant
+                                ? 'bg-green-100 text-green-700 border-green-200'
+                                : 'bg-orange-100 text-orange-700 border-orange-200'
+                            }`}>
+                              {r.pureVegRestaurant ? 'Pure Veg' : 'Veg & Non-Veg'}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center justify-center md:justify-start gap-6 flex-wrap">

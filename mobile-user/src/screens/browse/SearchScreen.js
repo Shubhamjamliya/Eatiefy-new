@@ -18,6 +18,7 @@ import {
 import { useVoiceSearch } from "../../components/shell/useVoiceSearch";
 import { AppImage, Button, Screen, Text, inputFont } from "../../components/ui";
 import { useAppLocation } from "../../context/LocationContext";
+import { useProfile } from "../../context/ProfileContext";
 import { store } from "../../storage";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow, tw } from "../../theme/tokens";
@@ -74,6 +75,8 @@ export default function SearchScreen() {
   const { colors, isDark } = useTheme();
   const params = useLocalSearchParams();
   const { location: userCoords, zoneId } = useAppLocation();
+  const { vegMode, vegModeOption } = useProfile();
+  const pureVegOnly = vegMode && vegModeOption === "pure-veg";
 
   const [query, setQuery] = useState(typeof params.q === "string" ? params.q : "");
   const debouncedQuery = useDebounce(query, 500);
@@ -147,14 +150,22 @@ export default function SearchScreen() {
         setResults({ restaurants: [], dishes: [] });
         return;
       }
-      const cacheKey = `${searchTerm}-${catId}-${zoneId}`;
+      const cacheKey = `${searchTerm}-${catId}-${zoneId}-${vegMode}-${pureVegOnly}`;
       if (sessionSearchCache.has(cacheKey)) {
         setResults(sessionSearchCache.get(cacheKey));
         return;
       }
       setLoading(true);
       try {
-        const res = await unifiedSearch({ q: searchTerm, categoryId: catId || undefined, lat: userLat, lng: userLng, zoneId });
+        const res = await unifiedSearch({
+          q: searchTerm,
+          categoryId: catId || undefined,
+          lat: userLat,
+          lng: userLng,
+          zoneId,
+          vegOnly: vegMode || undefined,
+          isVeg: pureVegOnly || undefined,
+        });
         if (res?.success) {
           const all = res.data?.restaurants || [];
           const parsed = {
@@ -170,7 +181,7 @@ export default function SearchScreen() {
         setLoading(false);
       }
     },
-    [userLat, userLng, zoneId],
+    [userLat, userLng, zoneId, vegMode, pureVegOnly],
   );
 
   useEffect(() => {

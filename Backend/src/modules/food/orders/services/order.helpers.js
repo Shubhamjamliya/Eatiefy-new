@@ -41,6 +41,13 @@ export function generateFourDigitDeliveryOtp() {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
 
+// The restaurant only needs the pickup OTP until the rider has collected the order.
+export function isPickupOtpNeeded(order) {
+  const status = String(order?.orderStatus || "");
+  if (order?.deliveryVerification?.pickupOtp?.verified) return false;
+  return !["picked_up", "reached_drop", "delivered", "dead"].includes(status) && !status.startsWith("cancel");
+}
+
 export function sanitizeOrderForExternal(orderDoc) {
   const o = orderDoc?.toObject ? orderDoc.toObject() : { ...(orderDoc || {}) };
   delete o.deliveryOtp;

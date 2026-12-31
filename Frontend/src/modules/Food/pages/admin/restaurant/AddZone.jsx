@@ -257,6 +257,10 @@ export default function AddZone() {
       }
 
       if (window.google?.maps) {
+        // Another admin page may have loaded Maps without the Places library (needed for search)
+        if (!window.google.maps.places) {
+          await window.google.maps.importLibrary?.("places")?.catch(() => {})
+        }
         initializeMap(window.google)
         return
       }
@@ -814,6 +818,7 @@ export default function AddZone() {
                     placeholder="Search location on map..."
                     value={locationSearch}
                     onChange={(e) => setLocationSearch(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault() }}
                     className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>

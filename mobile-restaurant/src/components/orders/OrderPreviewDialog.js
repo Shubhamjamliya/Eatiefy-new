@@ -46,7 +46,7 @@ export default function OrderPreviewDialog({ order, visible, onClose, onViewDeta
                   <Text style={[styles.statusText, { color: isReadyLabel ? tw.green600 : tw.gray900 }]}>{o.status}</Text>
                 </View>
                 <Text style={styles.type}>{o.timePlaced}</Text>
-                {(statusLower === "preparing" || statusLower === "ready") && !o.deliveryPartnerId ? (
+                {(statusLower === "preparing" || statusLower === "ready") && !o.deliveryPartnerId && o.type !== "Takeaway" ? (
                   <View style={{ marginTop: 4 }}>
                     <ResendNotificationButton orderId={o.orderId} mongoId={o.mongoId} onSuccess={onClose} />
                   </View>

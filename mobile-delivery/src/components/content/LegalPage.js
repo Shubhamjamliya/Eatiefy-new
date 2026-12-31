@@ -74,7 +74,7 @@ export default function LegalPage({ kind, title, loadingText, emptyText, fixedHe
   };
 
   return (
-    <Screen background="#ffffff">
+    <Screen background="#ffffff" edges={["top", "bottom"]}>
       <View style={[styles.header, shadow.sm]}>
         <Pressable onPress={onBack} style={styles.backBtn} hitSlop={6}>
           <ArrowLeft size={20} color={arrowColor} />

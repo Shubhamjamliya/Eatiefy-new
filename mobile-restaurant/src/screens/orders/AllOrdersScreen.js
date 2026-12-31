@@ -13,6 +13,7 @@ import { getCurrentRestaurant, getOrders } from "../../api";
 import DateRangeCalendar from "../../components/orders/DateRangeCalendar";
 import InlineToast from "../../components/orders/InlineToast";
 import { fmtDayMonthGB, fmtMonthDay, fmtTime, pal } from "../../components/orders/ordersUtils";
+import { formatExploreAddress } from "../../components/outlet/common";
 import { useShellBottomInset } from "../../components/shell";
 import Text, { useScopedFont } from "../../components/ui/Text";
 import { useRestaurantNotifications } from "../../context/RestaurantNotificationsContext";
@@ -114,16 +115,12 @@ const EMPTY_FILTERS = { orderStatus: [], ratings: [], complaints: [] };
 
 // AllOrdersPage transformOrder
 function transformOrder(order, restaurantData) {
-  const addr = order.deliveryAddress || order.address || null;
-  const address =
-    addr?.formattedAddress ||
-    addr?.address ||
-    (addr?.street ? `${addr.street}, ${addr.city || ""}`.trim() : "") ||
-    "Address not available";
+  // The outlet's own address (shown after its name), not the customer's.
+  const address = formatExploreAddress(restaurantData?.location);
   const restaurantName = restaurantData?.name || order.restaurantId?.name || "Restaurant";
   const customerName = order.userId?.name || order.customerName || "Customer";
   const items = (order.items || []).map((item) => ({
-    name: item.name || "Item",
+    name: `${item.name || "Item"}${item.variantName ? ` (${item.variantName})` : ""}`,
     quantity: item.quantity || 1,
     price: item.price || 0,
   }));
@@ -141,7 +138,7 @@ function transformOrder(order, restaurantData) {
   const tags = [];
   if (order.scheduledAt) tags.push("SCHEDULED");
   if (order.sendCutlery) tags.push("CUTLERY");
-  tags.push("HOME DELIVERY");
+  tags.push(order.orderType === "takeaway" ? "TAKEAWAY" : "HOME DELIVERY");
   const allVeg = items.every((item) => item.isVeg !== false);
   if (allVeg && items.length > 0) tags.push("VEG ONLY");
 
@@ -249,7 +246,8 @@ function OrderRow({ order, onPress, onCopy }) {
         </View>
 
         <Text style={styles.restaurantText}>
-          {order.restaurant}, {order.address}
+          {order.restaurant}
+          {order.address ? `, ${order.address}` : ""}
         </Text>
         <Text style={styles.customerText}>Ordered by {order.customer}</Text>
 

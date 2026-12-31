@@ -115,7 +115,7 @@ export default function ViewZone() {
         const loader = new Loader({
           apiKey,
           version: "weekly",
-          libraries: ["geometry"],
+          libraries: ["places", "geometry"],
         })
 
         const google = await loader.load()

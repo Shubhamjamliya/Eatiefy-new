@@ -79,19 +79,28 @@ export const validateDeliveryProfileUpdateDto = (body) => {
     return result.data;
 };
 
+// Empty stays allowed (it clears the field); anything else must have the right shape.
+const bankField = (pattern, message, { upper = false } = {}) =>
+    z.string()
+        .trim()
+        .refine((value) => !value || pattern.test(upper ? value.toUpperCase() : value), message)
+        .optional();
+
 const bankDetailsSchema = z.object({
-    accountHolderName: z.string().min(1, 'Account holder name is required').optional().or(z.literal('')),
-    accountNumber: z.string().min(1, 'Account number is required').optional().or(z.literal('')),
-    ifscCode: z.string().min(1, 'IFSC code is required').optional().or(z.literal('')),
-    bankName: z.string().min(1, 'Bank name is required').optional().or(z.literal('')),
-    upiId: z.string().optional().or(z.literal('')),
+    accountHolderName: bankField(/^[A-Za-z][A-Za-z .'-]*$/, 'Account holder name can only have letters'),
+    accountNumber: bankField(/^\d{9,18}$/, 'Account number must be 9 to 18 digits'),
+    ifscCode: bankField(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Invalid IFSC code (e.g. SBIN0001234)', { upper: true }),
+    bankName: bankField(/^[A-Za-z][A-Za-z .&'()-]*$/, 'Bank name can only have letters'),
+    upiId: bankField(/^[\w.-]+@[\w.-]+$/, 'Invalid UPI ID (e.g. user@bank)'),
     upiQrCode: z.string().optional().or(z.literal(''))
 });
 
 const bankDetailsUpdateSchema = z.object({
     documents: z.object({
         bankDetails: bankDetailsSchema.optional(),
-        pan: z.object({ number: z.string().optional() }).optional()
+        pan: z.object({
+            number: bankField(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'Invalid PAN number (e.g. ABCDE1234F)', { upper: true })
+        }).optional()
     }).optional()
 }).optional();
 

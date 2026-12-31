@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Loader2,
   Headphones,
-  ChevronDown,
   RotateCcw,
   Edit2,
   CheckCircle2
@@ -180,7 +179,8 @@ export default function UnifiedOTPFastLogin() {
         console.warn("Failed to get FCM token during login", e)
       }
 
-      const response = await authAPI.verifyOTP(phoneNumber, otpDigits, "login", null, null, "user", null, null, fcmToken, platform)
+      // Last argument: the service zone detected for this browser; admins filter customers by it.
+      const response = await authAPI.verifyOTP(phoneNumber, otpDigits, "login", null, null, "user", null, null, fcmToken, platform, localStorage.getItem("userZoneId"))
       const data = response?.data?.data || response?.data || {}
       const needsName = data.needsName === true || data.isNewUser === true || (data.user && (!data.user.name || String(data.user.name).trim().length === 0 || String(data.user.name).toLowerCase() === "null"))
 
@@ -245,6 +245,7 @@ export default function UnifiedOTPFastLogin() {
           null,
           pendingVerify.fcmToken,
           pendingVerify.platform,
+          localStorage.getItem("userZoneId"),
         )
         const data = response?.data?.data || response?.data || {}
         const accessToken = data.accessToken
@@ -306,10 +307,9 @@ export default function UnifiedOTPFastLogin() {
         >
           {/* Phone Input Pill */}
           <div className="w-full h-[58px] bg-white rounded-full shadow-[0_4px_22px_rgba(0,0,0,0.06)] border border-gray-100/90 px-4 flex items-center transition-all focus-within:shadow-[0_8px_30px_rgba(229,46,46,0.12)] focus-within:border-red-300">
-            {/* Country Selector IN ⌄ */}
-            <div className="flex items-center gap-1 cursor-pointer select-none">
+            {/* Country label: only Indian numbers are supported */}
+            <div className="flex items-center gap-1 select-none">
               <span className="font-bold text-[#111827] text-[15px] tracking-wide">IN</span>
-              <ChevronDown className="w-4 h-4 text-gray-500 stroke-[2.2]" />
             </div>
 
             {/* Vertical Divider */}
@@ -748,10 +748,9 @@ export default function UnifiedOTPFastLogin() {
                 >
                   {/* Phone Input Pill */}
                   <div className="w-full h-[58px] bg-white rounded-full shadow-[0_4px_22px_rgba(0,0,0,0.06)] border border-gray-100/90 px-4 flex items-center transition-all focus-within:shadow-[0_8px_30px_rgba(229,46,46,0.12)] focus-within:border-red-300">
-                    {/* Country Selector IN ⌄ */}
-                    <div className="flex items-center gap-1 cursor-pointer select-none">
+                    {/* Country label: only Indian numbers are supported */}
+                    <div className="flex items-center gap-1 select-none">
                       <span className="font-bold text-[#111827] text-[15px] tracking-wide">IN</span>
-                      <ChevronDown className="w-4 h-4 text-gray-500 stroke-[2.2]" />
                     </div>
 
                     {/* Vertical Divider */}

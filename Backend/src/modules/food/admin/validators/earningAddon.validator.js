@@ -34,8 +34,9 @@ export const validateEarningAddonUpsertDto = (body) => {
     if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
         throw new ValidationError('Invalid startDate or endDate');
     }
-    if (endDate <= startDate) {
-        throw new ValidationError('End date must be after start date');
+    // Same day is a valid one-day offer: it runs for that whole day (see offerWindow).
+    if (endDate < startDate) {
+        throw new ValidationError('End date cannot be before start date');
     }
 
     return {

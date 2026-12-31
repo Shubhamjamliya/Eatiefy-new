@@ -1,8 +1,8 @@
 // Port of pages/restaurant/Feedback.jsx (Feedback tab, ?tab=reviews|complaints).
 // Reviews are built on the client from delivered orders (getOrders limit 1000, up to 50 pages);
 // complaints come from getComplaints with a date preset / custom range and an issue-type filter.
-// The refresh button (window.location.reload on web) refetches everything. As on web, the
-// reviews search box and filter button have no effect (the reviews filter sheet is never rendered).
+// The refresh button (window.location.reload on web) refetches everything. The reviews search box
+// and filter sheet (sort, star rating) filter the loaded reviews on the device.
 import dayjs from "dayjs";
 import { router, useLocalSearchParams } from "expo-router";
 import { Calendar, HelpCircle, RotateCcw, Search, SlidersHorizontal, Star, X } from "lucide-react-native";
@@ -25,6 +25,13 @@ const tabs = [
 
 const DATE_RANGES = ["today", "yesterday", "thisWeek", "lastWeek", "thisMonth", "lastMonth", "last5days", "custom"];
 const ISSUE_TYPES = ["Missing Item", "Wrong Item", "Quality Issue", "Delivery Delay", "Other"];
+const REVIEW_SORTS = [
+  { id: "newest", label: "Newest" },
+  { id: "oldest", label: "Oldest" },
+  { id: "bestRated", label: "Best rated" },
+  { id: "worstRated", label: "Worst rated" },
+];
+const DEFAULT_REVIEW_FILTERS = { sortBy: "newest", rating: null };
 
 const normalizeOrderStatus = (order) => String(order?.status || order?.orderStatus || "").toLowerCase();
 
@@ -167,7 +174,9 @@ function FeedbackScreen() {
   }, [tabFromUrl]);
 
   const [reviews, setReviews] = useState([]);
-  const [filterValues] = useState({ duration: null, sortBy: "newest", reviewType: [] });
+  const [filterValues, setFilterValues] = useState(DEFAULT_REVIEW_FILTERS);
+  const [isReviewsFilterOpen, setIsReviewsFilterOpen] = useState(false);
+  const [reviewsSearchQuery, setReviewsSearchQuery] = useState("");
   const [complaintsFilterValues, setComplaintsFilterValues] = useState({ issueType: [], reasons: [] });
   const [isComplaintsFilterOpen, setIsComplaintsFilterOpen] = useState(false);
   const [complaintsSearchQuery, setComplaintsSearchQuery] = useState("");
@@ -331,7 +340,13 @@ function FeedbackScreen() {
   }, [isLoadingRestaurant, restaurantData]);
 
   const displayedReviews = useMemo(() => {
-    const filtered = [...reviews];
+    const query = reviewsSearchQuery.trim().replace(/^#/, "").toLowerCase();
+    const filtered = reviews.filter(
+      (review) =>
+        (!filterValues.rating || Math.round(review.rating ?? 0) === filterValues.rating) &&
+        (!query ||
+          [review.userName, review.orderNumber, review.reviewText].some((v) => String(v).toLowerCase().includes(query))),
+    );
     if (filterValues.sortBy) {
       // The web sorts by new Date(review.date) ("19 Oct, 2026"), i.e. by calendar day.
       filtered.sort((a, b) => {
@@ -343,7 +358,13 @@ function FeedbackScreen() {
       });
     }
     return filtered;
-  }, [reviews, filterValues]);
+  }, [reviews, filterValues, reviewsSearchQuery]);
+
+  // Keep the ?tab= param in step, so a later "View complaints" link still switches tabs.
+  const selectTab = (id) => {
+    setActiveTab(id);
+    router.setParams({ tab: id });
+  };
 
   const handleDateRangeSelect = (range) => {
     setSelectedDateRange(range);
@@ -385,7 +406,7 @@ function FeedbackScreen() {
   const onTouchEnd = () => {
     if (!touch.current.swiping) return;
     const distance = touch.current.x - touch.current.endX;
-    if (Math.abs(distance) > 50) setActiveTab(distance > 0 ? "reviews" : "complaints");
+    if (Math.abs(distance) > 50) selectTab(distance > 0 ? "reviews" : "complaints");
   };
 
   const isComplaints = activeTab === "complaints";
@@ -408,12 +429,14 @@ function FeedbackScreen() {
       <View style={[styles.controlBox, styles.searchBox]}>
         <Search size={16} color={pal.gray400} />
         <TextInput
+          value={reviewsSearchQuery}
+          onChangeText={setReviewsSearchQuery}
           placeholder="Search reviews"
           placeholderTextColor={pal.gray400}
           style={[styles.searchInput, inputFont]}
         />
       </View>
-      <Pressable style={styles.controlBox}>
+      <Pressable onPress={() => setIsReviewsFilterOpen(true)} style={styles.controlBox} accessibilityLabel="Filter reviews">
         <SlidersHorizontal size={16} color={pal.gray900} />
       </Pressable>
     </View>
@@ -439,6 +462,13 @@ function FeedbackScreen() {
     }
   } else {
     data = displayedReviews;
+    if (!data.length && reviews.length) {
+      empty = (
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptyText}>No reviews match</Text>
+        </View>
+      );
+    }
   }
 
   return (
@@ -477,7 +507,7 @@ function FeedbackScreen() {
             return (
               <Pressable
                 key={tab.id}
-                onPress={() => setActiveTab(tab.id)}
+                onPress={() => selectTab(tab.id)}
                 style={[styles.tab, active ? { backgroundColor: colors.primary } : styles.tabInactive]}
               >
                 <Text style={[styles.tabText, { color: active ? "#ffffff" : pal.gray600 }]}>{tab.label}</Text>
@@ -498,7 +528,50 @@ function FeedbackScreen() {
         ListHeaderComponentStyle={{ marginBottom: 16 }}
         ListEmptyComponent={empty}
         contentContainerStyle={[styles.content, { paddingBottom: (data.length ? 80 : 0) + 16 + bottomInset }]}
+        keyboardShouldPersistTaps="handled"
       />
+
+      <CenterSheet open={isReviewsFilterOpen} onClose={() => setIsReviewsFilterOpen(false)} contentStyle={styles.sheetBody}>
+        <View style={styles.sheetHeader}>
+          <Text style={styles.sheetTitle}>Filter reviews</Text>
+          <Pressable onPress={() => setIsReviewsFilterOpen(false)} hitSlop={8}>
+            <X size={20} color={pal.gray900} />
+          </Pressable>
+        </View>
+        <Text style={styles.filterSection}>SORT BY</Text>
+        <View style={[styles.chips, styles.chipGroup]}>
+          {REVIEW_SORTS.map((sort) => {
+            const active = filterValues.sortBy === sort.id;
+            return (
+              <Pressable
+                key={sort.id}
+                onPress={() => setFilterValues({ ...filterValues, sortBy: sort.id })}
+                style={[styles.chip, active ? styles.chipActive : styles.chipInactive]}
+              >
+                <Text style={[styles.chipText, { color: active ? "#ffffff" : pal.slate600 }]}>{sort.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={styles.filterSection}>RATING</Text>
+        <View style={[styles.chips, styles.chipGroup]}>
+          {[5, 4, 3, 2, 1].map((stars) => {
+            const active = filterValues.rating === stars;
+            return (
+              <Pressable
+                key={stars}
+                onPress={() => setFilterValues({ ...filterValues, rating: active ? null : stars })}
+                style={[styles.chip, active ? styles.chipActive : styles.chipInactive]}
+              >
+                <Text style={[styles.chipText, { color: active ? "#ffffff" : pal.slate600 }]}>{stars} star</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable onPress={() => setFilterValues(DEFAULT_REVIEW_FILTERS)} style={styles.resetBtnInline}>
+          <Text style={styles.resetText}>Reset</Text>
+        </Pressable>
+      </CenterSheet>
 
       <CenterSheet open={isDateSelectorOpen} onClose={() => setIsDateSelectorOpen(false)} contentStyle={styles.sheetBody}>
         <View style={styles.sheetHandleWrap}>
@@ -735,6 +808,8 @@ const styles = StyleSheet.create({
   filterBody: { paddingHorizontal: 24, marginBottom: 24 },
   filterSection: { fontSize: 12, fontWeight: "700", color: pal.slate400, letterSpacing: 1.2, marginBottom: 16 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chipGroup: { marginBottom: 20 },
+  resetBtnInline: { alignItems: "center", paddingVertical: 8 },
   chip: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12 },
   chipActive: { backgroundColor: pal.slate900, boxShadow: "0px 10px 15px -3px #e2e8f0" },
   chipInactive: { backgroundColor: pal.slate50 },

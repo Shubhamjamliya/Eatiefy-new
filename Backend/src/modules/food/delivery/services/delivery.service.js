@@ -3,7 +3,7 @@ import { FoodDeliveryPartner } from '../models/deliveryPartner.model.js';
 import { DeliverySupportTicket } from '../models/supportTicket.model.js';
 import { DeliveryBonusTransaction } from '../../admin/models/deliveryBonusTransaction.model.js';
 import { getRiderBalances } from '../../../../core/payments/payoutBalances.service.js';
-import { FoodEarningAddon } from '../../admin/models/earningAddon.model.js';
+import { FoodEarningAddon, offerDay, offerWindow } from '../../admin/models/earningAddon.model.js';
 import { FoodOrder } from '../../orders/models/order.model.js';
 import { FoodZone } from '../../admin/models/zone.model.js';
 import { uploadDeliveryImage } from '../../../../services/upload.service.js';
@@ -760,12 +760,12 @@ export const getActiveEarningAddonsForPartner = async (deliveryPartnerId) => {
     }
 
     const partnerId = new mongoose.Types.ObjectId(deliveryPartnerId);
-    const now = new Date();
+    const today = offerDay();
 
     const addons = await FoodEarningAddon.find({
         status: 'active',
-        startDate: { $lte: now },
-        endDate: { $gte: now }
+        startDate: { $lte: today },
+        endDate: { $gte: today }
     })
         .sort({ endDate: 1, createdAt: 1 })
         .lean();
@@ -779,8 +779,9 @@ export const getActiveEarningAddonsForPartner = async (deliveryPartnerId) => {
 
     const offers = await Promise.all(
         liveAddons.map(async (addon) => {
-            const startDate = addon.startDate ? new Date(addon.startDate) : null;
-            const endDate = addon.endDate ? new Date(addon.endDate) : null;
+            const span = addon.startDate && addon.endDate ? offerWindow(addon) : null;
+            const startDate = span?.from || null;
+            const endDate = span?.to || null;
 
             const baseMatch = {
                 'dispatch.deliveryPartnerId': partnerId,

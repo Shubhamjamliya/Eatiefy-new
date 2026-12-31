@@ -34,7 +34,7 @@ export function buildOrderReceiptHtml(orderData, generatedOn) {
     .map(
       (item) => `
       <div class="item">
-        <div class="row bold"><span>${esc(item.quantity)} x ${esc(item.name)}</span><span>${esc(money(item.price))}</span></div>
+        <div class="row bold"><span>${esc(item.quantity)} x ${esc(item.name)}${item.variantName ? ` (${esc(item.variantName)})` : ""}</span><span>${esc(money(item.price))}</span></div>
         <div class="item-type">${esc(item.type)}</div>
       </div>`,
     )
@@ -73,6 +73,7 @@ export function buildOrderReceiptHtml(orderData, generatedOn) {
   .title { font-size: 18pt; font-weight: bold; }
   .address { font-size: 10pt; margin-top: 2mm; }
   .receipt { font-size: 16pt; font-weight: bold; margin-top: 10mm; margin-bottom: 6mm; }
+  .tag { display: inline-block; border: 0.5mm solid #000; border-radius: 2mm; padding: 1mm 4mm; font-weight: bold; margin-bottom: 6mm; }
   .detail { display: flex; margin-bottom: 2.5mm; }
   .detail .label { width: 35mm; font-weight: bold; flex-shrink: 0; }
   h3 { font-size: 12pt; margin: 6mm 0 3mm 0; }
@@ -98,6 +99,7 @@ export function buildOrderReceiptHtml(orderData, generatedOn) {
     <div class="center title">${esc(orderData.restaurant)}</div>
     <div class="center address">${esc(orderData.address)}</div>
     <div class="center receipt">RESTAURANT RECEIPT</div>
+    ${orderData.isTakeaway ? '<div class="center"><span class="tag">TAKEAWAY ORDER</span></div>' : ""}
 
     <div class="detail"><span class="label">Order ID:</span><span>${esc(orderData.id)}</span></div>
     <div class="detail"><span class="label">Date &amp; Time:</span><span>${esc(`${orderData.date}, ${orderData.time}`)}</span></div>

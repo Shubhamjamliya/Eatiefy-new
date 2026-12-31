@@ -64,6 +64,7 @@ export const KEYS = {
   pickupOtpReveal: "restaurant_pickupOtpReveal",
   notificationPermissionAsked: "restaurant_notification_permission_asked",
   onboardingToken: "restaurant_onboardingToken",
+  approvalStatusToken: "restaurant_approvalStatusToken", // lets the pending screen see the approval
   onboardingData: "restaurant_onboarding_data",
   onlineStatus: "restaurant_online_status",
   businessSettings: "settings/business",

@@ -611,8 +611,12 @@ function showForegroundNotification(payload = {}, options = {}) {
     return;
   }
 
-  // The admin panel rings and toasts new orders from its live socket.
-  if (moduleName === "admin" && payload?.data?.type === "admin_new_order") {
+  // The admin panel rings and toasts new orders (and these requests) from its live socket.
+  if (
+    moduleName === "admin" &&
+    (payload?.data?.type === "admin_new_order" ||
+      ["category", "restaurant_withdrawal"].includes(payload?.data?.subType))
+  ) {
     return;
   }
 

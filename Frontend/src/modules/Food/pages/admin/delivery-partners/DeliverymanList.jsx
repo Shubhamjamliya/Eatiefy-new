@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useRef } from "react"
 import { Search, Download, ChevronDown, Eye, User, Star, ArrowUpDown, Settings, FileText, FileSpreadsheet, Loader2, Check, Columns, ExternalLink, Calendar, MapPin, CreditCard, Mail, Phone, Bike, FileCheck, Pencil, Save, Trash2, X } from "lucide-react"
 import { adminAPI } from "@food/api"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
@@ -45,7 +45,12 @@ export default function DeliverymanList() {
     actions: true,
   })
 
-  const fetchAllWalletRows = async (search = "") => {
+  // Latest search text, readable from the polling interval (its closure is from the first render)
+  const searchRef = useRef("")
+  searchRef.current = searchQuery.trim()
+
+  // Wallet rows are merged by id, so they are never filtered by the search text
+  const fetchAllWalletRows = async () => {
     const walletLimit = 100
     let currentPage = 1
     let totalPages = 1
@@ -53,7 +58,6 @@ export default function DeliverymanList() {
 
     do {
       const response = await adminAPI.getDeliveryBoyWallets({
-        search: search || undefined,
         page: currentPage,
         limit: walletLimit,
       })
@@ -74,24 +78,27 @@ export default function DeliverymanList() {
 
   // Fetch delivery partners from API
   const fetchDeliverymen = async () => {
+    const search = searchRef.current
     try {
       setLoading(true)
       setError(null)
-      
+
       const params = {
         page: 1,
         limit: 1000, // Get all for now
       }
 
       // Add search to params if provided
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim()
+      if (search) {
+        params.search = search
       }
 
       const [partnersResponse, walletRowsResult] = await Promise.allSettled([
         adminAPI.getDeliveryPartners(params),
-        fetchAllWalletRows(searchQuery.trim()),
+        fetchAllWalletRows(),
       ])
+
+      if (search !== searchRef.current) return // search changed meanwhile, drop stale result
 
       if (partnersResponse.status === "fulfilled" && partnersResponse.value?.data?.success) {
         const partners = partnersResponse.value.data.data.deliveryPartners || []
@@ -142,7 +149,7 @@ export default function DeliverymanList() {
       setError(errorMessage)
       setDeliverymen([])
     } finally {
-      setLoading(false)
+      if (search === searchRef.current) setLoading(false)
     }
   }
 
@@ -164,16 +171,19 @@ export default function DeliverymanList() {
   }, [])
 
   const fetchDeliverymenQuietly = async () => {
+    const search = searchRef.current
     try {
       const params = { page: 1, limit: 1000 }
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim()
+      if (search) {
+        params.search = search
       }
 
       const [partnersResponse, walletRowsResult] = await Promise.allSettled([
         adminAPI.getDeliveryPartners(params),
-        fetchAllWalletRows(searchQuery.trim()),
+        fetchAllWalletRows(),
       ])
+
+      if (search !== searchRef.current) return
 
       if (partnersResponse.status === "fulfilled" && partnersResponse.value?.data?.success) {
         const partners = partnersResponse.value.data.data.deliveryPartners || []

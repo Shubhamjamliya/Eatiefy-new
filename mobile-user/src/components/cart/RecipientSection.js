@@ -66,7 +66,7 @@ export default function RecipientSection({
             />
           </View>
           <Text style={[styles.hint, { color: p.t500 }]}>
-            Agar aap kisi aur ke liye order kar rahe ho, to yahan uska naam aur phone save kar do.
+            Ordering for someone else? Save their name and phone number here.
           </Text>
         </View>
       ) : null}

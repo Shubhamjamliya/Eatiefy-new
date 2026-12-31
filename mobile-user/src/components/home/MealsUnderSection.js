@@ -7,6 +7,7 @@ import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { getPublicFoods } from "../../api";
 import { useAuth } from "../../context/AuthContext";
 import { buildCartLineId, useCart } from "../../context/CartContext";
+import { useProfile } from "../../context/ProfileContext";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 import { AppImage, Text, toast } from "../ui";
@@ -96,11 +97,19 @@ function MealsUnderSection({ config, zoneId }) {
   const enabled = config?.enabled !== false;
   const priceLimit = Number(config?.priceLimit) || 200;
   const maxItems = Number(config?.maxItems) || 20;
+  const { vegMode, vegModeOption } = useProfile();
+  const pureVegOnly = vegMode && vegModeOption === "pure-veg";
 
   useEffect(() => {
     if (!enabled) return undefined;
     let cancelled = false;
-    getPublicFoods({ maxPrice: priceLimit, limit: maxItems, ...(zoneId ? { zoneId } : {}) })
+    getPublicFoods({
+      maxPrice: priceLimit,
+      limit: maxItems,
+      ...(zoneId ? { zoneId } : {}),
+      ...(vegMode ? { vegOnly: true } : {}),
+      ...(pureVegOnly ? { pureVegOnly: true } : {}),
+    })
       .then((data) => {
         if (!cancelled) setFoods(Array.isArray(data?.foods) ? data.foods : []);
       })
@@ -110,7 +119,7 @@ function MealsUnderSection({ config, zoneId }) {
     return () => {
       cancelled = true;
     };
-  }, [enabled, priceLimit, maxItems, zoneId]);
+  }, [enabled, priceLimit, maxItems, zoneId, vegMode, pureVegOnly]);
 
   const handleAdd = useCallback(
     (food) => {

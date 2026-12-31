@@ -28,6 +28,7 @@ import { Screen, Text, toast } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
 import { useAppLocation } from "../../context/LocationContext";
+import { useProfile } from "../../context/ProfileContext";
 import { KEYS, store } from "../../storage";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
@@ -93,6 +94,7 @@ export default function Under250Screen() {
   const { location, zoneId, isOutOfService, serviceUnavailableMessage } = useAppLocation();
   const { isAuthenticated } = useAuth();
   const { addToCart, updateQuantity, removeFromCart, getCartItem, cart } = useCart();
+  const { vegMode, vegModeOption } = useProfile();
 
   const [initialCacheValid] = useState(() => pageCache.zoneId === zoneId);
   // The scan intro plays once per app start, not on every visit to the tab.
@@ -234,6 +236,13 @@ export default function Under250Screen() {
       filtered = filtered.filter((restaurant) => parseDeliveryTime(restaurant.deliveryTime) <= 30);
     }
 
+    if (vegMode) {
+      if (vegModeOption === "pure-veg") filtered = filtered.filter((restaurant) => restaurant.pureVegRestaurant);
+      filtered = filtered
+        .map((restaurant) => ({ ...restaurant, menuItems: restaurant.menuItems.filter((item) => item.isVeg) }))
+        .filter((restaurant) => restaurant.menuItems.length > 0);
+    }
+
     if (selectedSort === "rating-high") {
       filtered.sort((a, b) => {
         const ra = a.rating || 0;
@@ -259,7 +268,7 @@ export default function Under250Screen() {
       });
     }
     return filtered;
-  }, [under250Restaurants, selectedSort, under30MinsFilter, activeCategory, categories, searchQuery]);
+  }, [under250Restaurants, selectedSort, under30MinsFilter, activeCategory, categories, searchQuery, vegMode, vegModeOption]);
 
   // Banners.
   useEffect(() => {
@@ -422,6 +431,7 @@ export default function Under250Screen() {
                     .toLowerCase()
                     .replace(/\s+/g, "-"),
                 name: restaurant?.restaurantName || restaurant?.name || "Restaurant",
+                pureVegRestaurant: restaurant?.pureVegRestaurant === true,
                 rating: Number(restaurant?.rating || 0),
                 totalRatings: Number(restaurant?.totalRatings || restaurant?.ratingCount || 0),
                 deliveryTime: restaurant?.estimatedDeliveryTime || (deliveryMinutes ? `${deliveryMinutes} mins` : "30 mins"),

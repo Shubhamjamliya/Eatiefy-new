@@ -20,9 +20,24 @@ import {
     getPendingDiningRequest
 } from '../../dining/services/dining.service.js';
 import { validateRestaurantRegisterDto } from '../validators/restaurant.validator.js';
-import { sendResponse } from '../../../../utils/response.js';
+import { sendResponse, sendError } from '../../../../utils/response.js';
 import { FoodBusinessSettings } from '../../admin/models/businessSettings.model.js';
+import { FoodRestaurant } from '../models/restaurant.model.js';
 import { sendRestaurantOnboardingEmail } from '../../../../utils/email.js';
+
+/** For the "waiting for approval" screen, which has no login yet (approvalStatusAuthMiddleware). */
+export const getApprovalStatusController = async (req, res, next) => {
+    try {
+        const doc = await FoodRestaurant.findById(req.approvalStatus.restaurantId).select('status rejectionReason').lean();
+        if (!doc) return sendError(res, 404, 'Restaurant not found');
+        return sendResponse(res, 200, 'Approval status fetched', {
+            status: doc.status,
+            rejectionReason: doc.status === 'rejected' ? doc.rejectionReason || null : null
+        });
+    } catch (error) {
+        next(error);
+    }
+};
 
 export const registerRestaurantController = async (req, res, next) => {
     try {

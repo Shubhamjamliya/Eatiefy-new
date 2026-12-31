@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { ValidationError, NotFoundError } from '../auth/errors.js';
 import { FoodNotification } from './models/notification.model.js';
+import { notifyOwnersSafely } from './firebase.service.js';
+import { logger } from '../../utils/logger.js';
 
 const normalizePagination = ({ page = 1, limit = 20 } = {}) => {
     const nextPage = Math.max(1, Number(page) || 1);
@@ -106,6 +108,40 @@ export const createInboxNotifications = async ({ notifications = [] } = {}) => {
     }
 
     return [];
+};
+
+// Tells a restaurant about something an admin or customer did: an inbox row (still there if push is
+// off) plus a push. Never throws, so it cannot fail the action that triggered it.
+export const notifyRestaurantSafely = async (restaurantId, { type, title, message, link = '', data = {} } = {}) => {
+    if (!restaurantId) return;
+    try {
+        await createInboxNotifications({
+            notifications: [{
+                ownerType: 'RESTAURANT',
+                ownerId: restaurantId,
+                title,
+                message,
+                link,
+                category: type,
+                source: 'SYSTEM',
+                // The inbox's unique index allows only one row per owner without a broadcastId.
+                broadcastId: new mongoose.Types.ObjectId(),
+                metadata: data
+            }]
+        });
+    } catch (error) {
+        logger.warn(`Inbox notification failed for restaurant ${restaurantId}: ${error.message}`);
+    }
+
+    await notifyOwnersSafely(
+        [{ ownerType: 'RESTAURANT', ownerId: restaurantId }],
+        {
+            title,
+            body: message,
+            image: 'https://app.eatiefy.com/logo.png',
+            data: { ...data, type, link }
+        }
+    );
 };
 
 export const getInboxNotifications = async ({ ownerType, ownerId, page = 1, limit = 20 } = {}) => {

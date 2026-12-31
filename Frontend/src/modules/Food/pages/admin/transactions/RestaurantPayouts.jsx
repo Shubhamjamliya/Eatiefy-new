@@ -434,6 +434,7 @@ export default function RestaurantPayouts() {
                     <th className="px-4 py-3.5 text-left text-[11px] font-bold text-slate-700 uppercase tracking-wider">Restaurant</th>
                     <th className="px-4 py-3.5 text-left text-[11px] font-bold text-slate-700 uppercase tracking-wider">Item Name</th>
                     <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">Item Amount</th>
+                    <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">Packaging Fee</th>
                     <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">Commission</th>
                     <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">GST</th>
                     <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">Delivery Fee</th>
@@ -445,7 +446,7 @@ export default function RestaurantPayouts() {
                 <tbody className="bg-white divide-y divide-slate-100 text-sm">
                   {orders.length === 0 ? (
                     <tr>
-                      <td colSpan={11} className="px-6 py-16 text-center">
+                      <td colSpan={12} className="px-6 py-16 text-center">
                         <div className="flex flex-col items-center justify-center">
                           <FileText className="w-12 h-12 text-slate-300 mb-3" />
                           <p className="text-base font-semibold text-slate-700">No Orders Found</p>
@@ -470,6 +471,7 @@ export default function RestaurantPayouts() {
                           {o.itemName}
                         </td>
                         <td className="px-4 py-3.5 text-right font-medium text-slate-800">{formatCurrency(o.itemAmount)}</td>
+                        <td className="px-4 py-3.5 text-right text-slate-600">{formatCurrency(o.packagingFee)}</td>
                         <td className="px-4 py-3.5 text-right font-medium text-blue-600">-{formatCurrency(o.commission)}</td>
                         <td className="px-4 py-3.5 text-right text-slate-600">{formatCurrency(o.gst)}</td>
                         <td className="px-4 py-3.5 text-right text-slate-600">{formatCurrency(o.deliveryFee)}</td>

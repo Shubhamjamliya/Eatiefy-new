@@ -14,7 +14,8 @@ function isOfferEndDateValid(endDate, now = new Date()) {
   if (!endDate) return true;
   const end = new Date(endDate);
   if (Number.isNaN(end.getTime())) return false;
-  end.setUTCHours(23, 59, 59, 999);
+  // A date with no time (older coupons, promo codes) is good for that whole day; a timed one ends then.
+  if (end.getTime() % 86400000 === 0) end.setUTCHours(23, 59, 59, 999);
   return now.getTime() <= end.getTime();
 }
 

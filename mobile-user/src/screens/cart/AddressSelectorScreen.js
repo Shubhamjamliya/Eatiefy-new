@@ -1,5 +1,6 @@
 // Location picker, ported from Frontend/src/modules/Food/pages/user/cart/AddressSelectorPage.jsx:
 // current location, saved addresses (select / edit / delete) and the add/edit address form.
+import * as Location from "expo-location";
 import { router } from "expo-router";
 import { Briefcase, Building2, ChevronLeft, ChevronRight, Home, MapPin, Navigation, Pencil, Plus, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,7 +13,7 @@ import useLatest from "../../hooks/useLatest";
 import { useAppBack, useBackOverride } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { radius, shadow, tw } from "../../theme/tokens";
-import { getAddressId } from "./cartUtils";
+import { displayAddressLabel, getAddressId } from "./cartUtils";
 import { DEFAULT_COORDS, distanceMeters, forwardGeocodeAddress, reverseGeocodeForForm, searchPlaces } from "./geocoding";
 
 const EMPTY_FORM = { street: "", city: "", state: "", zipCode: "", additionalDetails: "", label: "Home", phone: "" };
@@ -143,15 +144,23 @@ export default function AddressSelectorScreen() {
   const handleUseCurrentLocation = async () => {
     try {
       toast.loading("Getting location...", { id: "geo" });
+      // Checked first so a refusal leaves the selected address as it is.
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== "granted") {
+        toast.error("Allow location permission to use your current location", { id: "geo" });
+        return;
+      }
       clearStoredUserLocation();
       const loc = await requestLocation(true);
-      if (loc?.latitude) {
+      if (loc?.latitude && !loc.isFallback) {
         setMapPosition([loc.latitude, loc.longitude]);
         setCurrentAddress(loc.formattedAddress || loc.address || "");
         persistDeliveryAddressMode("current");
         persistUserLocation(loc, { mode: "current" });
         toast.success(`Location ready: ${loc.area || loc.city || "Current Location"}`, { id: "geo" });
         backTimer.current = setTimeout(handleBack, 200);
+      } else {
+        toast.error("Could not get your current location. Turn on GPS and try again.", { id: "geo" });
       }
     } catch {
       toast.error("Failed to get location", { id: "geo" });
@@ -191,7 +200,7 @@ export default function AddressSelectorScreen() {
       state: addr.state || "",
       zipCode: addr.zipCode || "",
       additionalDetails: addr.additionalDetails || "",
-      label: addr.label || "Home",
+      label: displayAddressLabel(addr.label || "Home"),
       phone: addr.phone || "",
     });
     let lat = DEFAULT_COORDS[0];
@@ -230,7 +239,7 @@ export default function AddressSelectorScreen() {
     try {
       toast.loading("Getting current location...", { id: "geo-form" });
       const loc = await requestLocation(true);
-      if (loc?.latitude && loc?.longitude) {
+      if (loc?.latitude && loc?.longitude && !loc.isFallback) {
         setMapPosition([loc.latitude, loc.longitude]);
         panTo(loc.latitude, loc.longitude, 17);
         await handleMapMoveEnd(loc.latitude, loc.longitude);
@@ -259,7 +268,7 @@ export default function AddressSelectorScreen() {
     // Background high-accuracy fix, as on web; re-centers the map when it arrives.
     requestLocation(false)
       .then((fresh) => {
-        if (fresh?.latitude && fresh?.longitude) {
+        if (fresh?.latitude && fresh?.longitude && !fresh.isFallback) {
           setMapPosition([fresh.latitude, fresh.longitude]);
           panTo(fresh.latitude, fresh.longitude, 17);
           handleMapMoveEnd(fresh.latitude, fresh.longitude);
@@ -377,6 +386,8 @@ export default function AddressSelectorScreen() {
         onMapReady={() => setMapLoading(false)}
         onRegionChangeComplete={(region) => {
           setMapPosition([region.latitude, region.longitude]);
+          // The map opens on a placeholder city centre when there is no location yet: don't fill the form from it.
+          if (distanceMeters(region.latitude, region.longitude, DEFAULT_COORDS[0], DEFAULT_COORDS[1]) < 50) return;
           handleMapMoveEnd(region.latitude, region.longitude);
         }}
         searchValue={searchValue}
@@ -467,7 +478,7 @@ export default function AddressSelectorScreen() {
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.addrLabel, { color: isDark ? "#ffffff" : tw.gray900 }]}>
-                  {addr.label ? addr.label.charAt(0).toUpperCase() + addr.label.slice(1) : "Address"}
+                  {addr.label ? displayAddressLabel(addr.label) : "Address"}
                 </Text>
                 <Text numberOfLines={2} style={[styles.addrText, { color: muted }]}>
                   {[addr.additionalDetails, addr.street, addr.city, addr.state].filter(Boolean).join(", ")}

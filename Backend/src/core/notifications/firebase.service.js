@@ -1,6 +1,8 @@
 import crypto from 'crypto';
 import { readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
+import mongoose from 'mongoose';
+import { FoodNotification } from './models/notification.model.js';
 import { FoodUser } from '../users/user.model.js';
 import { FoodRestaurant } from '../../modules/food/restaurant/models/restaurant.model.js';
 import { FoodDeliveryPartner } from '../../modules/food/delivery/models/deliveryPartner.model.js';
@@ -542,7 +544,43 @@ export const sendPushNotification = async (tokens, payload = {}) => {
     return { successCount, failureCount, results };
 };
 
+// Not listed in the rider's inbox: order offers (gone in seconds), test pushes, and admin broadcasts
+// (the broadcast service saves its own rows).
+const INBOX_SKIPPED_TYPES = new Set(['new_order', 'order_claimed', 'admin_broadcast', 'test']);
+
+// Whatever else a rider is pushed is also listed in the app's Notifications, device token or not.
+const saveRiderInbox = async (ownerId, payload = {}) => {
+    const data = payload.data || {};
+    const type = String(data.type || '').trim();
+    const title = String(payload.title || payload.notification?.title || data.title || '').trim();
+    const message = String(payload.body || payload.notification?.body || data.body || '').trim();
+    if (INBOX_SKIPPED_TYPES.has(type) || !ownerId || !title || !message) return;
+
+    const link = String(data.link || '');
+    try {
+        await FoodNotification.create({
+            ownerType: 'DELIVERY_PARTNER',
+            ownerId,
+            title,
+            message,
+            // Some order pushes carry the customer's page: that is not a rider link.
+            link: /^\/(food\/)?delivery(\/|$)/.test(link) ? link : '',
+            category: type || 'system',
+            source: 'SYSTEM',
+            // The inbox's unique index allows only one row per owner without a broadcastId.
+            broadcastId: new mongoose.Types.ObjectId(),
+            metadata: data
+        });
+    } catch (error) {
+        logger.warn(`Inbox notification failed for rider ${ownerId}: ${error.message}`);
+    }
+};
+
 export const sendNotificationToOwner = async ({ ownerType, ownerId, payload, platform } = {}) => {
+    if (String(ownerType || '').toUpperCase() === 'DELIVERY_PARTNER') {
+        await saveRiderInbox(ownerId, payload);
+    }
+
     // 💡 Clone the payload to avoid side-effects (e.g. adding multiple prefixes to the same object during broadcasting)
     const enrichedPayload = { ...payload };
 

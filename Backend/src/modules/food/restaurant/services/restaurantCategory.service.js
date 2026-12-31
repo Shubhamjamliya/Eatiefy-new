@@ -18,6 +18,38 @@ const APPROVED_CATEGORY_FILTER = [
     { approvalStatus: { $exists: false }, isApproved: { $ne: false } }
 ];
 
+const notifyAdminsAboutCategoryRequest = async (category) => {
+    const title = 'Category Approval Request';
+    const body = `A restaurant submitted the category "${category.name}" for approval.`;
+
+    // Open admin tabs: toast, bell and sidebar refresh
+    try {
+        const { getIO } = await import('../../../../config/socket.js');
+        const io = getIO();
+        io?.to('admin').emit('admin_notification', { title, message: body });
+    } catch (e) {
+        console.error('Failed to emit category approval request to admins:', e);
+    }
+
+    try {
+        const { notifyAdminsSafely } = await import('../../../../core/notifications/firebase.service.js');
+        void notifyAdminsSafely({
+            title,
+            body,
+            dataOnly: true,
+            data: {
+                type: 'approval_request',
+                subType: 'category',
+                id: String(category._id),
+                notificationId: `admin-category-${category._id}-${Date.now()}`,
+                link: '/admin/food/categories'
+            }
+        });
+    } catch (e) {
+        console.error('Failed to notify admins of category approval request:', e);
+    }
+};
+
 const getRestaurantContext = async (restaurantId) => {
     if (!restaurantId || !mongoose.Types.ObjectId.isValid(String(restaurantId))) {
         throw new ValidationError('Invalid restaurant id');
@@ -232,6 +264,7 @@ export async function createRestaurantCategory(restaurantId, body = {}) {
             : undefined
     });
     await doc.save();
+    void notifyAdminsAboutCategoryRequest(doc);
     return doc.toObject();
 }
 
@@ -250,7 +283,9 @@ export async function updateRestaurantCategory(restaurantId, id, body = {}) {
     if (body.foodTypeScope !== undefined && !nextFoodTypeScope) {
         throw new ValidationError('Invalid category diet type');
     }
-    if (context.pureVegRestaurant && nextFoodTypeScope !== 'Veg') {
+    // The eye button only shows or hides a category: not a content change, so it keeps its approval.
+    const visibilityOnly = Object.keys(body).every((key) => key === 'isActive' || key === 'sortOrder');
+    if (!visibilityOnly && context.pureVegRestaurant && nextFoodTypeScope !== 'Veg') {
         throw new ValidationError('Pure veg restaurants can only keep veg categories');
     }
 
@@ -277,6 +312,11 @@ export async function updateRestaurantCategory(restaurantId, id, body = {}) {
         doc.foodTypeScope = nextFoodTypeScope;
     }
 
+    if (visibilityOnly) {
+        await doc.save();
+        return doc.toObject();
+    }
+
     doc.createdByRestaurantId = doc.createdByRestaurantId || context.restaurantId;
     doc.approvalStatus = 'pending';
     doc.isApproved = false;
@@ -286,6 +326,7 @@ export async function updateRestaurantCategory(restaurantId, id, body = {}) {
     doc.rejectedAt = undefined;
 
     await doc.save();
+    void notifyAdminsAboutCategoryRequest(doc);
     return doc.toObject();
 }
 

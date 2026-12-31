@@ -236,6 +236,7 @@ export async function getPayoutOrders(query = {}) {
             isBanned,
             itemName,
             itemAmount: subtotal,
+            packagingFee,
             commission,
             gst,
             deliveryFee,
@@ -327,6 +328,7 @@ export async function getPayoutPdfData(query = {}) {
             isBanned,
             itemName,
             itemAmount: subtotal,
+            packagingFee,
             payoutAmount,
             commission,
             dateTime: deliveredAt

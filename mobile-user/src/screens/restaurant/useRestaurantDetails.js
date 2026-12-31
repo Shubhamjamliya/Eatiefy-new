@@ -75,6 +75,7 @@ function transformRestaurant(apiRestaurant, slug) {
     fallbackDistance: a.distance || b.distance || a.distanceFromUser || b.distanceFromUser || "1.2 km",
     location: formatRestaurantAddress(locationObj),
     locationObject: locationObj,
+    pureVegRestaurant: a.pureVegRestaurant === true || b.pureVegRestaurant === true,
     image:
       coverImages?.[0]?.url ||
       coverImages?.[0] ||

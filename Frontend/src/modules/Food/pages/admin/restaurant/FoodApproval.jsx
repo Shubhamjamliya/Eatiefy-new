@@ -488,6 +488,15 @@ export default function FoodApproval() {
                     )}
                 </div>
 
+                {selectedRequest.variants?.length ? (
+                  <div>
+                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Variants</label>
+                    {selectedRequest.variants.map((variant) => (
+                      <p key={variant.id || variant.name} className="text-sm text-gray-700">{variant.name}: ₹{variant.price}</p>
+                    ))}
+                  </div>
+                ) : null}
+
                 {selectedRequest.extras?.length ? (
                   <div>
                     <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Extras</label>

@@ -492,9 +492,16 @@ export default function ZoneSetup() {
       
       const { lat, lng, address } = selectedLocation
       
+      const saved = restaurantData?.location || {}
+      // A new address replaces the old street lines too (admin shows those lines first).
+      const newLines = address !== (saved.formattedAddress || saved.address)
+        ? { addressLine1: address, addressLine2: "", landmark: "", area: "", pincode: "" }
+        : {}
+
       const payload = {
         location: {
-          ...(restaurantData?.location || {}),
+          ...saved,
+          ...newLines,
           latitude: lat,
           longitude: lng,
           coordinates: [lng, lat], // GeoJSON format: [longitude, latitude]

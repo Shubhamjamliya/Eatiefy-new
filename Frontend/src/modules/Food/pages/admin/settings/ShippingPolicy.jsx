@@ -27,13 +27,15 @@ export default function ShippingPolicy() {
       setLoading(true)
       const response = await api.get(API_ENDPOINTS.ADMIN.SHIPPING, { contextModule: "admin" })
       if (response.data.success) {
+        // A page that was never saved comes back as data: null
+        const data = response.data.data || {}
         // Convert HTML to plain text for textarea
-        const content = response.data.data.content || ''
-        const textContent = legalHtmlToPlainText(content)
-        setShippingData({
-          ...response.data.data,
+        const textContent = legalHtmlToPlainText(data.content || '')
+        setShippingData(prev => ({
+          ...prev,
+          ...data,
           content: textContent
-        })
+        }))
       }
     } catch (error) {
       debugError('Error fetching shipping data:', error)

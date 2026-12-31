@@ -138,6 +138,8 @@ export function AuthProvider({ children }) {
         throw err;
       }
       const data = res?.data || {};
+      // Set for owners still waiting for approval; any other outcome clears it.
+      await store.set(KEYS.approvalStatusToken, data.statusToken || null);
 
       if (data.needsRegistration) {
         await setPendingPhone(data.phone || phone);
@@ -200,6 +202,7 @@ export function AuthProvider({ children }) {
         res?.data?.ownerPhone ||
         pendingPhone;
       if (phone) await setPendingPhone(String(phone));
+      await store.set(KEYS.approvalStatusToken, res?.data?.statusToken || null);
       setPendingApproval({
         phone: phone ? String(phone) : null,
         status: "pending",

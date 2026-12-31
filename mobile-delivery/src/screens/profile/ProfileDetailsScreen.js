@@ -337,7 +337,13 @@ export default function ProfileDetailsScreen() {
   const submitBankDetails = async () => {
     setIsUpdatingBankDetails(true);
     try {
-      const { accountNumber, ifscCode, panNumber, upiId } = bankDetails;
+      const { accountHolderName, accountNumber, ifscCode, bankName, panNumber, upiId } = bankDetails;
+      if (accountHolderName?.trim() && !/^[A-Za-z][A-Za-z .'-]*$/.test(accountHolderName.trim())) {
+        return toast.error("Account holder name can only have letters");
+      }
+      if (bankName?.trim() && !/^[A-Za-z][A-Za-z .&'()-]*$/.test(bankName.trim())) {
+        return toast.error("Bank name can only have letters");
+      }
       if (accountNumber && !/^\d{9,18}$/.test(accountNumber.trim())) {
         return toast.error("Invalid Account Number (9-18 digits)");
       }

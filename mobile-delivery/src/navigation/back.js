@@ -75,6 +75,12 @@ export function goTo(path) {
   router.dismissTo(path);
 }
 
+// Clear the stack, then show `path`: Android back must not return to a finished login or signup screen.
+export function resetTo(path) {
+  if (router.canDismiss()) router.dismissAll();
+  router.replace(path);
+}
+
 // Header back arrow for screens whose web version calls useDeliveryBackNavigation().
 export function useAppBack() {
   const pathname = usePathname();

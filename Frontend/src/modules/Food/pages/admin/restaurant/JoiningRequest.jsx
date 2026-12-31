@@ -88,11 +88,24 @@ export default function JoiningRequest() {
 
   const currentRequests = activeTab === "pending" ? pendingRequests : rejectedRequests
 
+  // All service zones, so the filter also lists zones that have no request right now
+  const [allZoneNames, setAllZoneNames] = useState([])
+
+  useEffect(() => {
+    adminAPI.getZones({ limit: 1000 })
+      .then((res) => {
+        const list = res?.data?.data?.zones || []
+        setAllZoneNames(list.map((z) => z.zoneName || z.name).filter(Boolean))
+      })
+      .catch((err) => debugError("Error fetching zones:", err))
+  }, [])
+
   // Get unique zones and business models for filter options
   const filterOptions = useMemo(() => {
-    const zones = [...new Set(currentRequests.map(r => r.zone).filter(Boolean))]
+    const zones = [...new Set([...allZoneNames, ...currentRequests.map(r => r.zone).filter(Boolean)])]
+      .sort((a, b) => a.localeCompare(b))
     return { zones }
-  }, [currentRequests])
+  }, [allZoneNames, currentRequests])
 
   const filteredRequests = useMemo(() => {
     let filtered = currentRequests

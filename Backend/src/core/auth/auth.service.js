@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import ms from "ms";
 import { FoodUser } from "../users/user.model.js";
-import { FoodAdmin } from "../admin/admin.model.js";
+import { FoodAdmin, isValidSubAdminPassword, SUB_ADMIN_PASSWORD_RULE } from "../admin/admin.model.js";
 import { AdminResetOtp } from "../admin/adminResetOtp.model.js";
 import { FoodRestaurant } from "../../modules/food/restaurant/models/restaurant.model.js";
 import { FoodDeliveryPartner } from "../../modules/food/delivery/models/deliveryPartner.model.js";
@@ -486,14 +486,16 @@ export const verifyRestaurantOtpAndLogin = async (phone, otp, fcmToken, platform
       "../../modules/food/restaurant/services/onboardingPayment.service.js"
     );
     if (await releaseIfNoOnboardingFeeDue(restaurantDoc._id)) {
-      return { pendingApproval: true, status: "pending", isRejected: false, rejectionReason: null, phone };
+      const { signApprovalStatusToken } = await import("./onboardingToken.js");
+      return { pendingApproval: true, status: "pending", isRejected: false, rejectionReason: null, phone, statusToken: signApprovalStatusToken(restaurantDoc._id) };
     }
-    const { signOnboardingToken } = await import("./onboardingToken.js");
+    const { signOnboardingToken, signApprovalStatusToken } = await import("./onboardingToken.js");
     return {
       pendingApproval: true,
       status: "payment_pending",
       onboardingPaymentPending: true,
       onboardingToken: signOnboardingToken(restaurantDoc._id),
+      statusToken: signApprovalStatusToken(restaurantDoc._id),
       isRejected: false,
       rejectionReason: null,
       phone,
@@ -503,12 +505,14 @@ export const verifyRestaurantOtpAndLogin = async (phone, otp, fcmToken, platform
   // A disabled restaurant stays locked out however old it is
   const isDisabled = restaurantDoc.rejectionReason === "Disabled by admin" && restaurantDoc.status === "rejected";
   if (restaurantDoc.status && restaurantDoc.status !== "approved" && (!isLegacyRestaurant || isDisabled)) {
+    const { signApprovalStatusToken } = await import("./onboardingToken.js");
     return {
       pendingApproval: true,
       status: restaurantDoc.status,
       isRejected: restaurantDoc.status === "rejected",
       rejectionReason: restaurantDoc.rejectionReason || null,
       phone,
+      statusToken: signApprovalStatusToken(restaurantDoc._id),
     };
   }
 
@@ -903,6 +907,9 @@ export const changeAdminPassword = async (
   if (!newPassword || String(newPassword).length < 6) {
     throw new ValidationError("New password must be at least 6 characters");
   }
+  if (admin.role === "SUB_ADMIN" && !isValidSubAdminPassword(newPassword)) {
+    throw new ValidationError(SUB_ADMIN_PASSWORD_RULE);
+  }
   admin.password = newPassword;
   await admin.save();
 
@@ -1001,6 +1008,9 @@ export const resetAdminPasswordWithOtp = async (email, otp, newPassword) => {
   if (!admin) {
     await record.deleteOne();
     throw new AuthError("Account not found.");
+  }
+  if (admin.role === "SUB_ADMIN" && !isValidSubAdminPassword(newPassword)) {
+    throw new ValidationError(SUB_ADMIN_PASSWORD_RULE);
   }
 
   admin.password = newPassword;

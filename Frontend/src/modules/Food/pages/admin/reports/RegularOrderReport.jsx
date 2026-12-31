@@ -154,10 +154,11 @@ export default function RegularOrderReport() {
 
             const deliveryCharge = Number(pricing.deliveryFee || 0)
             const platformFee = Number(pricing.platformFee || 0)
+            const packagingFee = Number(pricing.packagingFee || 0)
             const vatTax = Number(pricing.tax || 0)
             const couponDiscount = Number(pricing.discount || 0)
             const computedTotal =
-              subtotal + deliveryCharge + platformFee + vatTax - couponDiscount
+              subtotal + deliveryCharge + packagingFee + platformFee + vatTax - couponDiscount
 
             const totalAmount =
               pricing.total != null
@@ -199,8 +200,10 @@ export default function RegularOrderReport() {
 
             const backendStatus = String(order.orderStatus || "").toLowerCase()
             let displayStatus = order.orderStatus
-            if (!backendStatus || backendStatus === "created" || backendStatus === "confirmed") {
+            if (!backendStatus || backendStatus === "created") {
               displayStatus = "Pending"
+            } else if (backendStatus === "confirmed") {
+              displayStatus = "Accepted"
             } else if (backendStatus === "preparing" || backendStatus === "ready_for_pickup") {
               displayStatus = "Processing"
             } else if (backendStatus === "picked_up") {
@@ -224,9 +227,12 @@ export default function RegularOrderReport() {
               couponDiscount,
               vatTax,
               deliveryCharge,
+              packagingFee,
               platformFee,
               totalAmount,
               orderStatus: displayStatus,
+              // Same meaning as the Scheduled Orders page: any order placed for a later time
+              isScheduled: Boolean(order.scheduledAt),
             }
           })
           setOrders(transformedOrders)
@@ -284,14 +290,21 @@ export default function RegularOrderReport() {
       { key: "couponDiscount", label: "Coupon Discount" },
       { key: "vatTax", label: "VAT/Tax" },
       { key: "deliveryCharge", label: "Delivery Charge" },
+      { key: "packagingFee", label: "Packaging Fee" },
       { key: "platformFee", label: "Platform Fee" },
       { key: "totalAmount", label: "Order Amount" },
       { key: "orderStatus", label: "Status" },
     ]
+    // Two decimals everywhere: raw sums print as 99.89999999999999, and a zero prints as blank
+    const moneyKeys = ["totalItemAmount", "couponDiscount", "vatTax", "deliveryCharge", "packagingFee", "platformFee", "totalAmount"]
+    const rows = filteredOrders.map((order) => ({
+      ...order,
+      ...Object.fromEntries(moneyKeys.map((key) => [key, Number(order[key] || 0).toFixed(2)])),
+    }))
     switch (format) {
-      case "csv": exportReportsToCSV(filteredOrders, headers, "regular_order_report"); break
-      case "excel": exportReportsToExcel(filteredOrders, headers, "regular_order_report"); break
-      case "pdf": exportReportsToPDF(filteredOrders, headers, "regular_order_report", "Regular Order Report"); break
+      case "csv": exportReportsToCSV(rows, headers, "regular_order_report"); break
+      case "excel": exportReportsToExcel(rows, headers, "regular_order_report"); break
+      case "pdf": exportReportsToPDF(rows, headers, "regular_order_report", "Regular Order Report"); break
       case "json": exportReportsToJSON(filteredOrders, "regular_order_report"); break
     }
   }
@@ -327,6 +340,7 @@ export default function RegularOrderReport() {
         (acc, order) => {
           acc.total += 1
           if (acc[order.orderStatus] != null) acc[order.orderStatus] += 1
+          if (order.isScheduled) acc.Scheduled += 1
           return acc
         },
         {
@@ -617,6 +631,9 @@ export default function RegularOrderReport() {
                     Delivery Charge
                   </th>
                   <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: "7%" }}>
+                    Packaging Fee
+                  </th>
+                  <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: "7%" }}>
                     Platform Fee
                   </th>
                   <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: "8%" }}>
@@ -630,7 +647,7 @@ export default function RegularOrderReport() {
               <tbody className="bg-white divide-y divide-slate-100">
                 {paginatedOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="px-6 py-20 text-center">
+                    <td colSpan={12} className="px-6 py-20 text-center">
                       <div className="flex flex-col items-center justify-center">
                         <p className="text-lg font-semibold text-slate-700 mb-1">No Data Found</p>
                         <p className="text-sm text-slate-500">No orders match your filters</p>
@@ -655,7 +672,7 @@ export default function RegularOrderReport() {
                         <span className="text-[10px] text-slate-700 truncate block">{order.customerName}</span>
                       </td>
                       <td className="px-1.5 py-1">
-                        <span className="text-[10px] text-slate-700">{formatAmount(order.totalAmount)}</span>
+                        <span className="text-[10px] text-slate-700">{formatAmount(order.totalItemAmount)}</span>
                       </td>
                       <td className="px-1.5 py-1">
                         <span className="text-[10px] text-slate-700">{formatAmount(order.couponDiscount)}</span>
@@ -665,6 +682,9 @@ export default function RegularOrderReport() {
                       </td>
                       <td className="px-1.5 py-1">
                         <span className="text-[10px] text-slate-700">{formatAmount(order.deliveryCharge)}</span>
+                      </td>
+                      <td className="px-1.5 py-1">
+                        <span className="text-[10px] text-slate-700">{formatAmount(order.packagingFee)}</span>
                       </td>
                       <td className="px-1.5 py-1">
                         <span className="text-[10px] text-slate-700">{formatAmount(order.platformFee)}</span>

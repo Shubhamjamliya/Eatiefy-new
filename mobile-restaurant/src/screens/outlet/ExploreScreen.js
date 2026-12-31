@@ -32,7 +32,7 @@ function openRoute(route) {
   const [pathname, query] = route.split("?");
   const params = Object.fromEntries(new URLSearchParams(query || ""));
   if (TAB_ROUTES.has(pathname)) {
-    if (Object.keys(params).length) router.dismissTo({ pathname, params });
+    if (Object.keys(params).length) router.navigate({ pathname, params }); // tab to tab
     else openShellRoute(pathname, "/explore");
     return;
   }

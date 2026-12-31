@@ -3,9 +3,11 @@
 // trigger's measured window position. A tap outside closes it.
 import { useEffect, useState } from "react";
 import { Animated, Modal, Pressable, StyleSheet, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function AnchoredMenu({ open, onClose, anchorRef, align = "stretch", minWidth, style, children }) {
-  const { width: screenW } = useWindowDimensions();
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [rect, setRect] = useState(null);
   const [anim] = useState(() => new Animated.Value(0));
 
@@ -21,10 +23,14 @@ export default function AnchoredMenu({ open, onClose, anchorRef, align = "stretc
   }, [open, anchorRef, anim]);
 
   if (!open || !rect) return null;
+  // Keep the panel on screen: cap its height, and lift it when the trigger sits near the bottom.
+  const bottomEdge = screenH - insets.bottom - 8;
+  const top = Math.min(rect.y + rect.h + 8, Math.max(insets.top + 8, bottomEdge - 260));
+  const maxHeight = bottomEdge - top;
   const position =
     align === "right"
-      ? { top: rect.y + rect.h + 8, right: Math.max(0, screenW - (rect.x + rect.w)), minWidth }
-      : { top: rect.y + rect.h + 8, left: rect.x, width: rect.w };
+      ? { top, maxHeight, right: Math.max(0, screenW - (rect.x + rect.w)), minWidth }
+      : { top, maxHeight, left: rect.x, width: rect.w };
 
   return (
     <Modal transparent visible statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>

@@ -25,6 +25,7 @@ export default function NewRefundRequests() {
     customer: true,
     restaurant: true,
     totalAmount: true,
+    cancellationReason: true,
     orderStatus: true,
     actions: true,
   })
@@ -87,12 +88,16 @@ export default function NewRefundRequests() {
     handleExport,
     handleViewOrder,
     handlePrintOrder,
-    toggleColumn,
   } = useGenericTableManagement(
     orders,
     "New Refund Requests",
     ["orderId", "customerName", "restaurant", "customerPhone"]
   )
+
+  // The table reads this page's visibleColumns, so the settings checkboxes must toggle the same state
+  const toggleColumn = (columnKey) => {
+    setVisibleColumns(prev => ({ ...prev, [columnKey]: !prev[columnKey] }))
+  }
 
   const restaurants = useMemo(() => {
     return [...new Set(orders.map(o => o.restaurant))]
@@ -136,6 +141,7 @@ export default function NewRefundRequests() {
       customer: true,
       restaurant: true,
       totalAmount: true,
+      cancellationReason: true,
       orderStatus: true,
       actions: true,
     })
@@ -168,6 +174,17 @@ export default function NewRefundRequests() {
         visibleColumns={visibleColumns}
         toggleColumn={toggleColumn}
         resetColumns={resetColumns}
+        columnsConfig={{
+          si: "Serial Number",
+          orderId: "Order ID",
+          orderDate: "Order Date",
+          customer: "Customer Information",
+          restaurant: "Restaurant",
+          totalAmount: "Total Amount",
+          cancellationReason: "Cancellation Reason",
+          orderStatus: "Refund Status",
+          actions: "Actions",
+        }}
       />
       <ViewOrderDialog
         isOpen={isViewOrderOpen}
@@ -187,15 +204,15 @@ export default function NewRefundRequests() {
             <table className="w-full min-w-full">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
-                  <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">SI</th>
-                  <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Order ID</th>
-                  <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Order Date</th>
-                  <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Customer</th>
-                  <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Restaurant</th>
-                  <th className="px-6 py-4 text-right text-[10px] font-bold text-slate-700 uppercase">Total Amount</th>
-                  <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Cancellation Reason</th>
-                  <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Refund Status</th>
-                  <th className="px-6 py-4 text-center text-[10px] font-bold text-slate-700 uppercase">Actions</th>
+                  {visibleColumns.si && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">SI</th>}
+                  {visibleColumns.orderId && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Order ID</th>}
+                  {visibleColumns.orderDate && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Order Date</th>}
+                  {visibleColumns.customer && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Customer</th>}
+                  {visibleColumns.restaurant && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Restaurant</th>}
+                  {visibleColumns.totalAmount && <th className="px-6 py-4 text-right text-[10px] font-bold text-slate-700 uppercase">Total Amount</th>}
+                  {visibleColumns.cancellationReason && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Cancellation Reason</th>}
+                  {visibleColumns.orderStatus && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase">Refund Status</th>}
+                  {visibleColumns.actions && <th className="px-6 py-4 text-center text-[10px] font-bold text-slate-700 uppercase">Actions</th>}
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-slate-100">
@@ -208,36 +225,36 @@ export default function NewRefundRequests() {
                 ) : (
                   filteredData.map((order, index) => (
                     <tr key={order.orderId} className="hover:bg-slate-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      {visibleColumns.si && <td className="px-6 py-4 whitespace-nowrap">
                         <span className="text-sm font-medium text-slate-700">{index + 1}</span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      </td>}
+                      {visibleColumns.orderId && <td className="px-6 py-4 whitespace-nowrap">
                         <span className="text-sm font-medium text-slate-900">{order.orderId}</span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      </td>}
+                      {visibleColumns.orderDate && <td className="px-6 py-4 whitespace-nowrap">
                         <span className="text-sm font-medium text-slate-700">{order.date}, {order.time}</span>
-                      </td>
-                      <td className="px-6 py-4">
+                      </td>}
+                      {visibleColumns.customer && <td className="px-6 py-4">
                         <div className="flex flex-col">
                           <span className="text-sm font-medium text-slate-700">{order.customerName}</span>
                           <span className="text-xs text-slate-500 mt-0.5">{order.customerPhone}</span>
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      </td>}
+                      {visibleColumns.restaurant && <td className="px-6 py-4 whitespace-nowrap">
                         <span className="text-sm font-medium text-slate-700">{order.restaurant}</span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
+                      </td>}
+                      {visibleColumns.totalAmount && <td className="px-6 py-4 whitespace-nowrap text-right">
                         <div className="text-sm font-medium text-slate-900">
                           {"\u20B9"}{order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                         <div className="text-xs text-emerald-600 mt-0.5">{order.paymentStatus}</div>
-                      </td>
-                      <td className="px-6 py-4">
+                      </td>}
+                      {visibleColumns.cancellationReason && <td className="px-6 py-4">
                         <div className="text-sm text-red-600 max-w-xs">
                           {order.cancellationReason || "Rejected by restaurant"}
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      </td>}
+                      {visibleColumns.orderStatus && <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
                           order.refundStatus === 'processed' 
                             ? 'bg-emerald-100 text-emerald-700' 
@@ -245,8 +262,8 @@ export default function NewRefundRequests() {
                         }`}>
                           {order.refundStatus === 'processed' ? 'Processed' : 'Pending'}
                         </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-center">
+                      </td>}
+                      {visibleColumns.actions && <td className="px-6 py-4 whitespace-nowrap text-center">
                         <div className="flex items-center justify-center gap-2">
                           <button 
                             onClick={() => handleViewOrder(order)}
@@ -273,7 +290,7 @@ export default function NewRefundRequests() {
                             </button>
                           )}
                         </div>
-                      </td>
+                      </td>}
                     </tr>
                   ))
                 )}

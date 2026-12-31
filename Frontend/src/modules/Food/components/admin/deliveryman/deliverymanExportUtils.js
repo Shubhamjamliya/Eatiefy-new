@@ -85,7 +85,8 @@ export const exportDeliverymenToPDF = (deliverymen, filename = "deliverymen") =>
           month: 'short',
           year: 'numeric',
           hour: '2-digit',
-          minute: '2-digit'
+          minute: '2-digit',
+          hour12: true
         })
         doc.text(`Exported on: ${exportDate} | Total Records: ${deliverymen.length}`, 14, 22)
 
@@ -231,7 +232,7 @@ export const exportReviewsToPDF = (reviews, filename = "deliveryman_reviews") =>
     </head>
     <body>
       <h1>Deliveryman Reviews Report</h1>
-      <p>Generated on: ${new Date().toLocaleString()}</p>
+      <p>Generated on: ${new Date().toLocaleString('en-IN', { hour12: true })}</p>
       <table>
         <thead>
           <tr>
@@ -419,7 +420,8 @@ export const exportBonusToPDF = (transactions, filename = "deliveryman_bonus") =
           month: 'short',
           year: 'numeric',
           hour: '2-digit',
-          minute: '2-digit'
+          minute: '2-digit',
+          hour12: true
         })
         doc.text(`Exported on: ${exportDate} | Total Records: ${transactions.length}`, 14, 22)
 

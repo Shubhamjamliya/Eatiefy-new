@@ -88,7 +88,8 @@ export const exportJoinRequestsToPDF = (requests, filename = "join_requests") =>
           month: 'short',
           year: 'numeric',
           hour: '2-digit',
-          minute: '2-digit'
+          minute: '2-digit',
+          hour12: true
         })
         doc.text(`Exported on: ${exportDate} | Total Records: ${requests.length}`, 14, 22)
 

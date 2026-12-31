@@ -58,9 +58,22 @@ export default function MenuCategoriesPage() {
   const [uploadingImage, setUploadingImage] = useState(false)
   const [isPhotoPickerOpen, setIsPhotoPickerOpen] = useState(false)
   const fileInputRef = useRef(null)
+  const [pureVeg, setPureVeg] = useState(false)
 
   useEffect(() => {
     fetchCategories()
+  }, [])
+
+  // A pure-veg restaurant can only have Veg categories (the server rejects the other scopes).
+  useEffect(() => {
+    restaurantAPI
+      .getCurrentRestaurant()
+      .then((response) => {
+        const profile =
+          response?.data?.data?.restaurant || response?.data?.restaurant || response?.data?.data || null
+        setPureVeg(profile?.pureVegRestaurant === true)
+      })
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -180,7 +193,7 @@ export default function MenuCategoriesPage() {
         image: imageUrl,
         isActive: formData.isActive !== false,
         sortOrder: Number.isFinite(Number(formData.sortOrder)) ? Number(formData.sortOrder) : 0,
-        foodTypeScope: formData.foodTypeScope,
+        foodTypeScope: pureVeg ? "Veg" : formData.foodTypeScope,
       }
 
       if (editingCategory) {
@@ -225,7 +238,7 @@ export default function MenuCategoriesPage() {
       await restaurantAPI.updateCategory(category._id || category.id, {
         isActive: !(category?.isActive !== false),
       })
-      toast.success("Category updated and sent for admin approval")
+      toast.success(category?.isActive !== false ? "Category deactivated" : "Category activated")
       fetchCategories()
     } catch (error) {
       toast.error(error?.response?.data?.message || "Failed to update category")
@@ -410,13 +423,13 @@ export default function MenuCategoriesPage() {
                 <div>
                   <label className="mb-2 block text-sm font-medium text-slate-700">Diet Scope</label>
                   <select
-                    value={formData.foodTypeScope}
+                    value={pureVeg ? "Veg" : formData.foodTypeScope}
                     onChange={(e) => setFormData((prev) => ({ ...prev, foodTypeScope: e.target.value }))}
                     className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-slate-900"
                   >
                     <option value="Veg">Veg</option>
-                    <option value="Non-Veg">Non-Veg</option>
-                    <option value="Both">Both</option>
+                    {!pureVeg && <option value="Non-Veg">Non-Veg</option>}
+                    {!pureVeg && <option value="Both">Both</option>}
                   </select>
                 </div>
 

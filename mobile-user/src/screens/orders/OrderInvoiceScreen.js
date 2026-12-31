@@ -55,7 +55,7 @@ function toInvoice(order, companyName) {
     gstNumber: rest.gstNumber,
     fssaiNumber: rest.fssaiNumber,
     panNumber: rest.panNumber,
-    customerName: order.user?.name || order.userName || "Customer",
+    customerName: order.user?.name || order.customerName || order.userName || cust.fullName || cust.name || "Customer",
     customerLines: [
       `${cust.street || "Corporate House, 103, Film Colony Rd"}, ${cust.additionalDetails || ""}`,
       `${cust.city || "Indore"}, ${cust.state || "Madhya Pradesh"} ${cust.zipCode || "452001"}`,
@@ -67,6 +67,7 @@ function toInvoice(order, companyName) {
     subtotal: num(order.subtotal ?? pricing.subtotal),
     deliveryFee: num(order.deliveryFee ?? pricing.deliveryFee),
     platformFee: num(order.platformFee ?? pricing.platformFee),
+    packagingFee: num(order.packagingFee ?? pricing.packagingFee),
     tax: num(order.tax ?? pricing.tax),
     discount: num(order.discount ?? pricing.discount),
     total: num(order.total ?? pricing.total),
@@ -246,6 +247,7 @@ function OrderInvoiceScreen() {
             {[
               [inv.deliveryFee > 0, "DELIVERY CHARGES", `₹${inv.deliveryFee.toFixed(2)}`, { fontWeight: "500" }],
               [inv.platformFee > 0, "PLATFORM FEE", `₹${inv.platformFee.toFixed(2)}`, { fontWeight: "500" }],
+              [inv.packagingFee > 0, "PACKAGING FEE", `₹${inv.packagingFee.toFixed(2)}`, { fontWeight: "500" }],
               [inv.tax > 0, "GST (GOV. TAXES)", `₹${inv.tax.toFixed(2)}`, { fontWeight: "500" }],
               [inv.discount > 0, "DISCOUNT", `-₹${inv.discount.toFixed(2)}`, { fontWeight: "700", color: "#008236" }],
             ]

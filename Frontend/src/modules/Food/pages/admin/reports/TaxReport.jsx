@@ -55,6 +55,7 @@ export default function TaxReport() {
       const params = {
         fromDate: fromDate ? fromDate.toISOString() : undefined,
         toDate: toDate ? toDate.toISOString() : undefined,
+        taxRate: parseFloat(filters.taxRate) || undefined,
         limit: 1000
       }
 
@@ -83,7 +84,7 @@ export default function TaxReport() {
 
   useEffect(() => {
     fetchTaxReport()
-  }, [filters.dateRangeType])
+  }, [filters.dateRangeType, filters.taxRate])
 
   const handleReset = () => {
     setFilters({
@@ -124,6 +125,7 @@ export default function TaxReport() {
       const params = {
         fromDate: fromDate ? fromDate.toISOString() : undefined,
         toDate: toDate ? toDate.toISOString() : undefined,
+        taxRate: parseFloat(filters.taxRate) || undefined,
       }
 
       const response = await adminAPI.getTaxReportDetail(report.id, params)

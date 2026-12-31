@@ -830,9 +830,9 @@ function RestaurantDetailsContent() {
             </View>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flex: 1, minWidth: 0 }}>
-              <MapPin size={16} color={body} />
-              <Text numberOfLines={1} style={{ fontSize: 14, color: body, flexShrink: 1 }}>
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 4, flex: 1, minWidth: 0 }}>
+              <MapPin size={16} color={body} style={{ marginTop: 2 }} />
+              <Text style={{ fontSize: 14, color: body, flexShrink: 1 }}>
                 {restaurant.distance || "1.2 km"} | {restaurant.location || "Location"}
               </Text>
             </View>
@@ -970,7 +970,7 @@ function RestaurantDetailsContent() {
                 {filters.vegNonVeg === "veg" ? <X size={12} color={isDark ? tw.gray400 : tw.gray600} /> : null}
               </Pressable>
             ) : null}
-            {vegModeOption !== "pure-veg" && !vegMode ? (
+            {vegModeOption !== "pure-veg" && !vegMode && !restaurant.pureVegRestaurant ? (
               <Pressable
                 onPress={() => setFilters((p) => ({ ...p, vegNonVeg: p.vegNonVeg === "non-veg" ? null : "non-veg" }))}
                 style={[
@@ -1189,6 +1189,12 @@ function RestaurantDetailsContent() {
         disabled={shouldShowGrayscale}
         isFavorite={selectedItem ? isDishFavorite(selectedItem.id || selectedItem._id, restaurantKeyId) : false}
         onBookmark={() => selectedItem && handleBookmarkClick(selectedItem)}
+        onShare={() => {
+          if (!selectedItem) return;
+          // The share dialog opens once the item sheet has closed (two modals cannot stack reliably).
+          setShowItemDetail(false);
+          openShareModal(dishSharePayload(selectedItem), true);
+        }}
         onDecrement={(e) => !shouldShowGrayscale && updateItemQuantity(selectedItem, Math.max(0, selectedQty - 1), e, selectedVariant, selectedPicks)}
         onIncrement={(e) => !shouldShowGrayscale && updateItemQuantity(selectedItem, selectedQty + 1, e, selectedVariant, selectedPicks)}
         onAddItem={(e) => {
@@ -1205,6 +1211,7 @@ function RestaurantDetailsContent() {
         setFilters={setFilters}
         vegMode={vegMode}
         vegModeOption={vegModeOption}
+        pureVegRestaurant={restaurant.pureVegRestaurant}
         activeFilterCount={activeFilterCount}
       />
       <OffersSheet visible={showOffersSheet} onClose={() => setShowOffersSheet(false)} restaurant={restaurant} />

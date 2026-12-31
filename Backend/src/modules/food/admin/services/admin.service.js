@@ -1,4 +1,5 @@
 import { splitOrderEarnings } from '../../orders/services/orderEarnings.js';
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import { ValidationError } from '../../../../core/auth/errors.js';
 import { FoodRestaurant } from '../../restaurant/models/restaurant.model.js';
@@ -11,14 +12,14 @@ import { FoodItem } from '../models/food.model.js';
 import { FoodOffer } from '../models/offer.model.js';
 import { FoodOfferUsage } from '../models/offerUsage.model.js';
 import { DeliveryBonusTransaction } from '../models/deliveryBonusTransaction.model.js';
-import { FoodEarningAddon } from '../models/earningAddon.model.js';
+import { FoodEarningAddon, offerDay, offerWindow } from '../models/earningAddon.model.js';
 import { FoodEarningAddonHistory } from '../models/earningAddonHistory.model.js';
 import { FoodRestaurantCommission } from '../models/restaurantCommission.model.js';
 import { FoodDeliveryCommissionRule } from '../models/deliveryCommissionRule.model.js';
 import { FoodFeeSettings } from '../models/feeSettings.model.js';
 import { FeedbackExperience } from '../models/feedbackExperience.model.js';
 import { FoodUser } from '../../../../core/users/user.model.js';
-import { FoodAdmin } from '../../../../core/admin/admin.model.js';
+import { FoodAdmin, isValidSubAdminPassword, SUB_ADMIN_PASSWORD_RULE } from '../../../../core/admin/admin.model.js';
 import { FoodRefreshToken } from '../../../../core/refreshTokens/refreshToken.model.js';
 import { FoodDeliveryCashLimit } from '../models/deliveryCashLimit.model.js';
 import { FoodDeliveryEmergencyHelp } from '../models/deliveryEmergencyHelp.model.js';
@@ -242,7 +243,7 @@ export async function globalSearch(query = '') {
         id: i._id,
         type: 'Product',
         title: i.name,
-        description: `Price: â‚¹${i.price}`,
+        description: `Price: \u20B9${i.price}`,
         path: `/admin/food/foods?productId=${i._id}`
     }));
 
@@ -258,11 +259,47 @@ export async function globalSearch(query = '') {
         id: a._id,
         type: 'Addon',
         title: a.name,
-        description: `Price: â‚¹${a.price}`,
+        description: `Price: \u20B9${a.price}`,
         path: `/admin/food/addons`
     }));
 
     return results;
+}
+
+// Tells the customer the admin replied to their complaint: an inbox row plus a push. Only for a
+// new or changed reply. Never throws, so it cannot fail the admin's save.
+async function notifyComplaintReply(ticket, previousResponse) {
+    const reply = String(ticket?.adminResponse || '').trim();
+    if (!ticket?.userId || !reply || reply === String(previousResponse || '').trim()) return;
+
+    const title = 'Reply to your complaint';
+    const message = reply.length > 180 ? `${reply.slice(0, 177)}...` : reply;
+    const link = '/food/user/profile/support';
+    const data = { type: 'support_reply', ticketId: String(ticket._id), link };
+    try {
+        const { createInboxNotifications } = await import('../../../../core/notifications/notification.service.js');
+        await createInboxNotifications({
+            notifications: [{
+                ownerType: 'USER',
+                ownerId: ticket.userId,
+                title,
+                message,
+                link,
+                category: 'support',
+                source: 'SYSTEM',
+                // The inbox's unique index allows only one row per owner without a broadcastId.
+                broadcastId: new mongoose.Types.ObjectId(),
+                metadata: data
+            }]
+        });
+        const { notifyOwnerSafely } = await import('../../../../core/notifications/firebase.service.js');
+        await notifyOwnerSafely(
+            { ownerType: 'USER', ownerId: ticket.userId },
+            { title, body: message, image: 'https://app.eatiefy.com/logo.png', data }
+        );
+    } catch (error) {
+        console.error('Failed to send complaint reply notification:', error);
+    }
 }
 
 export async function updateRestaurantComplaint(id, updateData) {
@@ -273,6 +310,7 @@ export async function updateRestaurantComplaint(id, updateData) {
     if (updateData.status) update.status = updateData.status;
     if (updateData.adminResponse !== undefined) update.adminResponse = updateData.adminResponse;
 
+    const before = await FoodSupportTicket.findById(id).select('adminResponse').lean();
     const updated = await FoodSupportTicket.findByIdAndUpdate(
         id,
         { $set: update },
@@ -280,6 +318,7 @@ export async function updateRestaurantComplaint(id, updateData) {
     ).lean();
 
     if (!updated) throw new ValidationError('Complaint not found');
+    await notifyComplaintReply(updated, before?.adminResponse);
     return updated;
 }
 
@@ -863,13 +902,8 @@ export async function getTransactionReport(query = {}) {
             }
         });
 
-        const pricingDiscount = Number(pricing.discount || 0);
-        if (restaurantDiscount === 0 && pricingDiscount > 0) {
-            restaurantDiscount = pricingDiscount;
-            originalItemCost = subtotal + pricingDiscount;
-        } else if (originalItemCost === 0) {
-            originalItemCost = subtotal;
-        }
+        // pricing.discount is the coupon; the restaurant's own discount comes only from the item prices.
+        if (originalItemCost === 0) originalItemCost = subtotal;
 
         return {
             id: tx._id,
@@ -881,11 +915,12 @@ export async function getTransactionReport(query = {}) {
             totalItemAmount: subtotal,
             itemSubtotalAfterDiscount: subtotal,
             itemDiscount: restaurantDiscount,
-            couponDiscount: 0, // Placeholder if you add coupon logic
+            couponDiscount: discount,
             referralDiscount: 0, // Placeholder
             discountedAmount: Math.max(0, (pricing.subtotal || 0) - (pricing.discount || 0)),
             vatTax: tx.amounts?.taxAmount || pricing.tax || 0,
             deliveryCharge: pricing.deliveryFee || 0,
+            packagingFee,
             platformFee,
             orderAmount: tx.amounts?.totalCustomerPaid || pricing.total || 0,
             status: displayStatus,
@@ -1167,6 +1202,28 @@ export async function getRestaurantReport(query = {}) {
     return { restaurants, total, page, limit };
 }
 
+/**
+ * Orders don't store the GST rate they were charged at, so the tax report's rate filter redoes the
+ * checkout sum (order-pricing.service.js): round(items x rate + GST on the fees) must equal the tax.
+ * The GST rates on the fees are taken from the current fee settings.
+ */
+async function gstRateMatch(taxRate) {
+    const rate = parseFloat(taxRate);
+    if (!Number.isFinite(rate) || rate <= 0) return {};
+    const fees = await FoodFeeSettings.findOne({ isActive: true }).sort({ createdAt: -1 }).lean();
+    const gstOn = (field, pct) => ({ $multiply: [{ $ifNull: [`$pricing.${field}`, 0] }, (Number(pct) || 0) / 100] });
+    const expectedTax = {
+        $add: [
+            gstOn('subtotal', rate),
+            gstOn('deliveryFee', fees?.gstOnDeliveryFee),
+            gstOn('platformFee', fees?.gstOnPlatformFee),
+            gstOn('packagingFee', fees?.gstOnPackagingFee)
+        ]
+    };
+    // floor(x + 0.5) rounds like the checkout's Math.round
+    return { $expr: { $eq: [{ $floor: { $add: [expectedTax, 0.5] } }, { $ifNull: ['$pricing.tax', 0] }] } };
+}
+
 export async function getTaxReport(query = {}) {
     const { fromDate, toDate, search } = query;
     const match = {
@@ -1181,6 +1238,8 @@ export async function getTaxReport(query = {}) {
         // Search by order ID if provided
         match.orderId = { $regex: search, $options: 'i' };
     }
+
+    Object.assign(match, await gstRateMatch(query.taxRate));
 
     // Aggregate tax by income source (Restaurants, Delivery, Platform)
     // For now, we'll group by Restaurant as the primary income source
@@ -1255,6 +1314,8 @@ export async function getTaxReportDetail(restaurantId, query = {}) {
     if (fromDate && toDate) {
         match.createdAt = { $gte: new Date(fromDate), $lte: new Date(toDate) };
     }
+
+    Object.assign(match, await gstRateMatch(query.taxRate));
 
     const orders = await FoodOrder.find(match)
         .select('orderId pricing createdAt orderStatus')
@@ -1722,7 +1783,9 @@ export async function updateSupportTicket(id, body = {}) {
     }
     if (!Object.keys(set).length) return null;
     const model = source === 'restaurant' ? FoodRestaurantSupportTicket : FoodSupportTicket;
+    const before = await model.findById(id).select('adminResponse').lean();
     const updated = await model.findByIdAndUpdate(id, { $set: set }, { new: true }).lean();
+    if (updated) await notifyComplaintReply(updated, before?.adminResponse);
     return updated || null;
 }
 
@@ -2398,15 +2461,15 @@ export async function getRestaurantById(id) {
                 const daysMap = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
                 const todayName = daysMap[todayIndex];
                 
+                // Closed today: show the first open day's hours. A "Closed" placeholder here
+                // showed as blank times, and saving the edit form wiped the stored hours.
                 const todayTiming = outletTimings[todayName];
-                if (todayTiming && todayTiming.isOpen) {
-                    rest.openingTime = todayTiming.openingTime;
-                    rest.closingTime = todayTiming.closingTime;
-                } else if (todayTiming && !todayTiming.isOpen) {
-                    rest.openingTime = "Closed";
-                    rest.closingTime = "Closed";
+                const shownTiming = todayTiming?.isOpen ? todayTiming : Object.values(outletTimings).find((t) => t?.isOpen);
+                if (shownTiming) {
+                    rest.openingTime = shownTiming.openingTime;
+                    rest.closingTime = shownTiming.closingTime;
                 }
-                
+
                 rest.openDays = Object.keys(outletTimings).filter(day => outletTimings[day]?.isOpen);
             }
         } catch(e) {
@@ -2880,8 +2943,16 @@ export async function getCategories(query) {
         : [];
     const restaurantMap = new Map(restaurants.map((restaurant) => [String(restaurant._id), restaurant]));
 
+    // Zone names for the list; a deleted zone keeps its id
+    const zoneIds = Array.from(new Set(list.map((category) => (category?.zoneId ? String(category.zoneId) : '')).filter(Boolean)));
+    const zones = zoneIds.length
+        ? await FoodZone.find({ _id: { $in: zoneIds } }).select('name zoneName serviceLocation').lean()
+        : [];
+    const zoneMap = new Map(zones.map((zone) => [String(zone._id), zone]));
+
     const hydratedList = list.map((category) => ({
         ...category,
+        zoneId: category?.zoneId ? zoneMap.get(String(category.zoneId)) || category.zoneId : category.zoneId,
         restaurantId: category?.restaurantId ? restaurantMap.get(String(category.restaurantId)) || category.restaurantId : category.restaurantId,
         createdByRestaurantId: category?.createdByRestaurantId ? restaurantMap.get(String(category.createdByRestaurantId)) || category.createdByRestaurantId : category.createdByRestaurantId
     }));
@@ -2929,12 +3000,23 @@ export async function approveCategory(id) {
     if (!doc.createdByRestaurantId && doc.restaurantId) {
         doc.createdByRestaurantId = doc.restaurantId;
     }
+    const wasApproved = doc.approvalStatus === 'approved';
     doc.approvalStatus = 'approved';
     doc.isApproved = true;
     doc.approvedAt = new Date();
     doc.rejectedAt = undefined;
     doc.rejectionReason = '';
     await doc.save();
+    if (!wasApproved) {
+        const { notifyRestaurantSafely } = await import('../../../../core/notifications/notification.service.js');
+        await notifyRestaurantSafely(doc.createdByRestaurantId, {
+            type: 'category_approved',
+            title: 'Category Approved',
+            message: `Your category "${doc.name}" has been approved. You can now add dishes to it.`,
+            link: '/restaurant/menu-categories',
+            data: { categoryId: String(doc._id) }
+        });
+    }
     return doc.toObject();
 }
 
@@ -3656,6 +3738,14 @@ export async function approveRestaurant(id) {
         } catch (e) {
             console.error('Failed to send restaurant approval notification:', e);
         }
+        // Not awaited: a slow mail server must not hold up the admin's approval.
+        import('../../../../utils/email.js')
+            .then(({ sendRestaurantApprovedEmail }) => sendRestaurantApprovedEmail({
+                to: updated.ownerEmail,
+                restaurantName: updated.restaurantName,
+                ownerName: updated.ownerName
+            }))
+            .catch((e) => console.error('Failed to send restaurant approval email:', e));
     }
     return updated;
 }
@@ -4073,7 +4163,7 @@ export async function getDeliveryPartners(query) {
     const { page = 1, limit = 1000, search } = query;
     const filter = { status: 'approved' };
     if (search && typeof search === 'string' && search.trim()) {
-        const term = search.trim();
+        const term = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         filter.$or = [
             { name: { $regex: term, $options: 'i' } },
             { phone: { $regex: term, $options: 'i' } },
@@ -4261,8 +4351,10 @@ export async function getDeliveryEarnings(query = {}) {
     const limit = Math.max(1, Math.min(1000, parseInt(query.limit, 10) || 50));
     const skip = (page - 1) * limit;
 
+    // A rider earns only on delivered orders: cancelled and in-progress ones must not be listed or summed.
     const filter = {
-        'dispatch.deliveryPartnerId': { $ne: null }
+        'dispatch.deliveryPartnerId': { $ne: null },
+        orderStatus: 'delivered'
     };
 
     // Date range filters
@@ -4429,8 +4521,9 @@ export async function getEarningAddons() {
 
     const now = Date.now();
     const earningAddons = list.map((a) => {
-        const start = a.startDate ? new Date(a.startDate).getTime() : 0;
-        const end = a.endDate ? new Date(a.endDate).getTime() : 0;
+        const span = a.startDate && a.endDate ? offerWindow(a) : null;
+        const start = span ? span.from.getTime() : 0;
+        const end = span ? span.to.getTime() : 0;
         const isValid = Boolean(a.status === 'active' && start && end && now >= start && now <= end);
         const isExpired = Boolean(end && now > end);
 
@@ -4483,6 +4576,10 @@ export async function toggleEarningAddonStatus(id, status) {
 }
 
 // ----- Earning Addon History (admin) -----
+// A rider can earn an offer once: the history row and its bonus payment are both keyed on the pair.
+const earningAddonKey = (offerId, deliveryPartnerId) =>
+    crypto.createHash('sha256').update(`${offerId}:${deliveryPartnerId}`).digest('hex').slice(0, 24);
+
 export async function getEarningAddonHistory(query = {}) {
     const { page = 1, limit = 1000, search } = query;
     const filter = {};
@@ -4556,9 +4653,20 @@ export async function getEarningAddonHistory(query = {}) {
 
 export async function creditEarningAddonHistory(historyId, notes) {
     if (!historyId || !mongoose.Types.ObjectId.isValid(historyId)) return null;
-    const doc = await FoodEarningAddonHistory.findById(historyId).populate('offerId');
+    const doc = await FoodEarningAddonHistory.findById(historyId);
     if (!doc) return null;
+    const { offerId, deliveryPartnerId } = doc;
+    await doc.populate('offerId');
     if (doc.status !== 'pending') return doc.toObject();
+
+    // Rows recorded before they were keyed on offer + rider may be doubled: pay only one of them.
+    const alreadyPaid = await FoodEarningAddonHistory.exists({
+        _id: { $ne: doc._id },
+        offerId,
+        deliveryPartnerId,
+        status: 'credited'
+    });
+    if (alreadyPaid) throw new ValidationError('This offer has already been paid to this rider');
 
     const amountToCredit = round2(doc.earningAmount || 0);
     const creditedNotes = typeof notes === 'string' ? notes.trim() : '';
@@ -4577,7 +4685,7 @@ export async function creditEarningAddonHistory(historyId, notes) {
         if (amountToCredit > 0) {
             await DeliveryBonusTransaction.create([{
                 deliveryPartnerId: doc.deliveryPartnerId,
-                transactionId: `ADDON-${doc._id}`,
+                transactionId: `ADDON-${earningAddonKey(offerId, deliveryPartnerId)}`,
                 amount: amountToCredit,
                 reference: `Earning Addon: ${doc.offerId?.title || 'Offer Reward'}`
             }], sessionOpts(session));
@@ -4612,13 +4720,21 @@ export async function creditEarningAddonHistory(historyId, notes) {
 
 export async function cancelEarningAddonHistory(historyId, reason) {
     if (!historyId || !mongoose.Types.ObjectId.isValid(historyId)) return null;
-    const doc = await FoodEarningAddonHistory.findById(historyId).populate('offerId');
+    const doc = await FoodEarningAddonHistory.findById(historyId);
     if (!doc) return null;
+    const { offerId } = doc;
+    await doc.populate('offerId');
     if (doc.status !== 'pending') return doc.toObject();
-    doc.status = 'cancelled';
-    doc.cancelledAt = new Date();
-    doc.cancelReason = typeof reason === 'string' ? reason.trim() : '';
-    await doc.save();
+    const cancelledAt = new Date();
+    const cancelReason = typeof reason === 'string' ? reason.trim() : '';
+    // Only one call can move it out of 'pending', so the redemption slot is given back once.
+    const cancelled = await FoodEarningAddonHistory.findOneAndUpdate(
+        { _id: doc._id, status: 'pending' },
+        { $set: { status: 'cancelled', cancelledAt, cancelReason } }
+    );
+    if (!cancelled) return (await FoodEarningAddonHistory.findById(doc._id).lean()) || doc.toObject();
+    await FoodEarningAddon.updateOne({ _id: offerId, currentRedemptions: { $gt: 0 } }, { $inc: { currentRedemptions: -1 } });
+    Object.assign(doc, { status: 'cancelled', cancelledAt, cancelReason });
 
     try {
         const { notifyOwnerSafely } = await import('../../../../core/notifications/firebase.service.js');
@@ -4642,14 +4758,15 @@ export async function cancelEarningAddonHistory(historyId, reason) {
     return doc.toObject();
 }
 
-export async function checkEarningAddonCompletions(deliveryPartnerId, _force = false, autoCredit = false) {
+export async function checkEarningAddonCompletions(deliveryPartnerId, _force = false, autoCredit = false, at = new Date()) {
     const now = new Date();
-    
-    // Only search for active offers that are currently running.
+
+    // Only the active offers running at `at`: now, or when the order that triggered the check was placed.
+    const day = offerDay(at);
     const activeOffers = await FoodEarningAddon.find({
         status: 'active',
-        startDate: { $lte: now },
-        endDate: { $gte: now }
+        startDate: { $lte: day },
+        endDate: { $gte: day }
     }).lean();
 
     if (activeOffers.length === 0) return { completionsFound: 0 };
@@ -4668,38 +4785,49 @@ export async function checkEarningAddonCompletions(deliveryPartnerId, _force = f
 
     for (const pId of partnerIds) {
         for (const offer of activeOffers) {
-            // Find existing history so we don't grant it twice for the same offer.
-            const existing = await FoodEarningAddonHistory.findOne({
-                deliveryPartnerId: pId,
-                offerId: offer._id,
-                status: { $in: ['pending', 'credited'] }
-            }).lean();
+            // One record per rider per offer, whatever became of it: a rejected one is not raised again.
+            const existing = await FoodEarningAddonHistory.exists({ deliveryPartnerId: pId, offerId: offer._id });
 
             if (existing) continue;
 
             // Count orders delivered by this partner during the offer period.
+            const { from, to } = offerWindow(offer);
             const orderCount = await FoodOrder.countDocuments({
                 'dispatch.deliveryPartnerId': pId,
                 orderStatus: 'delivered',
-                createdAt: { $gte: offer.startDate, $lte: offer.endDate }
+                createdAt: { $gte: from, $lte: to }
             });
 
             if (orderCount >= (offer.requiredOrders || 1)) {
-                // Requirement met!
-                const historyDoc = await FoodEarningAddonHistory.create({
-                    offerId: offer._id,
-                    deliveryPartnerId: pId,
-                    ordersCompleted: orderCount,
-                    ordersRequired: offer.requiredOrders,
-                    earningAmount: offer.earningAmount,
-                    totalEarning: offer.earningAmount,
-                    status: 'pending',
-                    completedAt: now
-                });
-                
-                // Update current redemptions in addon
-                await FoodEarningAddon.findByIdAndUpdate(offer._id, { $inc: { currentRedemptions: 1 } });
-                
+                // Requirement met! Take one of the offer's redemption slots first, if it is capped.
+                const slot = await FoodEarningAddon.findOneAndUpdate(
+                    {
+                        _id: offer._id,
+                        $or: [{ maxRedemptions: null }, { $expr: { $lt: ['$currentRedemptions', '$maxRedemptions'] } }]
+                    },
+                    { $inc: { currentRedemptions: 1 } }
+                );
+                if (!slot) continue;
+
+                let historyDoc;
+                try {
+                    historyDoc = await FoodEarningAddonHistory.create({
+                        _id: earningAddonKey(offer._id, pId),
+                        offerId: offer._id,
+                        deliveryPartnerId: pId,
+                        ordersCompleted: orderCount,
+                        ordersRequired: offer.requiredOrders,
+                        earningAmount: offer.earningAmount,
+                        totalEarning: offer.earningAmount,
+                        status: 'pending',
+                        completedAt: now
+                    });
+                } catch (error) {
+                    await FoodEarningAddon.updateOne({ _id: offer._id }, { $inc: { currentRedemptions: -1 } });
+                    if (error?.code === 11000) continue; // another check recorded it first
+                    throw error;
+                }
+
                 if (autoCredit) {
                     await creditEarningAddonHistory(historyDoc._id, "Auto-credited upon completion");
                 }
@@ -5223,7 +5351,22 @@ export async function updateWithdrawalStatus(id, { status, adminNote, rejectionR
     if (!id || !mongoose.Types.ObjectId.isValid(id)) throw new ValidationError('Invalid withdrawal ID');
 
     // pending -> approved | rejected, exactly once (conditional update)
-    await transitionWithdrawal(FoodRestaurantWithdrawal, id, status, { adminNote, rejectionReason, transactionId });
+    const { withdrawal, applied } = await transitionWithdrawal(FoodRestaurantWithdrawal, id, status, { adminNote, rejectionReason, transactionId });
+
+    // Tell the restaurant, only for the call that changed the request.
+    if (applied) {
+        const approved = withdrawal.status === 'approved';
+        const { notifyRestaurantSafely } = await import('../../../../core/notifications/notification.service.js');
+        await notifyRestaurantSafely(withdrawal.restaurantId, {
+            type: approved ? 'withdrawal_approved' : 'withdrawal_rejected',
+            title: approved ? 'Withdrawal Approved' : 'Withdrawal Rejected',
+            message: approved
+                ? `Your withdrawal request of ₹${withdrawal.amount} has been approved.`
+                : `Your withdrawal request of ₹${withdrawal.amount} was rejected.${withdrawal.rejectionReason ? ` Reason: ${withdrawal.rejectionReason}` : ''}`,
+            link: '/restaurant/withdrawal-history',
+            data: { withdrawalId: String(withdrawal._id), amount: String(withdrawal.amount) }
+        });
+    }
 
     return FoodRestaurantWithdrawal.findById(id).populate('restaurantId', 'restaurantName').lean();
 }
@@ -5250,7 +5393,7 @@ export async function getDeliveryWithdrawals(query = {}) {
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit)
-            .populate('deliveryPartnerId', 'name phone profilePartnerId upiId upiQrCode')
+            .populate('deliveryPartnerId', 'name phone upiId upiQrCode')
             .lean(),
         FoodDeliveryWithdrawal.countDocuments(filter)
     ]);
@@ -5260,7 +5403,8 @@ export async function getDeliveryWithdrawals(query = {}) {
         id: w._id,
         deliveryName: w.deliveryPartnerId?.name || 'N/A',
         deliveryPhone: w.deliveryPartnerId?.phone || 'N/A',
-        deliveryIdString: w.deliveryPartnerId?.profilePartnerId || 'N/A',
+        // Same "DP-xxxxxxxx" id the rider list and profile show.
+        deliveryIdString: w.deliveryPartnerId?._id ? `DP-${String(w.deliveryPartnerId._id).slice(-8).toUpperCase()}` : 'N/A',
         status: w.status.charAt(0).toUpperCase() + w.status.slice(1)
     }));
 
@@ -5272,9 +5416,34 @@ export async function updateDeliveryWithdrawalStatus(id, { status, adminNote, re
 
     // pending -> approved | rejected, exactly once. The rider's balance is derived from approved
     // withdrawals, so approving here is what reduces it — there is no separate wallet to update.
-    await transitionWithdrawal(FoodDeliveryWithdrawal, id, status, { adminNote, rejectionReason, transactionId });
+    const { withdrawal, applied } = await transitionWithdrawal(FoodDeliveryWithdrawal, id, status, { adminNote, rejectionReason, transactionId });
 
-    return FoodDeliveryWithdrawal.findById(id).populate('deliveryPartnerId', 'name phone profilePartnerId').lean();
+    // Tell the rider, only for the call that changed the request.
+    if (applied) {
+        const approved = withdrawal.status === 'approved';
+        try {
+            const { notifyOwnerSafely } = await import('../../../../core/notifications/firebase.service.js');
+            await notifyOwnerSafely(
+                { ownerType: 'DELIVERY_PARTNER', ownerId: withdrawal.deliveryPartnerId },
+                {
+                    title: approved ? 'Withdrawal Approved' : 'Withdrawal Rejected',
+                    body: approved
+                        ? `Your withdrawal request of ₹${withdrawal.amount} has been approved.`
+                        : `Your withdrawal request of ₹${withdrawal.amount} was rejected.${withdrawal.rejectionReason ? ` Reason: ${withdrawal.rejectionReason}` : ''}`,
+                    image: 'https://app.eatiefy.com/logo.png',
+                    data: {
+                        type: approved ? 'withdrawal_approved' : 'withdrawal_rejected',
+                        withdrawalId: String(withdrawal._id),
+                        amount: String(withdrawal.amount)
+                    }
+                }
+            );
+        } catch (e) {
+            console.error('Failed to send withdrawal notification:', e);
+        }
+    }
+
+    return FoodDeliveryWithdrawal.findById(id).populate('deliveryPartnerId', 'name phone').lean();
 }
 
 export async function getDeliveryWallets(query = {}) {
@@ -5360,11 +5529,17 @@ export async function getCashLimitSettlements(query = {}) {
     const skip = (page - 1) * limit;
 
     const filter = {};
-    if (query.search) {
-        // Search by razorpay ID or find partner IDs to search by partner
-        if (query.search.startsWith('pay_')) {
-            filter.razorpayPaymentId = query.search;
-        }
+    const search = String(query.search || '').trim();
+    if (search) {
+        // Rider name or phone (the page's "ID" column), or the Razorpay payment ID
+        const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        const partners = await FoodDeliveryPartner.find({ $or: [{ name: regex }, { phone: regex }] })
+            .select('_id')
+            .lean();
+        filter.$or = [
+            { deliveryPartnerId: { $in: partners.map((p) => p._id) } },
+            { razorpayPaymentId: regex }
+        ];
     }
 
     const [deposits, total] = await Promise.all([
@@ -5699,6 +5874,9 @@ export async function createSubAdmin(data) {
     if (!data.email || !data.password || !data.name) {
         throw new ValidationError('Email, password, and name are required');
     }
+    if (!isValidSubAdminPassword(data.password)) {
+        throw new ValidationError(SUB_ADMIN_PASSWORD_RULE);
+    }
 
     const normalizedEmail = data.email.trim().toLowerCase();
     const existing = await FoodAdmin.findOne({ email: normalizedEmail }).lean();
@@ -5736,6 +5914,9 @@ export async function updateSubAdmin(id, data) {
         subAdmin.isActive = data.isActive;
     }
     if (data.password) {
+        if (!isValidSubAdminPassword(data.password)) {
+            throw new ValidationError(SUB_ADMIN_PASSWORD_RULE);
+        }
         subAdmin.password = data.password;
         subAdmin.visiblePassword = data.password;
     }

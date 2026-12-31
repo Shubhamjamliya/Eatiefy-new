@@ -151,10 +151,17 @@ function UserOrderDetailsScreen() {
   const items = Array.isArray(order.items) ? order.items : [];
   const pricing = order.pricing || {};
   const sendsCutlery = order.sendCutlery !== false;
-  const userName = order.userName || "";
-  const userPhone = order.userPhone || "";
+  // The customer order API sends customerName / customerPhone, not userName / userPhone.
+  const userName =
+    order.customerName || order.userName || order.deliveryAddress?.fullName || order.deliveryAddress?.name || order.userId?.name || "";
+  const userPhone = order.customerPhone || order.userPhone || order.deliveryAddress?.phone || order.userId?.phone || "";
   const paymentMethod = order.payment?.method || "Online";
-  const paymentDate = order.createdAt ? dayjs(order.createdAt).format("D MMMM YYYY [at] h:mm a") : "";
+  // payment.paidAt is recorded when the money is taken. Older orders: cash, doorstep QR and pay-at-pickup
+  // were paid on handover, other paid orders at checkout.
+  const paidOnHandover = ["cash", "razorpay_qr"].includes(order.payment?.method) || order.payment?.payAtPickup;
+  const settled = ["paid", "authorized", "captured", "settled", "refunded"].includes(order.payment?.status);
+  const paidAt = order.payment?.paidAt || (paidOnHandover ? order.deliveredAt : settled ? order.createdAt : null);
+  const paymentDate = paidAt ? dayjs(paidAt).format("D MMMM YYYY [at] h:mm a") : "Not paid yet";
   const addr = order.deliveryAddress || order.address || {};
   const addressText =
     addr.formattedAddress ||
@@ -433,6 +440,12 @@ function UserOrderDetailsScreen() {
                 <Text style={{ fontSize: 14, color: t.sub }}>Platform fee</Text>
                 <Text style={{ fontSize: 14, color: t.value }}>₹{Number(pricing.platformFee || 0).toFixed(2)}</Text>
               </View>
+              {Number(pricing.packagingFee) > 0 ? (
+                <View style={styles.between}>
+                  <Text style={{ fontSize: 14, color: t.sub }}>Packaging fee</Text>
+                  <Text style={{ fontSize: 14, color: t.value }}>₹{Number(pricing.packagingFee).toFixed(2)}</Text>
+                </View>
+              ) : null}
               <View style={[styles.between, styles.paidRow, { borderTopColor: isDark ? "#1e2939" : "#f3f4f6" }]}>
                 <Text style={{ fontSize: 14, fontWeight: "700", color: t.title }}>Paid</Text>
                 <Text style={{ fontSize: 14, fontWeight: "700", color: t.title }}>₹{Number(pricing.total || 0).toFixed(2)}</Text>

@@ -221,7 +221,8 @@ export default function OTP() {
         null,
         referralCode,
         fcmToken,
-        platform
+        platform,
+        localStorage.getItem("userZoneId")
       )
       const data = response?.data?.data || response?.data || {}
 
@@ -320,7 +321,8 @@ export default function OTP() {
         null,
         referralCode,
         deviceToken,
-        activePlatform
+        activePlatform,
+        localStorage.getItem("userZoneId")
       )
       const data = response?.data?.data || response?.data || {}
 

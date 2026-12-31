@@ -3019,6 +3019,7 @@ export default function OrdersMain() {
                                     <div className="flex items-start justify-between">
                                       <p className="text-sm font-medium text-gray-900">
                                         {item.quantity} x {item.name}
+                                        {item.variantName ? ` (${item.variantName})` : ""}
                                       </p>
                                       <p className="text-xs text-gray-600 ml-2">
                                         ₹{item.price * item.quantity}

@@ -83,6 +83,9 @@ export default function SubAdminForm({ subAdmin, onClose }) {
     if (!isEditing && !formData.password) {
       return toast.error("Password is required for new sub admin");
     }
+    if (formData.password && (formData.password.length < 6 || formData.password.length > 8)) {
+      return toast.error("Password must be 6 to 8 characters");
+    }
 
     setLoading(true);
     const payload = {
@@ -212,6 +215,7 @@ export default function SubAdminForm({ subAdmin, onClose }) {
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
+                <p className="mt-1 text-xs text-gray-500">6 to 8 characters</p>
               </div>
 
               <div className="flex items-center gap-3 pt-2">

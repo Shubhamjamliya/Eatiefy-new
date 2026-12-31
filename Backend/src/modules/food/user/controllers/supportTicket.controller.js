@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { FoodSupportTicket } from '../models/supportTicket.model.js';
 import { sendResponse, sendError } from '../../../../utils/response.js';
+import { notifyRestaurantSafely } from '../../../../core/notifications/notification.service.js';
 
 export async function createSupportTicketController(req, res, next) {
     try {
@@ -19,6 +20,7 @@ export async function createSupportTicketController(req, res, next) {
             issueType,
             description
         };
+        let order = null;
         if (type === 'order') {
             if (!body.orderId || !mongoose.Types.ObjectId.isValid(body.orderId)) {
                 return sendError(res, 400, 'orderId required');
@@ -27,8 +29,12 @@ export async function createSupportTicketController(req, res, next) {
             doc.orderId = orderMongoId;
             // Also try to link restaurantId automatically if possible
             const { FoodOrder } = await import('../../../food/orders/models/order.model.js');
-            const order = await FoodOrder.findById(orderMongoId).select('restaurantId').lean();
-            if (order?.restaurantId) {
+            order = await FoodOrder.findById(orderMongoId).select('restaurantId userId order_id').lean();
+            // A customer can only complain about their own order.
+            if (!order || String(order.userId) !== String(userId)) {
+                return sendError(res, 404, 'Order not found');
+            }
+            if (order.restaurantId) {
                 doc.restaurantId = order.restaurantId;
             }
         }
@@ -39,6 +45,16 @@ export async function createSupportTicketController(req, res, next) {
             doc.restaurantId = new mongoose.Types.ObjectId(body.restaurantId);
         }
         const created = await FoodSupportTicket.create(doc);
+        // Tell the restaurant about complaints on its orders (the ones its Feedback screen lists).
+        if (order) {
+            await notifyRestaurantSafely(order.restaurantId, {
+                type: 'restaurant_complaint',
+                title: 'New customer complaint',
+                message: `A customer reported "${issueType.slice(0, 80)}" on order #${order.order_id || order._id}.`,
+                link: '/restaurant/feedback?tab=complaints',
+                data: { ticketId: String(created._id), orderId: String(order._id) }
+            });
+        }
         return sendResponse(res, 201, 'Ticket created', { ticket: created.toObject() });
     } catch (e) {
         next(e);

@@ -34,7 +34,8 @@ export function resolveBackPath(pathname, params = {}) {
   const explicit = cleanBackTo(params.backTo) || cleanBackTo(params.from);
 
   if (p === "/orders/all") return explicit || "/explore";
-  if (/^\/orders\/[^/]+$/.test(p)) return explicit || "/orders/all";
+  // Order details is opened from home, history and the dashboard: go back to whichever it was.
+  if (/^\/orders\/[^/]+$/.test(p)) return explicit || (router.canGoBack() ? null : "/");
 
   if (p === "/notifications") return "/";
   if (p === "/withdrawal-history") return "/hub-finance";
@@ -78,9 +79,11 @@ export function resolveBackPath(pathname, params = {}) {
   return "/";
 }
 
-export function goTo(path) {
+export function goTo(path, from) {
+  // Sibling tabs cannot "dismiss to" each other (the tab navigator ignores it): switch tab.
+  if (TAB_ROOTS.has(path) && TAB_ROOTS.has(from)) router.navigate(path);
   // Pop to the route if it is already in the stack, otherwise replace the current screen.
-  router.dismissTo(path);
+  else router.dismissTo(path);
 }
 
 // Header back arrow for screens whose web version calls useRestaurantBackNavigation().
@@ -91,10 +94,10 @@ export function useAppBack() {
     const target = resolveBackPath(pathname, params);
     if (target === null) {
       if (router.canGoBack()) router.back();
-      else goTo("/");
+      else goTo("/", pathname);
       return;
     }
-    goTo(target);
+    goTo(target, pathname);
   }, [pathname, params]);
 }
 
@@ -140,7 +143,7 @@ export function HardwareBackBinding() {
       const { pathname: path, params: prm } = state.current;
       if (path === "/") return false; // exit the app from the Orders home
       if (TAB_ROOTS.has(path)) {
-        goTo("/");
+        goTo("/", path);
         return true;
       }
       if (STACK_ONLY.test(path)) return false;

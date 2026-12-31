@@ -12,7 +12,9 @@ const PRIMARY = dvColor("text-blue-600", light);
 
 const money = (value) => `₹${Number(value || 0).toFixed(0)}`;
 
-export const displayOrderId = (order) => order?.order_id || order?.displayOrderId || getOrderAcceptId(order) || "Order";
+// Offers carry the readable number as `orderId` (no `order_id`), so it is checked before the database id.
+export const displayOrderId = (order) =>
+  order?.order_id || order?.displayOrderId || order?.orderId || getOrderAcceptId(order) || "Order";
 
 function MapLink({ url }) {
   if (!url) return null;

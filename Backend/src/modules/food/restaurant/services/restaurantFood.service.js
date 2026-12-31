@@ -584,13 +584,18 @@ export async function listPublicApprovedFoods(query = {}) {
         isAvailable: { $ne: false }
     };
 
+    // Veg mode: filtered here so the page limit counts only the dishes the user can see.
+    if (String(query.vegOnly) === 'true') filter.foodType = 'Veg';
+
+    const restaurantFilter = {};
     const zoneIdRaw = String(query.zoneId || '').trim();
     if (zoneIdRaw && mongoose.Types.ObjectId.isValid(zoneIdRaw)) {
-        const zoneRestaurants = await FoodRestaurant.distinct('_id', {
-            zoneId: new mongoose.Types.ObjectId(zoneIdRaw),
-            status: 'approved'
-        });
-        filter.restaurantId = { $in: zoneRestaurants };
+        restaurantFilter.zoneId = new mongoose.Types.ObjectId(zoneIdRaw);
+    }
+    if (String(query.pureVegOnly) === 'true') restaurantFilter.pureVegRestaurant = true;
+    if (Object.keys(restaurantFilter).length) {
+        const matching = await FoodRestaurant.distinct('_id', { ...restaurantFilter, status: 'approved' });
+        filter.restaurantId = { $in: matching };
     }
 
     const maxPrice = Number(query.maxPrice);

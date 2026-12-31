@@ -107,7 +107,9 @@ export default function RestaurantNavbar({
     () => (usable(propLocation) ? propLocation.trim() : restaurantAddress(restaurant)),
     [propLocation, restaurant],
   );
-  const isOnline = storedOnline !== null ? storedOnline : Boolean(restaurant?.isAcceptingOrders);
+  // isOpenNow is false outside today's outlet timings, whatever the accepting-orders switch says.
+  const isOnline =
+    (storedOnline !== null ? storedOnline : Boolean(restaurant?.isAcceptingOrders)) && restaurant?.isOpenNow !== false;
 
   // Global search: debounced getOrders({search}) published to useRestaurantSearch().
   useEffect(() => {
@@ -175,7 +177,7 @@ export default function RestaurantNavbar({
             {!loading ? (
               <View style={styles.subRow}>
                 {location ? <MapPin size={12} color="rgba(255,255,255,0.8)" /> : null}
-                <Text numberOfLines={1} style={styles.sub}>
+                <Text numberOfLines={2} style={styles.sub}>
                   {location || ""}
                   {location && companyName ? " • " : ""}
                   {companyName ? <Text style={styles.company}>{companyName.toUpperCase()}</Text> : ""}

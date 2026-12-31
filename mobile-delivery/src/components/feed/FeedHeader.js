@@ -129,7 +129,7 @@ export default function FeedHeader({
             <AlertTriangle size={16} color={p.red500} />
           </Pressable>
           <Pressable
-            onPress={() => router.push("/help/id-card")}
+            onPress={() => router.push({ pathname: "/help/id-card", params: { backTo: "/" } })}
             accessibilityLabel="ID card"
             style={({ pressed }) => [
               styles.iconBtn,

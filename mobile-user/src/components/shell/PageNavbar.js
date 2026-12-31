@@ -12,6 +12,7 @@ import { useAppSettings } from "../../context/AppSettingsContext";
 import { useCart } from "../../context/CartContext";
 import { useAppLocation } from "../../context/LocationContext";
 import useLatest from "../../hooks/useLatest";
+import { displayAddressLabel } from "../../screens/cart/cartUtils";
 import { useTheme } from "../../theme/ThemeContext";
 import Text from "../ui/Text";
 import { toast } from "../ui/Toast";
@@ -115,8 +116,10 @@ export default function PageNavbar({ textColor = "white", showProfile = false, s
   const areaName = location?.area && location.area.trim() ? location.area.trim() : "Select Location";
   const cityName = location?.city || "Indore";
   const fullAddress = location?.address || location?.formattedAddress || "";
-  const savedAddressLabel =
+  const rawAddressLabel =
     (location?.label && String(location.label).trim()) || (storedLocation?.label && String(storedLocation.label).trim()) || "";
+  // The server stores "Work" as "Office".
+  const savedAddressLabel = rawAddressLabel ? displayAddressLabel(rawAddressLabel) : "";
 
   const displayArea = /^-?\d+(\.\d+)?$/.test(areaName.trim()) ? "Current Location" : areaName;
 

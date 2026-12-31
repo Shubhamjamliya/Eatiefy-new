@@ -1,11 +1,11 @@
 // Port of pages/restaurant/MenuCategoriesPage.jsx (/menu-categories): the restaurant's own
 // categories with approval and diet-scope badges; create, edit, delete and activate/deactivate.
-// Every change goes back to admin approval. A `draftCategoryName` param opens the create form.
+// Edits go back to admin approval (show/hide does not). A `draftCategoryName` param opens the create form.
 import { router, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, BadgeCheck, Check, Clock3, Edit2, Eye, EyeOff, Globe, Plus, Trash2, Upload, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { createCategory, deleteCategory, getAllCategories, updateCategory, uploadMedia } from "../../api";
+import { createCategory, deleteCategory, getAllCategories, getCurrentRestaurant, updateCategory, uploadMedia } from "../../api";
 import ImageSourcePicker from "../../components/auth/onboarding/ImageSourcePicker";
 import { CenterSheet, SelectField, confirmAsync } from "../../components/menu/common";
 import { pal } from "../../components/menu/palette";
@@ -134,6 +134,14 @@ export default function MenuCategoriesScreen() {
   const [imagePreview, setImagePreview] = useState(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPhotoPickerOpen, setIsPhotoPickerOpen] = useState(false);
+  const [pureVeg, setPureVeg] = useState(false);
+
+  // A pure-veg restaurant can only have Veg categories (the server rejects the other scopes).
+  useEffect(() => {
+    getCurrentRestaurant()
+      .then((res) => setPureVeg(res?.data?.restaurant?.pureVegRestaurant === true))
+      .catch(() => {});
+  }, []);
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -238,7 +246,7 @@ export default function MenuCategoriesScreen() {
         image: imageUrl,
         isActive: formData.isActive !== false,
         sortOrder: Number.isFinite(Number(formData.sortOrder)) ? Number(formData.sortOrder) : 0,
-        foodTypeScope: formData.foodTypeScope,
+        foodTypeScope: pureVeg ? "Veg" : formData.foodTypeScope,
       };
       if (editingCategory) {
         await updateCategory(editingCategory._id || editingCategory.id, payload);
@@ -278,7 +286,7 @@ export default function MenuCategoriesScreen() {
     }
     try {
       await updateCategory(category._id || category.id, { isActive: !(category?.isActive !== false) });
-      toast.success("Category updated and sent for admin approval");
+      toast.success(category?.isActive !== false ? "Category deactivated" : "Category activated");
       fetchCategories();
     } catch (error) {
       toast.error(error?.message || "Failed to update category");
@@ -372,8 +380,8 @@ export default function MenuCategoriesScreen() {
           <View>
             <Text style={styles.fieldLabel}>Diet Scope</Text>
             <SelectField
-              value={formData.foodTypeScope}
-              options={SCOPE_OPTIONS}
+              value={pureVeg ? "Veg" : formData.foodTypeScope}
+              options={pureVeg ? SCOPE_OPTIONS.filter((o) => o.value === "Veg") : SCOPE_OPTIONS}
               onChange={(v) => setFormData((prev) => ({ ...prev, foodTypeScope: v }))}
               style={styles.fieldSelect}
               textStyle={{ fontSize: 16 }}
