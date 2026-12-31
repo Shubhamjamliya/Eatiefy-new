@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { getPublicFoods } from "@food/api";
 import OptimizedImage from "@food/components/OptimizedImage";
 import { useCart } from "@food/context/CartContext";
+import { useProfile } from "@food/context/ProfileContext";
 import { isModuleAuthenticated } from "@food/utils/auth";
 
 export default function MealsUnderSection({ config, zoneId }) {
@@ -16,11 +17,19 @@ export default function MealsUnderSection({ config, zoneId }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { addToCart, updateQuantity, getCartItem, cart } = useCart();
+  const { vegMode, vegModeOption } = useProfile();
+  const pureVegOnly = vegMode && vegModeOption === "pure-veg";
 
   useEffect(() => {
     if (!enabled) return undefined;
     let cancelled = false;
-    getPublicFoods({ maxPrice: priceLimit, limit: maxItems, ...(zoneId ? { zoneId } : {}) })
+    getPublicFoods({
+      maxPrice: priceLimit,
+      limit: maxItems,
+      ...(zoneId ? { zoneId } : {}),
+      ...(vegMode ? { vegOnly: true } : {}),
+      ...(pureVegOnly ? { pureVegOnly: true } : {}),
+    })
       .then((data) => {
         if (!cancelled) setFoods(Array.isArray(data?.foods) ? data.foods : []);
       })
@@ -30,7 +39,7 @@ export default function MealsUnderSection({ config, zoneId }) {
     return () => {
       cancelled = true;
     };
-  }, [enabled, priceLimit, maxItems, zoneId]);
+  }, [enabled, priceLimit, maxItems, zoneId, vegMode, pureVegOnly]);
 
   const handleAddToCart = (e, food) => {
     e.preventDefault();

@@ -10,6 +10,7 @@ import { Button } from "@food/components/ui/button"
 import { useLocationSelector } from "@food/components/user/UserLayout"
 import { useAppLocation } from "@food/hooks/useAppLocation"
 import { useCart } from "@food/context/CartContext"
+import { useProfile } from "@food/context/ProfileContext"
 import PageNavbar from "@food/components/user/PageNavbar"
 import offerImage from "@food/assets/offerimage.png"
 import AddToCartAnimation from "@food/components/user/AddToCartAnimation"
@@ -319,6 +320,7 @@ export default function Under250() {
   const [showScanAnimation, setShowScanAnimation] = useState(true)
   const navigate = useNavigate()
   const { addToCart, updateQuantity, removeFromCart, getCartItem, cart } = useCart()
+  const { vegMode, vegModeOption } = useProfile()
   const [showSearch, setShowSearch] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [activeCategory, setActiveCategory] = useState(initialFiltersRef.current.activeCategory)
@@ -493,6 +495,14 @@ export default function Under250() {
       }
     }
 
+    // Veg mode: veg dishes only; "pure-veg" also keeps only pure veg restaurants.
+    if (vegMode) {
+      if (vegModeOption === "pure-veg") filtered = filtered.filter(restaurant => restaurant.pureVegRestaurant)
+      filtered = filtered
+        .map(restaurant => ({ ...restaurant, menuItems: restaurant.menuItems.filter(item => item.isVeg) }))
+        .filter(restaurant => restaurant.menuItems.length > 0)
+    }
+
     // Apply "Under 30 mins" filter
     if (under30MinsFilter) {
       filtered = filtered.filter(restaurant => {
@@ -542,7 +552,7 @@ export default function Under250() {
     }
 
     return filtered
-  }, [under250Restaurants, selectedSort, under30MinsFilter, activeCategory, categories, searchQuery])
+  }, [under250Restaurants, selectedSort, under30MinsFilter, activeCategory, categories, searchQuery, vegMode, vegModeOption])
 
   // Fetch under-50 banner from public API
   useEffect(() => {
@@ -822,6 +832,7 @@ export default function Under250() {
                 distanceInKm,
                 distanceText: restaurant?.distanceText || null,
                 distanceInfo: restaurant?.distanceInfo || null,
+                pureVegRestaurant: restaurant?.pureVegRestaurant === true,
                 discount: restaurant?.discount || 0,
                 itemDiscounts: Array.isArray(restaurant?.itemDiscounts) ? restaurant.itemDiscounts : [],
                 discountRules: Array.isArray(restaurant?.discountRules) ? restaurant.discountRules : [],

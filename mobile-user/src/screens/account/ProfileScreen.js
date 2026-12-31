@@ -2,7 +2,6 @@
 import { router } from "expo-router";
 import {
   ArrowLeft,
-  Bell,
   Bookmark,
   Building2,
   Info,
@@ -23,7 +22,7 @@ import {
 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { deleteAccount, getReferralStats, getWallet, sendTestNotification } from "../../api";
+import { deleteAccount, getReferralStats, getWallet } from "../../api";
 import AccountDialog, { DialogHeaderBlock } from "../../components/account/AccountDialog";
 import ChoiceOption from "../../components/account/ChoiceOption";
 import ProfileRow, { Chevron, IconChip, ProfileCard, rowLabelColor } from "../../components/account/ProfileRow";
@@ -129,7 +128,6 @@ export default function ProfileScreen() {
   const [deleteStep, setDeleteStep] = useState(1);
   const [deleteCaptcha, setDeleteCaptcha] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isTestingNotification, setIsTestingNotification] = useState(false);
   const loggingOutRef = useRef(false);
 
   const avatarInitial =
@@ -220,26 +218,6 @@ export default function ProfileScreen() {
       toast.error(err?.message || "Failed to delete account. Please try again.");
     } finally {
       setIsDeleting(false);
-    }
-  };
-
-  const handleTestNotification = async () => {
-    if (isTestingNotification) return;
-    setIsTestingNotification(true);
-    try {
-      const response = await sendTestNotification("mobile");
-      const details = response?.data || {};
-      const successCount = details?.successCount || 0;
-      const failureCount = details?.failureCount || 0;
-      if (successCount > 0) {
-        toast.success(`Test sent! Delivered: ${successCount}, Failed: ${failureCount}`);
-      } else {
-        toast.error(`Test failed to deliver. Delivered: 0, Failed: ${failureCount}`);
-      }
-    } catch (err) {
-      toast.error(err?.message || "Failed to send test notification");
-    } finally {
-      setIsTestingNotification(false);
     }
   };
 
@@ -413,22 +391,6 @@ export default function ProfileScreen() {
               label="Report a safety emergency"
               onPress={() => router.push("/profile/report-safety-emergency")}
             />
-
-            <ProfileCard onPress={handleTestNotification}>
-              <View style={styles.rowBetween}>
-                <View style={styles.rowGap12}>
-                  <View style={[styles.chip, { backgroundColor: isDark ? "rgba(30,58,138,0.2)" : tw.blue50 }]}>
-                    <Pulse active={isTestingNotification}>
-                      <Bell size={20} color="#2b7fff" />
-                    </Pulse>
-                  </View>
-                  <Text style={[styles.rowLabel, { color: labelColor }]}>
-                    {isTestingNotification ? "Sending test..." : "Test Notification"}
-                  </Text>
-                </View>
-                <Chevron />
-              </View>
-            </ProfileCard>
 
             <ProfileCard onPress={() => !isLoggingOut && setLogoutConfirmOpen(true)}>
               <View style={styles.rowBetween}>

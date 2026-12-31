@@ -24,9 +24,10 @@ export default function RestaurantPayouts() {
     totalRevenue: 0,
     totalPayout: 0,
     totalCommission: 0,
-    totalGst: 0,
-    totalDeliveryFee: 0,
-    totalPlatformFee: 0,
+    totalGstOnItem: 0,
+    totalGstOnCommission: 0,
+    totalTcs: 0,
+    totalGatewayFee: 0,
     totalPaid: 0,
     totalRemaining: 0,
   })
@@ -369,18 +370,18 @@ export default function RestaurantPayouts() {
           {/* Card 4: Other Charges */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
             <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Other Charges</span>
+              <span className="text-xs font-semibold uppercase tracking-wider">Taxes &amp; Fees</span>
               <FileText className="w-4 h-4 text-slate-400" />
             </div>
             {loadingSummary ? (
               <Loader2 className="w-5 h-5 animate-spin text-blue-600 my-1" />
             ) : (
               <div className="text-xl font-bold text-slate-900">
-                {formatCurrency(summary.totalGst + summary.totalDeliveryFee + summary.totalPlatformFee)}
+                {formatCurrency(summary.totalTcs + summary.totalGstOnItem + summary.totalGstOnCommission + summary.totalGatewayFee)}
               </div>
             )}
             <p className="text-[11px] text-slate-500 mt-1">
-              GST: {formatCurrency(summary.totalGst)}
+              TCS {formatCurrency(summary.totalTcs)} · GST on items {formatCurrency(summary.totalGstOnItem)} · GST on commission {formatCurrency(summary.totalGstOnCommission)} · Gateway {formatCurrency(summary.totalGatewayFee)}
             </p>
           </div>
 
@@ -436,9 +437,10 @@ export default function RestaurantPayouts() {
                     <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">Item Amount</th>
                     <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">Packaging Fee</th>
                     <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">Commission</th>
-                    <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">GST</th>
-                    <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">Delivery Fee</th>
-                    <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">Platform Fee</th>
+                    <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">GST on Items</th>
+                    <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">GST on Commission</th>
+                    <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">TCS</th>
+                    <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-700 uppercase tracking-wider">Gateway Fee</th>
                     <th className="px-4 py-3.5 text-right text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Payout Amount</th>
                     <th className="px-4 py-3.5 text-left text-[11px] font-bold text-slate-700 uppercase tracking-wider">Delivered Date</th>
                   </tr>
@@ -446,7 +448,7 @@ export default function RestaurantPayouts() {
                 <tbody className="bg-white divide-y divide-slate-100 text-sm">
                   {orders.length === 0 ? (
                     <tr>
-                      <td colSpan={12} className="px-6 py-16 text-center">
+                      <td colSpan={13} className="px-6 py-16 text-center">
                         <div className="flex flex-col items-center justify-center">
                           <FileText className="w-12 h-12 text-slate-300 mb-3" />
                           <p className="text-base font-semibold text-slate-700">No Orders Found</p>
@@ -473,9 +475,10 @@ export default function RestaurantPayouts() {
                         <td className="px-4 py-3.5 text-right font-medium text-slate-800">{formatCurrency(o.itemAmount)}</td>
                         <td className="px-4 py-3.5 text-right text-slate-600">{formatCurrency(o.packagingFee)}</td>
                         <td className="px-4 py-3.5 text-right font-medium text-blue-600">-{formatCurrency(o.commission)}</td>
-                        <td className="px-4 py-3.5 text-right text-slate-600">{formatCurrency(o.gst)}</td>
-                        <td className="px-4 py-3.5 text-right text-slate-600">{formatCurrency(o.deliveryFee)}</td>
-                        <td className="px-4 py-3.5 text-right text-slate-600">{formatCurrency(o.platformFee)}</td>
+                        <td className="px-4 py-3.5 text-right text-slate-600">-{formatCurrency(o.gstOnItem)}</td>
+                        <td className="px-4 py-3.5 text-right text-slate-600">-{formatCurrency(o.gstOnCommission)}</td>
+                        <td className="px-4 py-3.5 text-right text-slate-600">-{formatCurrency(o.tcs)}</td>
+                        <td className="px-4 py-3.5 text-right text-slate-600">-{formatCurrency(o.gatewayFee)}</td>
                         <td className="px-4 py-3.5 text-right font-bold text-emerald-700">{formatCurrency(o.payoutAmount)}</td>
                         <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">{formatDate(o.dateTime)}</td>
                       </tr>
