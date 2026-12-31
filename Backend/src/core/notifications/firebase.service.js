@@ -184,6 +184,9 @@ const buildMessagePayload = (payload = {}, token) => {
     // Always include the text in data so the frontend can retrieve it even if 'notification' block is stripped or missing
     if (!data.title) data.title = notification.title;
     if (!data.body) data.body = notification.body;
+    // Browsers that allowed notifications on eatiefy.com still run that site's push worker. It takes
+    // its icon from data.icon only, and draws the old logo when there is none.
+    if (!data.icon) data.icon = 'https://app.eatiefy.com/logo.png';
 
     message.data = data;
 

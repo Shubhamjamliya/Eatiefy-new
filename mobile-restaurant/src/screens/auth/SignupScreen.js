@@ -243,6 +243,8 @@ const styles = StyleSheet.create({
     height: 44,
     paddingLeft: 36,
     paddingRight: 12,
+    // Android's default vertical padding clips the typed text in this 44px box.
+    paddingVertical: 0,
     borderWidth: 1,
     borderColor: tw.gray300,
     borderRadius: radius.md,
