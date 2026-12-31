@@ -105,12 +105,12 @@ export async function getPayoutSummary(query = {}) {
                             vars: { t: { $arrayElemAt: ['$tx', 0] } },
                             in: {
                                 $cond: [
-                                    { $ne: [{ $type: '$t.amounts.restaurantShare' }, 'missing'] },
-                                    '$t.amounts.restaurantShare',
+                                    { $ne: [{ $type: '$$t.amounts.restaurantShare' }, 'missing'] },
+                                    '$$t.amounts.restaurantShare',
                                     {
                                         $max: [0, {
                                             $subtract: [
-                                                { $add: [{ $ifNull: ['$pricing.subtotal', 0] }, { $ifNull: ['$pricing.packagingFee', 0] }] },
+                                                { $add: [{ $ifNull: ['$pricing.baseSubtotal', { $ifNull: ['$pricing.subtotal', 0] }] }, { $ifNull: ['$pricing.packagingFee', 0] }] },
                                                 { $ifNull: ['$pricing.restaurantCommission', 0] }
                                             ]
                                         }]
@@ -213,7 +213,8 @@ export async function getPayoutOrders(query = {}) {
     const data = orders.map((o, idx) => {
         const items = Array.isArray(o.items) ? o.items : [];
         const itemName = items.map(it => it.name).filter(Boolean).join(', ') || 'N/A';
-        const subtotal = Number(o.pricing?.subtotal || 0);
+        // The restaurant's own food value (the platform's price markup is not paid out).
+        const subtotal = Number(o.pricing?.baseSubtotal ?? o.pricing?.subtotal ?? 0);
         const packagingFee = Number(o.pricing?.packagingFee || 0);
         const commission = Number(o.pricing?.restaurantCommission || 0);
         const gst = Number(o.pricing?.tax || o.pricing?.gstAmount || 0) + Number(o.pricing?.additionalChargesGst || 0);
@@ -301,7 +302,8 @@ export async function getPayoutPdfData(query = {}) {
     const formattedOrders = orders.map((o, idx) => {
         const items = Array.isArray(o.items) ? o.items : [];
         const itemName = items.map(it => it.name).filter(Boolean).join(', ') || 'N/A';
-        const subtotal = Number(o.pricing?.subtotal || 0);
+        // The restaurant's own food value (the platform's price markup is not paid out).
+        const subtotal = Number(o.pricing?.baseSubtotal ?? o.pricing?.subtotal ?? 0);
         const packagingFee = Number(o.pricing?.packagingFee || 0);
         const commission = Number(o.pricing?.restaurantCommission || 0);
         const total = Number(o.pricing?.total || 0);

@@ -607,6 +607,11 @@ export const adminAPI = {
 
   /** Restaurant commissions */
   getRestaurantCommissionBootstrap: () => adminClient.get("/food/admin/restaurant-commissions/bootstrap"),
+  getPriceMarkups: () => adminClient.get("/food/admin/price-markups"),
+  getPriceMarkupDishes: (restaurantId) => adminClient.get("/food/admin/price-markups/dishes", { params: { restaurantId } }),
+  savePriceMarkup: (body) => adminClient.post("/food/admin/price-markups", body),
+  setPriceMarkupStatus: (id, status) => adminClient.patch(`/food/admin/price-markups/${id}/status`, { status }),
+  deletePriceMarkup: (id) => adminClient.delete(`/food/admin/price-markups/${id}`),
   updateGlobalRestaurantCommissionSettings: (body = {}) => adminClient.post("/food/admin/restaurant-commissions/global", body),
   getRestaurantCommissions: (params = {}) => adminClient.get("/food/admin/restaurant-commissions", { params }),
   getRestaurantCommissionById: (id) => adminClient.get(`/food/admin/restaurant-commissions/${String(id)}`),

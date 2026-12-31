@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import mongoSanitize from 'mongo-sanitize';
 import xssClean from 'xss-clean';
 import routes from './routes/index.js';
+import { hideMarkupInResponses } from './modules/food/orders/services/markupVisibility.js';
 import errorHandler from './middleware/errorHandler.js';
 import { apiRateLimiter } from './middleware/rateLimit.js';
 import { responseTimeLogger } from './middleware/responseTimeLogger.js';
@@ -134,6 +135,9 @@ app.use((req, res, next) => {
     }
     next();
 });
+
+// Restaurants, riders and customers never receive the platform's price markup split.
+app.use(hideMarkupInResponses);
 
 // API Routes (supports both /api/v1/... and /v1/... paths)
 app.use('/api', routes);

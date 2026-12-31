@@ -63,7 +63,8 @@ export async function deleteRestaurantAccount(userId) {
             {
                 $group: {
                     _id: null,
-                    totalAmount: { $sum: { $ifNull: ['$pricing.total', 0] } },
+                    // Without the platform's price markup: what this restaurant actually sold.
+                    totalAmount: { $sum: { $subtract: [{ $ifNull: ['$pricing.total', 0] }, { $ifNull: ['$pricing.markupTotal', 0] }] } },
                     count: { $sum: 1 }
                 }
             }

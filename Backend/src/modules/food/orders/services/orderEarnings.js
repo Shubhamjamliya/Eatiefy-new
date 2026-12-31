@@ -7,7 +7,7 @@ const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
  *
  * - restaurantShare: subtotal + packaging - commission - GST on item / commission - gateway fee - TCS
  *   (the ledger value from the order's transaction wins when it is passed in).
- * - platformEarning: delivery fee + platform fee + restaurant commission - rider pay.
+ * - platformEarning: price markup + delivery fee + platform fee + restaurant commission - rider pay.
  * - couponCost: coupon discount funded by the platform.
  * - adminEarning: platformEarning - couponCost.
  * - taxes: GST from the customer, GST on item / commission and TCS - owed to the government.
@@ -20,10 +20,10 @@ export function splitOrderEarnings(order, restaurantShareOverride = null) {
         ? num(restaurantShareOverride)
         : Math.max(
             0,
-            num(p.subtotal) + num(p.packagingFee) - num(p.restaurantCommission) - num(p.gstOnItem)
+            num(p.baseSubtotal ?? p.subtotal) + num(p.packagingFee) - num(p.restaurantCommission) - num(p.gstOnItem)
                 - num(p.gstOnCommission) - num(p.paymentGatewayFee) - num(p.tcs)
         );
-    const platformEarning = num(p.deliveryFee) + num(p.platformFee) + num(p.restaurantCommission) - riderShare;
+    const platformEarning = num(p.markupTotal) + num(p.deliveryFee) + num(p.platformFee) + num(p.restaurantCommission) - riderShare;
     const couponCost = Math.max(0, num(p.discount));
     const taxes = {
         gstFromCustomer: round2(num(p.tax)),

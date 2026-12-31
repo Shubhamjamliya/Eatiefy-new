@@ -203,6 +203,7 @@ export default function AdminEarning() {
               <div className="bg-white rounded-xl border border-slate-200 p-5">
                 <h2 className="text-base font-semibold text-slate-900 mb-1">Income</h2>
                 <BreakdownRow label="Restaurant commission" hint="Commission on delivered orders" value={income.commission} />
+                <BreakdownRow label="Price markup" hint="Added on top of restaurant menu prices" value={income.priceMarkup} />
                 <BreakdownRow label="Platform fee" hint="Fee charged to customers" value={income.platformFee} />
                 <BreakdownRow label="Delivery fee collected" hint="Before paying delivery partners" value={income.deliveryFee} />
                 <BreakdownRow label="Taxes collected" hint="GST / tax charged on orders" value={income.taxes} />
@@ -276,6 +277,7 @@ export default function AdminEarning() {
                         ["Restaurant", "left"],
                         ["Order value", "right"],
                         ["Commission", "right"],
+                        ["Markup", "right"],
                         ["Platform fee", "right"],
                         ["Delivery fee", "right"],
                         ["Taxes", "right"],
@@ -315,6 +317,7 @@ export default function AdminEarning() {
                           <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{row.restaurant}</td>
                           <td className="px-4 py-3 text-right text-slate-700">{formatCurrency(row.orderValue)}</td>
                           <td className="px-4 py-3 text-right text-slate-700">{formatCurrency(row.commission)}</td>
+                          <td className="px-4 py-3 text-right text-slate-700">{formatCurrency(row.priceMarkup)}</td>
                           <td className="px-4 py-3 text-right text-slate-700">{formatCurrency(row.platformFee)}</td>
                           <td className="px-4 py-3 text-right text-slate-700">{formatCurrency(row.deliveryFee)}</td>
                           <td className="px-4 py-3 text-right text-slate-700">{formatCurrency(row.taxes)}</td>

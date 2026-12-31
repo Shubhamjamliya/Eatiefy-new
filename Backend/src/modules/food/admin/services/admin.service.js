@@ -2494,7 +2494,7 @@ export async function getRestaurantAnalytics(restaurantId) {
     // 5) Restaurant commission percent
     const commissionType = commissionDoc?.defaultCommission?.type || 'percentage';
     const commissionValue = Number(commissionDoc?.defaultCommission?.value || 0) || 0;
-    const completedSubtotal = sum(completedTx, (tx) => tx?.pricing?.subtotal ?? tx?.orderId?.pricing?.subtotal);
+    const completedSubtotal = sum(completedTx, (tx) => tx?.pricing?.baseSubtotal ?? tx?.pricing?.subtotal ?? tx?.orderId?.pricing?.subtotal);
     const computedCommissionPercent =
         commissionType === 'percentage'
             ? commissionValue

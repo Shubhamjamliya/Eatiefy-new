@@ -16,6 +16,7 @@ import * as restaurantDelayAlertController from '../controllers/restaurantDelayA
 import * as payoutsController from '../controllers/payouts.controller.js';
 import * as dailySalesController from '../controllers/dailySales.controller.js';
 import * as restaurantMoneyController from '../controllers/restaurantMoney.controller.js';
+import * as pricingRuleController from '../controllers/pricingRule.controller.js';
 import * as customizationSettingsController from '../controllers/customizationSettings.controller.js';
 import { upload } from '../../../../middleware/upload.js';
 import menuBulkRoutes from './menuBulk.routes.js';
@@ -125,6 +126,13 @@ router.patch('/restaurants/:id/approve', adminController.approveRestaurant);
 router.patch('/restaurants/:id/reject', adminController.rejectRestaurant);
 router.patch('/restaurants/:id/zone-rank', adminController.updateRestaurantZoneRank);
 router.delete('/restaurants/:id', adminController.deleteRestaurant);
+
+// ----- Price Markup (added on top of menu prices for customers) -----
+router.get('/price-markups', pricingRuleController.listPriceMarkups);
+router.get('/price-markups/dishes', pricingRuleController.listPriceMarkupDishes);
+router.post('/price-markups', pricingRuleController.savePriceMarkup);
+router.patch('/price-markups/:id/status', pricingRuleController.setPriceMarkupStatus);
+router.delete('/price-markups/:id', pricingRuleController.deletePriceMarkup);
 
 // ----- Restaurant Commission -----
 router.get('/restaurant-commissions/bootstrap', adminController.getRestaurantCommissionBootstrap);

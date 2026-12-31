@@ -15,6 +15,7 @@ import Promocode from '../../../../models/Promocode.js';
 import { upsertOutletTimingsForRestaurant } from './outletTimings.service.js';
 import { getDrivingDistances } from '../../../../services/googleMaps.service.js';
 import { parseQueryLimit, parseQueryPage } from '../../../../utils/helpers.js';
+import { getMarkupResolver, markupFood, markupFoods } from '../../admin/services/priceMarkup.service.js';
 
 const normalizeName = (value) =>
     String(value || '')
@@ -274,7 +275,7 @@ const populateRecommendedItems = async (restaurants = []) => {
             .select('name price variants extras image foodType isRecommended restaurantId')
             .lean();
 
-        for (const item of items) {
+        for (const item of await markupFoods(items)) {
             const rId = String(item.restaurantId);
             if (!map.has(rId)) {
                 map.set(rId, []);
@@ -352,25 +353,29 @@ const populatePreviewItems = async (restaurants = []) => {
             { $project: { items: { $slice: ['$items', PREVIEW_ITEMS_PER_RESTAURANT] } } }
         ]);
 
+        const resolveMarkup = await getMarkupResolver(restaurantIds);
+
         for (const group of grouped) {
             map.set(
                 String(group._id),
-                (group.items || []).map((item) => ({
-                    id: item._id,
-                    _id: item._id,
-                    name: item.name,
-                    price: getFoodDisplayPrice(item),
-                    // Sizes / options: the home card asks which one to add (same ids as the restaurant page).
-                    hasVariants: Array.isArray(item.variants) && item.variants.length > 0,
-                    variants: (Array.isArray(item.variants) ? item.variants : [])
-                        .map((v) => ({ id: String(v._id || v.id || ''), name: String(v.name || '').trim(), price: Number(v.price) }))
-                        .filter((v) => v.id && v.name && Number.isFinite(v.price) && v.price > 0),
-                    extras: serializeFoodExtras(item.extras),
-                    priceOnOtherPlatforms: Number(item.priceOnOtherPlatforms) || null,
-                    foodType: item.foodType === 'Veg' ? 'Veg' : 'Non-Veg',
-                    image: resolveStoredUploadPath(item.image || ''),
-                    isRecommended: item.isRecommended === true
-                }))
+                (group.items || [])
+                    .map((item) => (resolveMarkup ? markupFood(item, resolveMarkup(item._id, group._id)) : item))
+                    .map((item) => ({
+                        id: item._id,
+                        _id: item._id,
+                        name: item.name,
+                        price: getFoodDisplayPrice(item),
+                        // Sizes / options: the home card asks which one to add (same ids as the restaurant page).
+                        hasVariants: Array.isArray(item.variants) && item.variants.length > 0,
+                        variants: (Array.isArray(item.variants) ? item.variants : [])
+                            .map((v) => ({ id: String(v._id || v.id || ''), name: String(v.name || '').trim(), price: Number(v.price) }))
+                            .filter((v) => v.id && v.name && Number.isFinite(v.price) && v.price > 0),
+                        extras: serializeFoodExtras(item.extras),
+                        priceOnOtherPlatforms: Number(item.priceOnOtherPlatforms) || null,
+                        foodType: item.foodType === 'Veg' ? 'Veg' : 'Non-Veg',
+                        image: resolveStoredUploadPath(item.image || ''),
+                        isRecommended: item.isRecommended === true
+                    }))
             );
         }
     } catch (err) {
@@ -1788,9 +1793,9 @@ export const listApprovedRestaurants = async (query = {}) => {
             if (allItemIds.length > 0) {
                 const { FoodItem } = await import('../../admin/models/food.model.js');
                 const { getFoodDisplayPrice } = await import('../../admin/services/foodVariant.service.js');
-                const itemDocs = await FoodItem.find({ _id: { $in: allItemIds } }).select('name price variants priceOnOtherPlatforms').lean();
+                const itemDocs = await FoodItem.find({ _id: { $in: allItemIds } }).select('name price variants priceOnOtherPlatforms restaurantId').lean();
                 const itemMap = new Map();
-                itemDocs.forEach(item => {
+                (await markupFoods(itemDocs)).forEach(item => {
                     itemMap.set(String(item._id), item);
                 });
 
@@ -1925,9 +1930,9 @@ export const listApprovedRestaurants = async (query = {}) => {
         if (allItemIds.length > 0) {
             const { FoodItem } = await import('../../admin/models/food.model.js');
             const { getFoodDisplayPrice } = await import('../../admin/services/foodVariant.service.js');
-            const itemDocs = await FoodItem.find({ _id: { $in: allItemIds } }).select('name price variants priceOnOtherPlatforms').lean();
+            const itemDocs = await FoodItem.find({ _id: { $in: allItemIds } }).select('name price variants priceOnOtherPlatforms restaurantId').lean();
             const itemMap = new Map();
-            itemDocs.forEach(item => {
+            (await markupFoods(itemDocs)).forEach(item => {
                 itemMap.set(String(item._id), item);
             });
 

@@ -2,6 +2,7 @@ import { FoodRestaurant } from '../../restaurant/models/restaurant.model.js';
 import { FoodItem } from '../../admin/models/food.model.js';
 import { FoodCategory } from '../../admin/models/category.model.js';
 import { getDrivingDistances } from '../../../../services/googleMaps.service.js';
+import { markupFoods } from '../../admin/services/priceMarkup.service.js';
 import mongoose from 'mongoose';
 
 /**
@@ -102,10 +103,10 @@ export const searchUnified = async (query = {}, options = {}) => {
         }
         if (isVeg === 'true') foodFilters.foodType = 'Veg';
         
-        const matchedFoods = await FoodItem.find({
+        const matchedFoods = await markupFoods(await FoodItem.find({
             ...foodFilters,
             name: { $regex: regex }
-        }).limit(limit * 5).lean();
+        }).limit(limit * 5).lean());
 
         const foodRestaurantIds = matchedFoods.map(f => f.restaurantId.toString());
         
@@ -166,7 +167,7 @@ export const searchUnified = async (query = {}, options = {}) => {
             };
             if (isVeg === 'true') foodFilters.foodType = 'Veg';
             
-            const matchedFoods = await FoodItem.find(foodFilters).limit(limit * 5).lean();
+            const matchedFoods = await markupFoods(await FoodItem.find(foodFilters).limit(limit * 5).lean());
             
             matchedFoods.forEach(f => {
                 const rest = allMatching.find(r => r._id.toString() === f.restaurantId.toString());

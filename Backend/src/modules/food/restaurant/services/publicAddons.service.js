@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { ValidationError } from '../../../../core/auth/errors.js';
 import { FoodRestaurant } from '../models/restaurant.model.js';
 import { FoodAddon } from '../models/foodAddon.model.js';
+import { getMarkupResolver, markupPrice } from '../../admin/services/priceMarkup.service.js';
 
 export async function getPublicApprovedRestaurantAddons(restaurantIdOrSlug) {
     const value = String(restaurantIdOrSlug || '').trim();
@@ -34,6 +35,12 @@ export async function getPublicApprovedRestaurantAddons(restaurantIdOrSlug) {
         .select('_id published')
         .lean();
 
+    const resolveMarkup = await getMarkupResolver([restaurant._id]);
+    const priceOf = (addon) => {
+        const price = Number(addon.published.price) || 0;
+        return resolveMarkup ? markupPrice(price, resolveMarkup(addon._id, restaurant._id)) : price;
+    };
+
     return (addons || [])
         .filter((a) => a && a.published)
         .map((a) => {
@@ -43,7 +50,7 @@ export async function getPublicApprovedRestaurantAddons(restaurantIdOrSlug) {
                 _id: a._id,
                 name: p.name || '',
                 description: p.description || '',
-                price: Number(p.price) || 0,
+                price: priceOf(a),
                 image: p.image || '',
                 images: Array.isArray(p.images) ? p.images : []
             };

@@ -5,6 +5,7 @@ import { FoodItem } from '../../admin/models/food.model.js';
 import { FoodCategory } from '../../admin/models/category.model.js';
 import { serializeFoodExtras } from '../../admin/services/foodExtra.service.js';
 import { getFoodDisplayPrice, serializeFoodVariants } from '../../admin/services/foodVariant.service.js';
+import { markupFoods } from '../../admin/services/priceMarkup.service.js';
 import { resolveStoredUploadPath } from '../../../../services/upload.service.js';
 
 const buildMenuFromFoods = async (foods = []) => {
@@ -145,7 +146,8 @@ export async function getPublicApprovedRestaurantMenu(restaurantIdOrSlug) {
         .sort({ createdAt: -1 })
         .limit(2000)
         .lean();
-    return buildMenuFromFoods(foods);
+    // Customers see the marked-up prices; the restaurant's own menu (above) does not.
+    return buildMenuFromFoods(await markupFoods(foods));
 }
 
 export async function syncMenuItemApprovalStatus(restaurantId, itemId, status, rejectionReason = '') {

@@ -17,6 +17,7 @@ import {
     GLOBAL_CATEGORY_FILTER
 } from '../../shared/categoryWorkflow.js';
 import { parseQueryLimit, parseQueryPage } from '../../../../utils/helpers.js';
+import { markupFoods } from '../../admin/services/priceMarkup.service.js';
 
 const toStr = (v) => (v != null ? String(v).trim() : '');
 const APPROVED_CATEGORY_FILTER = [
@@ -606,7 +607,9 @@ export async function listPublicApprovedFoods(query = {}) {
             .lean(),
         FoodItem.countDocuments(filter)
     ]);
-    const list = hasMaxPrice ? rawList.filter((f) => getFoodDisplayPrice(f) <= maxPrice) : rawList;
+    // The price limit applies to what the customer pays, including any markup.
+    const priced = await markupFoods(rawList);
+    const list = hasMaxPrice ? priced.filter((f) => getFoodDisplayPrice(f) <= maxPrice) : priced;
 
     const restaurantIds = Array.from(
         new Set(list.map((f) => String(f.restaurantId)).filter(Boolean))

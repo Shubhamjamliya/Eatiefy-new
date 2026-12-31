@@ -58,7 +58,8 @@ export function computeRestaurantCommissionAmount(baseAmount, rule) {
 }
 
 export async function getRestaurantCommissionSnapshot(orderDoc) {
-    const baseAmount = Number(orderDoc?.pricing?.subtotal ?? 0) || 0;
+    // Commission and taxes are on the restaurant's own food value, not on the platform's markup.
+    const baseAmount = Number(orderDoc?.pricing?.baseSubtotal ?? orderDoc?.pricing?.subtotal ?? 0) || 0;
     const restaurantIdRaw =
         orderDoc?.restaurantId?._id ?? orderDoc?.restaurantId ?? null;
 
@@ -118,7 +119,8 @@ export async function getRestaurantCommissionSnapshot(orderDoc) {
 
     result.gstOnItem = round2(baseAmount * (gstOnItemRate / 100));
     result.gstOnCommission = round2(result.commissionAmount * (gstOnCommission / 100));
-    result.paymentGatewayFee = usesGateway ? round2(totalPaid * (pgFee / 100)) : 0;
+    const markup = Number(orderDoc?.pricing?.markupTotal) || 0;
+    result.paymentGatewayFee = usesGateway ? round2(Math.max(0, totalPaid - markup) * (pgFee / 100)) : 0;
     result.tcs = round2(baseAmount * (tcs / 100));
 
     return result;
@@ -154,9 +156,10 @@ export async function createInitialTransaction(order, { session = null } = {}) {
     const paymentGatewayFee = commissionSnapshot.paymentGatewayFee || 0;
     const tcs = commissionSnapshot.tcs || 0;
 
-    const restaurantNet = (order.pricing?.subtotal || 0) + (order.pricing?.packagingFee || 0) - restaurantCommission - gstOnItem - gstOnCommission - paymentGatewayFee - tcs;
+    const markupTotal = Number(order.pricing?.markupTotal) || 0;
+    const restaurantNet = (order.pricing?.baseSubtotal ?? order.pricing?.subtotal ?? 0) + (order.pricing?.packagingFee || 0) - restaurantCommission - gstOnItem - gstOnCommission - paymentGatewayFee - tcs;
 
-    const calculatedPlatformNetProfit = (order.pricing?.platformFee || 0) + (order.pricing?.deliveryFee || 0) + restaurantCommission + gstOnItem + paymentGatewayFee + tcs - riderShare;
+    const calculatedPlatformNetProfit = (order.pricing?.platformFee || 0) + (order.pricing?.deliveryFee || 0) + restaurantCommission + gstOnItem + paymentGatewayFee + tcs + markupTotal - riderShare;
     const platformNetProfit = order.platformProfit !== undefined
         ? order.platformProfit
         : Math.max(0, calculatedPlatformNetProfit);
@@ -190,6 +193,7 @@ export async function createInitialTransaction(order, { session = null } = {}) {
         },
         pricing: {
             subtotal: Number(order.pricing?.subtotal || 0) || 0,
+            ...(markupTotal > 0 ? { baseSubtotal: order.pricing.baseSubtotal, markupTotal } : {}),
             tax: Number(order.pricing?.tax || 0) || 0,
             packagingFee: Number(order.pricing?.packagingFee || 0) || 0,
             deliveryFee: Number(order.pricing?.deliveryFee || 0) || 0,

@@ -26,6 +26,8 @@ const foodTransactionSchema = new mongoose.Schema({
     // Snapshot of order pricing at the time transaction was created
     pricing: {
         subtotal: { type: Number, default: 0 },
+        baseSubtotal: { type: Number },
+        markupTotal: { type: Number },
         tax: { type: Number, default: 0 },
         packagingFee: { type: Number, default: 0 },
         deliveryFee: { type: Number, default: 0 },
@@ -175,7 +177,7 @@ foodTransactionSchema.index(
 
 roundMoneyPaths(foodTransactionSchema, [
     'pricing.subtotal', 'pricing.tax', 'pricing.packagingFee', 'pricing.deliveryFee', 'pricing.platformFee',
-    'pricing.restaurantCommission', 'pricing.discount', 'pricing.total',
+    'pricing.restaurantCommission', 'pricing.discount', 'pricing.total', 'pricing.baseSubtotal', 'pricing.markupTotal',
     'amounts.totalCustomerPaid', 'amounts.restaurantShare', 'amounts.restaurantCommission', 'amounts.gstOnItem',
     'amounts.gstOnCommission', 'amounts.paymentGatewayFee', 'amounts.tcs', 'amounts.riderShare',
     'amounts.platformNetProfit', 'amounts.taxAmount',

@@ -12,6 +12,7 @@ import {
   listOwnerUrgentPushTargets,
 } from "../../../../core/notifications/voip.service.js";
 import { getIO, rooms } from '../../../../config/socket.js';
+import { hideMarkup, restaurantOrderTotal } from './markupVisibility.js';
 import { addOrderJob } from '../../../../queues/producers/order.producer.js';
 
 export function enqueueOrderEvent(action, payload = {}) {
@@ -219,7 +220,7 @@ export function normalizeOrderForClient(orderDoc) {
     },
     restaurantShare: (() => {
       const p = order?.pricing || {};
-      const subtotal = Number(p.subtotal || p.itemsTotal || p.itemSubtotal || 0) || 0;
+      const subtotal = Number(p.baseSubtotal ?? (p.subtotal || p.itemsTotal || p.itemSubtotal || 0)) || 0;
       const packagingFee = Number(p.packagingFee || 0) || 0;
       const commission = Number(p.restaurantCommission || 0) || 0;
       const gstOnItem = Number(p.gstOnItem || 0) || 0;
@@ -343,7 +344,7 @@ export function buildDeliverySocketPayload(orderDoc, restaurantDoc = null) {
     order?.customerLng ??
     order?.customer_lng;
 
-  return {
+  return hideMarkup({
     _id: orderMongoId,
     orderMongoId,
     orderId: displayOrderId,
@@ -435,7 +436,7 @@ export function buildDeliverySocketPayload(orderDoc, restaurantDoc = null) {
     dispatch: order?.dispatch,
     createdAt: order?.createdAt,
     updatedAt: order?.updatedAt,
-  };
+  }, 'DELIVERY_PARTNER');
 }
 
 export function canExposeOrderToRestaurant(orderLike) {
@@ -462,7 +463,9 @@ export function buildRestaurantOrderCardData(orderDoc, offeredAt = Date.now()) {
     .filter(Boolean)
     .join(", ");
   if (itemsSummary.length > 300) itemsSummary = `${itemsSummary.slice(0, 297)}...`;
-  const total = Number(orderDoc?.pricing?.total ?? orderDoc?.payment?.amountDue ?? 0);
+  const total = orderDoc?.pricing
+    ? restaurantOrderTotal(orderDoc.pricing)
+    : Number(orderDoc?.payment?.amountDue ?? 0);
   const customerName = String(
     orderDoc?.customerName ||
       orderDoc?.deliveryAddress?.fullName ||
@@ -519,7 +522,7 @@ export async function notifyRestaurantNewOrder(orderDoc) {
       logger.info(
         `[RestaurantOrders] Emitting new_order to ${rooms.restaurant(orderDoc.restaurantId)} for order ${orderDoc._id?.toString?.() || ''}`,
       );
-      io.to(rooms.restaurant(orderDoc.restaurantId)).emit("new_order", payload);
+      io.to(rooms.restaurant(orderDoc.restaurantId)).emit("new_order", hideMarkup(payload, 'RESTAURANT'));
     }
 
     // Admin panel: live alert for open tabs, web push for closed or minimised ones.

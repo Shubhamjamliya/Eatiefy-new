@@ -4,6 +4,7 @@ import { FoodTransaction } from '../../orders/models/foodTransaction.model.js';
 import { FoodRestaurant } from '../models/restaurant.model.js';
 import { FoodRestaurantWithdrawal } from '../models/foodRestaurantWithdrawal.model.js';
 import { getRestaurantBalances } from '../../../../core/payments/payoutBalances.service.js';
+import { restaurantOrderTotal } from '../../orders/services/markupVisibility.js';
 
 function toTwoDigitYearString(dateObj) {
     const y = String(dateObj.getFullYear());
@@ -98,7 +99,7 @@ export async function getRestaurantFinance(restaurantId, query = {}) {
         const foodNames = items.map((it) => it?.name).filter(Boolean).join(', ');
         const orderTotalExclTax = Math.max(
             0,
-            Number(order?.pricing?.total ?? 0) - Number(order?.pricing?.tax ?? 0) || 0
+            restaurantOrderTotal(order?.pricing) - Number(order?.pricing?.tax ?? 0) || 0
         );
         return {
             orderId: order?.orderId || tx.orderReadableId,
@@ -106,7 +107,7 @@ export async function getRestaurantFinance(restaurantId, query = {}) {
             items,
             foodNames,
             orderTotal: orderTotalExclTax,
-            totalAmount: tx.amounts?.totalCustomerPaid || 0,
+            totalAmount: Math.max(0, (tx.amounts?.totalCustomerPaid || 0) - (order?.pricing?.markupTotal || 0)),
             payout: tx.amounts?.restaurantShare || 0,
             commission: tx.amounts?.restaurantCommission || 0,
             paymentMethod: tx.paymentMethod || order?.payment?.method,
@@ -167,7 +168,7 @@ export async function getRestaurantFinance(restaurantId, query = {}) {
             const foodNames = items.map((it) => it?.name).filter(Boolean).join(', ');
             const orderTotalExclTax = Math.max(
                 0,
-                Number(order?.pricing?.total ?? 0) - Number(order?.pricing?.tax ?? 0) || 0
+                restaurantOrderTotal(order?.pricing) - Number(order?.pricing?.tax ?? 0) || 0
             );
 
             return {
@@ -176,7 +177,7 @@ export async function getRestaurantFinance(restaurantId, query = {}) {
                 items,
                 foodNames,
                 orderTotal: orderTotalExclTax,
-                totalAmount: tx.amounts?.totalCustomerPaid || 0,
+                totalAmount: Math.max(0, (tx.amounts?.totalCustomerPaid || 0) - (order?.pricing?.markupTotal || 0)),
                 payout: tx.amounts?.restaurantShare || 0,
                 commission: tx.amounts?.restaurantCommission || 0,
                 paymentMethod: tx.paymentMethod || order?.payment?.method,

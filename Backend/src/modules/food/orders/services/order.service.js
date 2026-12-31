@@ -35,6 +35,7 @@ import * as userWalletService from '../../user/services/userWallet.service.js';
 import * as financeService from './finance.service.js';
 import { withTransaction, sessionOpts } from '../../../../utils/dbTransaction.js';
 import { calculateOrderPricing } from './order-pricing.service.js';
+import { hideMarkup } from './markupVisibility.js';
 import { verifyOrderItems } from './order-items.service.js';
 import * as dispatchService from './order-dispatch.service.js';
 import { clearDeliveryOffersForOrder } from './order-dispatch.firebase.js';
@@ -298,6 +299,15 @@ export async function createOrder(userId, dto) {
     throw new ValidationError("Order total does not match the items. Please refresh your cart and try again.");
   }
 
+  // The platform's share of marked-up lines; the restaurant is paid and charged commission on the rest.
+  const markupTotal = Math.round(
+    orderItems.reduce((sum, item) => sum + (Number(item.markupAmount) || 0) * Number(item.quantity || 0), 0) * 100,
+  ) / 100;
+  if (markupTotal > 0) {
+    normalizedPricing.markupTotal = markupTotal;
+    normalizedPricing.baseSubtotal = Math.round(Math.max(0, normalizedPricing.subtotal - markupTotal) * 100) / 100;
+  }
+
   const payment = {
     method: paymentMethod,
     status: isPayAtPickup
@@ -369,7 +379,8 @@ export async function createOrder(userId, dto) {
       normalizedPricing.restaurantCommission + 
       normalizedPricing.gstOnItem +
       normalizedPricing.paymentGatewayFee + 
-      normalizedPricing.tcs -
+      normalizedPricing.tcs +
+      (normalizedPricing.markupTotal || 0) -
       riderEarning,
   );
 
@@ -1089,7 +1100,7 @@ export async function resyncState(userId, role) {
       ) {
         out.handoverOtp = order.deliveryOtp;
       }
-      return { activeOrder: out };
+      return hideMarkup({ activeOrder: out }, role);
     }
     return { activeOrder: null };
   }
@@ -1153,10 +1164,10 @@ export async function resyncState(userId, role) {
 
     logger.info(`[DeliveryPopupServer] resyncState result rider=${userId} pendingOffers=${pendingOffers.length}`);
 
-    return {
+    return hideMarkup({
       activeOrder: activeOrder ? sanitizeOrderForExternal(activeOrder) : null,
       pendingOffers,
-    };
+    }, role);
   }
 
   return {};

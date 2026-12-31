@@ -9,7 +9,7 @@ const orderItemSchema = new mongoose.Schema(
         variantPrice: { type: Number, min: 0, default: 0 },
         // Ticked extras; their price is already included in `price`.
         extras: {
-            type: [{ _id: false, extraId: String, name: String, price: Number }],
+            type: [{ _id: false, extraId: String, name: String, price: Number, basePrice: Number }],
             default: []
         },
         price: { type: Number, required: true, min: 0 },
@@ -17,7 +17,12 @@ const orderItemSchema = new mongoose.Schema(
         quantity: { type: Number, required: true, min: 1 },
         isVeg: { type: Boolean, default: true },
         image: { type: String, default: '' },
-        notes: { type: String, default: '' }
+        notes: { type: String, default: '' },
+        // Set only on marked-up lines: `price` is what the customer pays, `basePrice` the restaurant's.
+        basePrice: { type: Number, min: 0 },
+        markupAmount: { type: Number, min: 0 },
+        baseVariantPrice: { type: Number, min: 0 },
+        baseOriginalPrice: { type: Number, min: 0 }
     },
     { _id: false }
 );
@@ -44,6 +49,9 @@ const deliveryAddressSchema = new mongoose.Schema(
 const pricingSchema = new mongoose.Schema(
     {
         subtotal: { type: Number, required: true, min: 0 },
+        // Set only on marked-up orders: subtotal = baseSubtotal (restaurant) + markupTotal (platform).
+        baseSubtotal: { type: Number, min: 0 },
+        markupTotal: { type: Number, min: 0 },
         tax: { type: Number, default: 0, min: 0 },
         packagingFee: { type: Number, default: 0, min: 0 },
         deliveryFee: { type: Number, default: 0, min: 0 },

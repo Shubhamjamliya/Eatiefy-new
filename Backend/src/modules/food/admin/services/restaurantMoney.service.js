@@ -375,6 +375,7 @@ export async function getAdminEarnings(query = {}) {
                     foodSales: { $sum: { $ifNull: ['$pricing.baseSubtotal', { $ifNull: ['$pricing.subtotal', 0] }] } },
                     commission: sum('$pricing.restaurantCommission'),
                     platformFee: sum('$pricing.platformFee'),
+                    priceMarkup: sum('$pricing.markupTotal'),
                     deliveryFee: sum('$pricing.deliveryFee'),
                     tax: sum('$pricing.tax'),
                     discount: sum('$pricing.discount'),
@@ -422,6 +423,7 @@ export async function getAdminEarnings(query = {}) {
     const o = orderAgg?.[0] || {};
     const income = {
         commission: r2(o.commission),
+        priceMarkup: r2(o.priceMarkup),
         platformFee: r2(o.platformFee),
         deliveryFee: r2(o.deliveryFee),
         taxes: r2(o.tax),
@@ -447,6 +449,7 @@ export async function getAdminEarnings(query = {}) {
         const tax = n(p.tax);
         const rider = n(order.riderEarning);
         const discount = n(p.discount);
+        const priceMarkup = n(p.markupTotal);
         return {
             id: String(order._id),
             orderId: order.orderId || 'N/A',
@@ -454,12 +457,13 @@ export async function getAdminEarnings(query = {}) {
             createdAt: order.createdAt || null,
             orderValue: r2(p.total),
             commission: r2(commission),
+            priceMarkup: r2(priceMarkup),
             platformFee: r2(platformFee),
             deliveryFee: r2(deliveryFee),
             taxes: r2(tax),
             riderPayout: r2(rider),
             couponDiscount: r2(discount),
-            net: r2(commission + platformFee + deliveryFee + tax - rider - discount)
+            net: r2(commission + priceMarkup + platformFee + deliveryFee + tax - rider - discount)
         };
     });
 

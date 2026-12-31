@@ -54,6 +54,7 @@ export async function getDailySalesData(targetDateStr) {
     const payment = order.payment || {};
 
     const subtotal = Number(pricing.subtotal || pricing.itemTotal || 0);
+    const priceMarkup = Number(pricing.markupTotal || 0);
     const packagingFee = Number(pricing.packagingFee || 0);
     const handlingFee = Number(pricing.handlingFee || 0);
     const deliveryFee = Number(pricing.deliveryFee || 0);
@@ -72,9 +73,9 @@ export async function getDailySalesData(targetDateStr) {
     const riderEarning = Number(order.riderEarning || 0);
 
     // Earnings distribution
-    const storeEarned = Math.max(0, subtotal + packagingFee - commission);
+    const storeEarned = Math.max(0, subtotal - priceMarkup + packagingFee - commission);
     const deliveryMargin = Math.max(0, deliveryFee - riderEarning);
-    const adminEarned = Math.max(0, commission + platformFee + tax + deliveryMargin);
+    const adminEarned = Math.max(0, commission + priceMarkup + platformFee + tax + deliveryMargin);
 
     // Payment classification
     const paymentMethodRaw = String(payment.method || '').toLowerCase();

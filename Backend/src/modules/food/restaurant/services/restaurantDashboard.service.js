@@ -6,11 +6,14 @@ import { FoodItem } from '../../admin/models/food.model.js';
 import { FoodAddon } from '../models/foodAddon.model.js';
 import { FoodSupportTicket } from '../../user/models/supportTicket.model.js';
 import { getRestaurantFinance } from './restaurantFinance.service.js';
+import { restaurantOrderTotal } from '../../orders/services/markupVisibility.js';
 
 const CANCELLED_STATUSES = ['cancelled_by_user', 'cancelled_by_restaurant', 'cancelled_by_admin', 'dead'];
 const PENDING_STATUSES = ['created', 'confirmed'];
 const PROCESSING_STATUSES = ['preparing', 'ready_for_pickup', 'picked_up'];
 const DELIVERED_STATUS = 'delivered';
+// The order total without the platform's price markup: what this restaurant sold.
+const RESTAURANT_TOTAL = { $subtract: [{ $ifNull: ['$pricing.total', 0] }, { $ifNull: ['$pricing.markupTotal', 0] }] };
 
 const STATUS_COLORS = {
     Pending: '#f59e0b',
@@ -139,12 +142,12 @@ export async function getRestaurantDashboardStats(restaurantId, query = {}) {
                     processing: { $sum: { $cond: [{ $in: ['$orderStatus', PROCESSING_STATUSES] }, 1, 0] } },
                     revenue: {
                         $sum: {
-                            $cond: [{ $eq: ['$orderStatus', DELIVERED_STATUS] }, { $ifNull: ['$pricing.total', 0] }, 0],
+                            $cond: [{ $eq: ['$orderStatus', DELIVERED_STATUS] }, RESTAURANT_TOTAL, 0],
                         },
                     },
                     avgOrderValue: {
                         $avg: {
-                            $cond: [{ $eq: ['$orderStatus', DELIVERED_STATUS] }, { $ifNull: ['$pricing.total', 0] }, null],
+                            $cond: [{ $eq: ['$orderStatus', DELIVERED_STATUS] }, RESTAURANT_TOTAL, null],
                         },
                     },
                 },
@@ -179,7 +182,7 @@ export async function getRestaurantDashboardStats(restaurantId, query = {}) {
                     orders: { $sum: 1 },
                     revenue: {
                         $sum: {
-                            $cond: [{ $eq: ['$orderStatus', DELIVERED_STATUS] }, { $ifNull: ['$pricing.total', 0] }, 0],
+                            $cond: [{ $eq: ['$orderStatus', DELIVERED_STATUS] }, RESTAURANT_TOTAL, 0],
                         },
                     },
                 },
@@ -199,7 +202,7 @@ export async function getRestaurantDashboardStats(restaurantId, query = {}) {
                     orders: { $sum: 1 },
                     revenue: {
                         $sum: {
-                            $cond: [{ $eq: ['$orderStatus', DELIVERED_STATUS] }, { $ifNull: ['$pricing.total', 0] }, 0],
+                            $cond: [{ $eq: ['$orderStatus', DELIVERED_STATUS] }, RESTAURANT_TOTAL, 0],
                         },
                     },
                 },
@@ -213,7 +216,7 @@ export async function getRestaurantDashboardStats(restaurantId, query = {}) {
                 $group: {
                     _id: '$items.name',
                     orders: { $sum: '$items.quantity' },
-                    revenue: { $sum: { $multiply: ['$items.price', '$items.quantity'] } },
+                    revenue: { $sum: { $multiply: [{ $ifNull: ['$items.basePrice', '$items.price'] }, '$items.quantity'] } },
                 },
             },
             { $sort: { orders: -1 } },
@@ -235,7 +238,7 @@ export async function getRestaurantDashboardStats(restaurantId, query = {}) {
         FoodOrder.find(orderMatch)
             .sort({ createdAt: -1 })
             .limit(6)
-            .select('orderId orderStatus pricing.total payment.method createdAt')
+            .select('orderId orderStatus pricing.total pricing.markupTotal payment.method createdAt')
             .lean(),
         getRestaurantFinance(restaurantId).catch(() => null),
     ]);
@@ -355,7 +358,7 @@ export async function getRestaurantDashboardStats(restaurantId, query = {}) {
         recentOrders: recentOrders.map((o) => ({
             orderId: o.orderId,
             status: o.orderStatus,
-            total: Number(o?.pricing?.total || 0),
+            total: restaurantOrderTotal(o?.pricing),
             paymentMethod: o?.payment?.method || '',
             createdAt: o.createdAt,
         })),
