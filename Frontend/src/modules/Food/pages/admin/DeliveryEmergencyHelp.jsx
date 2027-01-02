@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { Phone, Save, Loader2, AlertCircle, CheckCircle2 } from "lucide-react"
 import { adminAPI } from "@food/api"
+import ZoneScopedPage from "@food/components/admin/zones/ZoneScopedPage"
 import { toast } from "sonner"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -8,6 +9,16 @@ const debugError = (...args) => {}
 
 
 export default function DeliveryEmergencyHelp() {
+  return (
+    <ZoneScopedPage defaultLabel="All zones (default)">
+      {(scope) => <EmergencyHelpForm {...scope} />}
+    </ZoneScopedPage>
+  )
+}
+
+function EmergencyHelpForm({ zoneId, zoneName }) {
+  // the default numbers, to tell which of a zone's values are its own
+  const [zoneInfo, setZoneInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [formData, setFormData] = useState({
@@ -35,10 +46,11 @@ export default function DeliveryEmergencyHelp() {
   const fetchEmergencyHelp = async () => {
     try {
       setLoading(true)
-      const response = await adminAPI.getEmergencyHelp()
+      const response = await adminAPI.getEmergencyHelp(zoneId ? { zoneId } : {})
       
       if (response?.data?.success && response?.data?.data) {
         const data = response.data.data
+        setZoneInfo(zoneId ? data : null)
         setFormData({
           medicalEmergency: data.medicalEmergency || "",
           accidentHelpline: data.accidentHelpline || "",
@@ -122,16 +134,17 @@ export default function DeliveryEmergencyHelp() {
 
     try {
       setSaving(true)
-      const response = await adminAPI.createOrUpdateEmergencyHelp({
-        medicalEmergency: formData.medicalEmergency.trim(),
-        accidentHelpline: formData.accidentHelpline.trim(),
-        contactPolice: formData.contactPolice.trim(),
-        insurance: formData.insurance.trim(),
-        teamLeader: formData.teamLeader.trim(),
-      })
+      // For a zone, a number equal to the default (or blank) keeps following the default.
+      const numbers = Object.fromEntries(
+        Object.entries(formData).map(([field, value]) => [
+          field,
+          zoneId && value.trim() === (zoneInfo?.defaults?.[field] || "") ? "" : value.trim(),
+        ]),
+      )
+      const response = await adminAPI.createOrUpdateEmergencyHelp({ ...numbers, zoneId: zoneId || undefined })
 
       if (response?.data?.success) {
-        toast.success("Emergency help numbers saved successfully!")
+        toast.success(zoneId ? `Emergency numbers saved for ${zoneName}` : "Emergency help numbers saved successfully!")
         // Refresh data
         await fetchEmergencyHelp()
       } else {
@@ -202,7 +215,9 @@ export default function DeliveryEmergencyHelp() {
             <div>
               <h1 className="text-2xl font-bold text-slate-900">Delivery Emergency Help</h1>
               <p className="text-sm text-slate-600 mt-1">
-                Manage emergency contact numbers for delivery partners
+                {zoneId
+                  ? `Numbers for delivery partners of ${zoneName}. A blank field uses the default.`
+                  : "Default numbers for delivery partners; a zone can have its own"}
               </p>
             </div>
           </div>
@@ -226,7 +241,10 @@ export default function DeliveryEmergencyHelp() {
             {emergencyFields.map((field) => (
               <div key={field.id} className="space-y-2">
                 <label className="block text-sm font-semibold text-slate-900">{field.label}</label>
-                <p className="text-xs text-slate-600 mb-2">{field.description}</p>
+                <p className="text-xs text-slate-600 mb-2">
+                  {field.description}
+                  {zoneInfo && (zoneInfo.overridden?.[field.id] ? ` · This zone's own number (default: ${zoneInfo.defaults?.[field.id] || "none"})` : " · Following the default")}
+                </p>
                 <div className="relative">
                   <input
                     type="text"
@@ -279,7 +297,7 @@ export default function DeliveryEmergencyHelp() {
               <div className="flex items-center gap-2 text-green-800">
                 <CheckCircle2 className="w-5 h-5" />
                 <p className="text-sm font-medium">
-                  Changes will be reflected immediately for all delivery partners
+                  Changes will be reflected immediately for {zoneId ? `delivery partners of ${zoneName}` : "delivery partners"}
                 </p>
               </div>
             </div>

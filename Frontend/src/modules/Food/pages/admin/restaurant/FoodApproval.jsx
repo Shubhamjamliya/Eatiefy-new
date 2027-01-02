@@ -10,6 +10,8 @@ import {
   DialogTitle,
 } from "@food/components/ui/dialog"
 import { adminAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter, useLatestRequest } from "@food/hooks/useAdminZoneFilter"
 import { toast } from "sonner"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -17,6 +19,8 @@ const debugError = (...args) => {}
 
 
 export default function FoodApproval() {
+  const zoneFilter = useAdminZoneFilter()
+  const startRequest = useLatestRequest()
   const [foodRequests, setFoodRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
@@ -34,7 +38,9 @@ export default function FoodApproval() {
       if (!silent) {
         setLoading(true)
       }
-      const response = await adminAPI.getPendingFoodApprovals()
+      const isLatest = startRequest()
+      const response = await adminAPI.getPendingFoodApprovals(zoneFilter.zoneId ? { zoneId: zoneFilter.zoneId } : {})
+      if (!isLatest()) return
       const data = response?.data?.data?.requests || response?.data?.requests || []
       if (!isMountedRef.current) return
       setFoodRequests(data)
@@ -50,7 +56,7 @@ export default function FoodApproval() {
         setLoading(false)
       }
     }
-  }, [])
+  }, [zoneFilter.zoneId, startRequest])
 
   useEffect(() => {
     isMountedRef.current = true
@@ -268,7 +274,8 @@ export default function FoodApproval() {
           </div>
 
           {/* Search Bar */}
-          <div className="mb-4">
+          <div className="mb-4 flex flex-col sm:flex-row gap-3">
+            <AdminZoneSelect value={zoneFilter.zoneId} onChange={zoneFilter.setZoneId} zones={zoneFilter.zones} loading={zoneFilter.zonesLoading} />
             <div className="relative flex-1">
               <span className="absolute inset-y-0 left-2.5 flex items-center text-gray-400">
                 <Search className="w-4 h-4" />

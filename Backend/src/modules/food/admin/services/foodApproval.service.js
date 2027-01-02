@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { limitToZoneRestaurants } from './zoneFilter.service.js';
 import { ValidationError } from '../../../../core/auth/errors.js';
 import { FoodItem } from '../models/food.model.js';
 import { FoodAddon } from '../../restaurant/models/foodAddon.model.js';
@@ -29,6 +30,8 @@ export async function listPendingFoodApprovals(query = {}) {
         ];
     }
 
+    await limitToZoneRestaurants(filter, query.zoneId);
+
     const foodList = await FoodItem.find(filter)
         .sort({ requestedAt: -1, createdAt: -1 })
         .skip(skip)
@@ -36,7 +39,7 @@ export async function listPendingFoodApprovals(query = {}) {
         .select('restaurantId categoryName name price variants extras image foodType approvalStatus requestedAt createdAt')
         .lean();
 
-    const addonList = await FoodAddon.find({ approvalStatus: 'pending' })
+    const addonList = await FoodAddon.find(await limitToZoneRestaurants({ approvalStatus: 'pending' }, query.zoneId))
         .sort({ requestedAt: -1, createdAt: -1 })
         .limit(limit)
         .select('restaurantId draft isAvailable requestedAt createdAt')

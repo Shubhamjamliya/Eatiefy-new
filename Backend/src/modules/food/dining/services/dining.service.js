@@ -241,9 +241,10 @@ export async function deleteDiningCategory(id) {
     return { id };
 }
 
-export async function listDiningRestaurantsAdmin() {
+export async function listDiningRestaurantsAdmin(query = {}) {
+    const zoneId = String(query.zoneId || '');
     const [restaurants, diningDocs, categories] = await Promise.all([
-        FoodRestaurant.find({})
+        FoodRestaurant.find(mongoose.Types.ObjectId.isValid(zoneId) ? { zoneId } : {})
             .sort({ createdAt: -1 })
             .select('restaurantName ownerName ownerPhone profileImage coverImages menuImages location area city status rating pureVegRestaurant diningSettings')
             .lean(),

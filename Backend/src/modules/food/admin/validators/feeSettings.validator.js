@@ -8,6 +8,7 @@ const rangeSchema = z.object({
 });
 
 const feeSettingsUpsertSchema = z.object({
+    zoneId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid zone').optional(),
     deliveryFee: z.number().min(0).nullable().optional(),
     deliveryFeeRanges: z.array(rangeSchema).optional(),
     freeDeliveryUpTo: z.number().min(0).nullable().optional(),
@@ -26,6 +27,7 @@ const feeSettingsUpsertSchema = z.object({
 
 export const validateFeeSettingsUpsertDto = (body) => {
     const normalized = {
+        zoneId: body?.zoneId ? String(body.zoneId) : undefined,
         deliveryFee:
             body?.deliveryFee === null
                 ? null

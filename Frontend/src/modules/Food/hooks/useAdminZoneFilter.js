@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { adminAPI } from "@food/api"
 
@@ -85,4 +85,16 @@ export function useAdminZoneFilter() {
   }, [rawZoneId, zoneId, zonesLoaded, selectedZone, setZoneId])
 
   return { zones, zonesLoading, zoneId, setZoneId, selectedZone }
+}
+
+/**
+ * `const isLatest = startRequest()` before a fetch; `isLatest()` is false once a
+ * newer one has started, so a slow reply for the previous zone is dropped.
+ */
+export function useLatestRequest() {
+  const latest = useRef(0)
+  return useCallback(() => {
+    const ticket = ++latest.current
+    return () => ticket === latest.current
+  }, [])
 }

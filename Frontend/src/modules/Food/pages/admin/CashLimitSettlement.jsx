@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react"
 import { Search, Receipt, Loader2, Package } from "lucide-react"
 import { adminAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter, useLatestRequest } from "@food/hooks/useAdminZoneFilter"
 import { toast } from "sonner"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -29,6 +31,8 @@ const formatDate = (d) => {
 }
 
 export default function CashLimitSettlement() {
+  const zoneFilter = useAdminZoneFilter()
+  const startRequest = useLatestRequest()
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
@@ -39,13 +43,16 @@ export default function CashLimitSettlement() {
 
   const fetchData = async (overrides = {}) => {
     const p = overrides.page || page
+    const isLatest = startRequest()
     try {
       setLoading(true)
       const res = await adminAPI.getCashLimitSettlements({
         search: searchQuery.trim() || undefined,
         page: p,
-        limit
+        limit,
+        zoneId: zoneFilter.zoneId || undefined
       })
+      if (!isLatest()) return
       if (res?.data?.success) {
         const data = res.data.data
         setTransactions(data?.transactions || [])
@@ -66,7 +73,7 @@ export default function CashLimitSettlement() {
 
   useEffect(() => {
     fetchData()
-  }, [page])
+  }, [page, zoneFilter.zoneId])
 
   useEffect(() => {
     const markSeen = async () => {
@@ -116,6 +123,15 @@ export default function CashLimitSettlement() {
                 {total}
               </span>
             </div>
+            <AdminZoneSelect
+              value={zoneFilter.zoneId}
+              onChange={(id) => {
+                setPage(1)
+                zoneFilter.setZoneId(id)
+              }}
+              zones={zoneFilter.zones}
+              loading={zoneFilter.zonesLoading}
+            />
             <div className="relative flex-1 w-full sm:w-[280px] lg:w-[350px]">
               <input
                 type="text"

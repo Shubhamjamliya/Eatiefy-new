@@ -1,6 +1,8 @@
 import { useMemo, useState, useEffect } from "react"
 import { Package, Truck, CheckCircle, Clock, XCircle, Loader2 } from "lucide-react"
 import { adminAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter, useLatestRequest } from "@food/hooks/useAdminZoneFilter"
 import { toast } from "sonner"
 import OrdersTopbar from "@food/components/admin/orders/OrdersTopbar"
 import OrderDetectDeliveryTable from "@food/components/admin/orders/OrderDetectDeliveryTable"
@@ -273,6 +275,8 @@ export default function OrderDetectDelivery() {
     actions: true,
   })
 
+  const { zones, zonesLoading, zoneId, setZoneId } = useAdminZoneFilter()
+  const startRequest = useLatestRequest()
   const [orders, setOrders] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -280,15 +284,18 @@ export default function OrderDetectDelivery() {
   // Fetch orders from backend
   useEffect(() => {
     const fetchOrders = async () => {
+      const isLatest = startRequest()
       try {
         setIsLoading(true)
         setError(null)
         const params = {
           page: 1,
           limit: 1000, // Fetch all orders for now
+          zoneId: zoneId || undefined,
         }
         
         const response = await adminAPI.getOrders(params)
+        if (!isLatest()) return
         
         if (response.data?.success && response.data?.data?.orders) {
           const transformedOrders = response.data.data.orders.map((order, index) => 
@@ -302,17 +309,18 @@ export default function OrderDetectDelivery() {
           setOrders([])
         }
       } catch (error) {
+        if (!isLatest()) return
         debugError("Error fetching orders:", error)
         setError(error.response?.data?.message || "Failed to fetch orders")
         toast.error(error.response?.data?.message || "Failed to fetch orders")
         setOrders([])
       } finally {
-        setIsLoading(false)
+        if (isLatest()) setIsLoading(false)
       }
     }
 
     fetchOrders()
-  }, [])
+  }, [zoneId, startRequest])
 
   const {
     searchQuery,
@@ -417,6 +425,10 @@ export default function OrderDetectDelivery() {
         onExport={handleExport}
         onSettingsClick={() => setIsSettingsOpen(true)}
       />
+
+      <div className="mb-4 flex justify-end">
+        <AdminZoneSelect value={zoneId} onChange={setZoneId} zones={zones} loading={zonesLoading} />
+      </div>
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

@@ -2,6 +2,8 @@ import { useState, useMemo, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { Search, Download, ChevronDown, Eye, Settings, ArrowUpDown, Loader2, Star, Building2, User, FileText, Phone, Mail, MapPin, ShieldX, Trash2, ArrowRight, Plus } from "lucide-react"
 import { adminAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter } from "@food/hooks/useAdminZoneFilter"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { exportRestaurantsToPDF } from "@food/components/admin/restaurants/restaurantsExportUtils"
 import { getPlaceholderImage } from "@/shared/utils/media.js"
@@ -35,6 +37,7 @@ const getPrimaryRestaurantImage = (restaurant, fallback = "") => {
 
 export default function DiningList() {
     const navigate = useNavigate()
+    const { zones, zonesLoading, zoneId, setZoneId } = useAdminZoneFilter()
     const [searchQuery, setSearchQuery] = useState("")
     const [restaurants, setRestaurants] = useState([])
     const [categories, setCategories] = useState([])
@@ -48,6 +51,8 @@ export default function DiningList() {
     // Fetch restaurants from backend API
     useEffect(() => {
         let isInitialLoad = true;
+        // A reply that arrives after the zone changed is dropped.
+        let superseded = false;
         
         const fetchRestaurants = async () => {
             try {
@@ -56,7 +61,8 @@ export default function DiningList() {
                 }
                 setError(null)
 
-                const response = await adminAPI.getDiningRestaurants()
+                const response = await adminAPI.getDiningRestaurants(zoneId ? { zoneId } : {})
+                if (superseded) return
 
                 if (response.data && response.data.success && response.data.data) {
                     const restaurantsData = response.data.data.restaurants || []
@@ -103,8 +109,11 @@ export default function DiningList() {
             fetchRestaurants()
         }, 3000)
         
-        return () => clearInterval(intervalId)
-    }, [])
+        return () => {
+            superseded = true
+            clearInterval(intervalId)
+        }
+    }, [zoneId])
 
     // Fetch categories
     useEffect(() => {
@@ -261,6 +270,7 @@ export default function DiningList() {
                                 <h2 className="text-xl font-bold text-slate-900">Registered Dining Restaurants</h2>
 
                                 <div className="flex flex-wrap items-center gap-3">
+                                    <AdminZoneSelect value={zoneId} onChange={setZoneId} zones={zones} loading={zonesLoading} />
                                     <div className="relative flex-1 sm:flex-initial min-w-[250px]">
                                         <input
                                             type="text"

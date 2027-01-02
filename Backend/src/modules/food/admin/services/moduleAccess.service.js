@@ -1,4 +1,6 @@
+import mongoose from 'mongoose';
 import { FoodSystemConfig } from '../models/systemConfig.model.js';
+import { FoodZoneCustomizationSettings } from '../models/zoneCustomizationSettings.model.js';
 
 const CACHE_TTL_MS = 3000;
 const cache = new Map();
@@ -68,10 +70,31 @@ export const isSweetsEnabled = () => isToggleEnabled('sweets_enabled');
 // Fee collection is on unless the stored toggle says otherwise
 export const isRestaurantOnboardingPaymentEnabled = () => isToggleEnabled('restaurant_onboarding_razorpay_enabled');
 
-/** Every switch as { key: boolean } - the payload of both the admin page and the public app config. */
-export async function loadCustomizationSettings() {
+/** The checkout switches a zone may set differently. Module switches (takeaway, sweets, onboarding) stay platform-wide. */
+export const ZONE_CUSTOMIZATION_KEYS = [
+    'cod_enabled',
+    'delivery_cod_enabled',
+    'takeaway_pay_at_pickup_enabled',
+    'wallet_payment_enabled',
+    'online_payment_enabled'
+];
+
+/** The switches a zone document really overrides. */
+export const zoneOverridesOf = (zoneDoc) =>
+    Object.fromEntries(
+        ZONE_CUSTOMIZATION_KEYS.filter((key) => typeof zoneDoc?.overrides?.[key] === 'boolean').map((key) => [key, zoneDoc.overrides[key]])
+    );
+
+/**
+ * Every switch as { key: boolean } - the payload of both the admin page and the public app config.
+ * With a zone, the switches that zone overrides win and the rest follow the platform.
+ */
+export async function loadCustomizationSettings({ zoneId } = {}) {
     const values = await Promise.all(CUSTOMIZATION_TOGGLES.map((t) => readFlag(t)));
-    return Object.fromEntries(CUSTOMIZATION_TOGGLES.map((t, i) => [t.key, values[i]]));
+    const platform = Object.fromEntries(CUSTOMIZATION_TOGGLES.map((t, i) => [t.key, values[i]]));
+    if (!zoneId || !mongoose.Types.ObjectId.isValid(String(zoneId))) return platform;
+    const zoneDoc = await FoodZoneCustomizationSettings.findOne({ zoneId: String(zoneId) }).lean();
+    return { ...platform, ...zoneOverridesOf(zoneDoc) };
 }
 
 /** Called after an admin update so the next read reflects the new value. */

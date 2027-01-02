@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { FoodOrder } from '../models/order.model.js';
 import { FoodRestaurant } from '../../restaurant/models/restaurant.model.js';
-import { FoodFeeSettings } from '../../admin/models/feeSettings.model.js';
+import { resolveFeeSettingsForZone } from '../../admin/services/zoneScopedSettings.service.js';
 import { FoodBusinessSettings } from '../../admin/models/businessSettings.model.js';
 import { FoodOffer } from '../../admin/models/offer.model.js';
 import { FoodOfferUsage } from '../../admin/models/offerUsage.model.js';
@@ -17,6 +17,12 @@ function isOfferEndDateValid(endDate, now = new Date()) {
   // A date with no time (older coupons, promo codes) is good for that whole day; a timed one ends then.
   if (end.getTime() % 86400000 === 0) end.setUTCHours(23, 59, 59, 999);
   return now.getTime() <= end.getTime();
+}
+
+/** A coupon without zones works everywhere. */
+function isOfferInZone(offer, zoneId) {
+  const zones = offer?.zoneIds || [];
+  return zones.length === 0 || zones.some((z) => String(z) === String(zoneId || ""));
 }
 
 export async function calculateOrderPricing(userId, dto) {
@@ -64,9 +70,8 @@ export async function calculateOrderPricing(userId, dto) {
   });
   itemDiscountTotal = Math.floor(itemDiscountTotal);
 
-  const feeSettings = await FoodFeeSettings.findOne({ isActive: true })
-    .sort({ createdAt: -1 })
-    .lean();
+  // The restaurant's zone decides the fees, whatever zone the app says it is in.
+  const feeSettings = await resolveFeeSettingsForZone(restaurant.zoneId);
 
   if (!feeSettings) {
     throw new ValidationError("Fee settings are not configured by admin.");
@@ -238,6 +243,8 @@ export async function calculateOrderPricing(userId, dto) {
 
     if (offer) {
       const statusOk = offer.status === "active";
+      // The restaurant's zone decides: a Zone A coupon never applies to a Zone B restaurant.
+      const zoneOk = isOfferInZone(offer, restaurant.zoneId);
       const startOk = !offer.startDate || now >= new Date(offer.startDate);
       const endOk = isOfferEndDateValid(offer.endDate, now);
       const scopeOk =
@@ -282,6 +289,7 @@ export async function calculateOrderPricing(userId, dto) {
         startOk &&
         endOk &&
         scopeOk &&
+        zoneOk &&
         minOk &&
         usageOk &&
         perUserOk &&
@@ -319,6 +327,8 @@ export async function calculateOrderPricing(userId, dto) {
           couponError = "This coupon has expired.";
         } else if (!scopeOk) {
           couponError = "This coupon is not valid for this restaurant.";
+        } else if (!zoneOk) {
+          couponError = "This coupon is not valid in your area.";
         } else if (!usageOk) {
           couponError = "This coupon has reached its usage limit.";
         } else if (!perUserOk) {

@@ -4,6 +4,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
 import { exportReviewsToCSV, exportReviewsToExcel, exportReviewsToPDF, exportReviewsToJSON } from "@food/components/admin/deliveryman/deliverymanExportUtils"
 import { adminAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter, useLatestRequest } from "@food/hooks/useAdminZoneFilter"
 import { toast } from "sonner"
 
 const debugLog = (...args) => {}
@@ -11,6 +13,8 @@ const debugWarn = (...args) => {}
 const debugError = (...args) => {}
 
 export default function RestaurantReviews() {
+  const zoneFilter = useAdminZoneFilter()
+  const startRequest = useLatestRequest()
   const [searchQuery, setSearchQuery] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 50
@@ -132,9 +136,11 @@ export default function RestaurantReviews() {
 
   useEffect(() => {
     const fetchReviews = async () => {
+      const isLatest = startRequest()
       try {
         setIsLoading(true)
-        const response = await adminAPI.getRestaurantReviews({ limit: 1000 })
+        const response = await adminAPI.getRestaurantReviews({ limit: 1000, zoneId: zoneFilter.zoneId || undefined })
+        if (!isLatest()) return
         if (response?.data?.success && response?.data?.data?.reviews) {
           setReviews(response.data.data.reviews)
         } else {
@@ -150,7 +156,7 @@ export default function RestaurantReviews() {
     }
 
     fetchReviews()
-  }, [])
+  }, [zoneFilter.zoneId, startRequest])
 
   return (
     <div className="p-4 lg:p-6 bg-slate-50 min-h-screen">
@@ -167,7 +173,8 @@ export default function RestaurantReviews() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <AdminZoneSelect value={zoneFilter.zoneId} onChange={zoneFilter.setZoneId} zones={zoneFilter.zones} loading={zoneFilter.zonesLoading} />
               <div className="relative flex-1 sm:flex-initial min-w-[250px]">
                 <input
                   type="text"

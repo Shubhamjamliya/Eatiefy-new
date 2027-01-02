@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { BellRing, Loader2, Search, Send, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { adminAPI } from "@food/api";
+import { useAdminZoneFilter, getZoneId, getZoneLabel } from "@food/hooks/useAdminZoneFilter";
 
 const TARGET_OPTIONS = [
   { value: "ALL", label: "All" },
@@ -44,10 +46,12 @@ const toDateLabel = (value) => {
 };
 
 export default function NotificationBroadcast() {
+  const { zones } = useAdminZoneFilter();
   const [form, setForm] = useState({
     title: "",
     message: "",
     targetType: "ALL",
+    zoneId: "",
     voipToken: "",
   });
   const [history, setHistory] = useState([]);
@@ -162,6 +166,7 @@ export default function NotificationBroadcast() {
         message: form.message.trim(),
         targetType: form.targetType,
         voipToken: form.voipToken.trim(),
+        zoneId: form.targetType === "CUSTOM" ? "" : form.zoneId,
         targetIds:
           form.targetType === "CUSTOM"
             ? selectedRecipients.map((item) => item.ownerId)
@@ -176,11 +181,13 @@ export default function NotificationBroadcast() {
               }))
             : [],
       });
-      setForm({ title: "", message: "", targetType: "ALL", voipToken: "" });
+      setForm({ title: "", message: "", targetType: "ALL", zoneId: "", voipToken: "" });
       setSelectedRecipients([]);
       setSearch("");
       window.dispatchEvent(new Event("adminBroadcastUpdated"));
       await loadHistory();
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Could not send the notification");
     } finally {
       setSubmitting(false);
     }
@@ -238,6 +245,24 @@ export default function NotificationBroadcast() {
                     ))}
                   </select>
                 </label>
+
+                {form.targetType !== "CUSTOM" && (
+                  <label className="block">
+                    <span className="text-xs font-semibold text-slate-700">Zone</span>
+                    <select
+                      value={form.zoneId}
+                      onChange={(event) => setForm((prev) => ({ ...prev, zoneId: event.target.value }))}
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    >
+                      <option value="">All zones</option>
+                      {zones.map((zone) => (
+                        <option key={getZoneId(zone)} value={getZoneId(zone)}>
+                          {getZoneLabel(zone)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
 
               <label className="block">
@@ -371,7 +396,7 @@ export default function NotificationBroadcast() {
                           <span className="text-[11px] text-slate-600 line-clamp-2 max-w-[200px]">{item?.message || "-"}</span>
                         </td>
                         <td className="px-3 py-2">
-                          <span className="text-[11px] text-slate-700 whitespace-nowrap">{item?.targetLabel || item?.targetType}</span>
+                          <span className="text-[11px] text-slate-700 whitespace-nowrap">{item?.targetLabel || item?.targetType}{item?.zoneName ? ` · ${item.zoneName}` : ""}</span>
                         </td>
                         <td className="px-3 py-2">
                           <span className="text-[11px] font-medium text-slate-700">{item?.targetCount || item?.targets?.length || 0}</span>

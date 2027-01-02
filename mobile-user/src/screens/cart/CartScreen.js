@@ -230,13 +230,15 @@ export default function CartScreen() {
   );
 
   const [custom, setCustom] = useState({});
+  // Payment switches can differ per zone, so they are asked for the cart's restaurant.
+  const switchRestaurantId = restaurantData?._id || cart[0]?.restaurantId || null;
   useEffect(() => {
     let alive = true;
-    getCustomizationSettings().then((s) => alive && setCustom(s || {})).catch(() => {});
+    getCustomizationSettings(switchRestaurantId).then((s) => alive && setCustom(s || {})).catch(() => {});
     return () => {
       alive = false;
     };
-  }, []);
+  }, [switchRestaurantId]);
   const switchOn = (key) => custom[key] !== false;
   const takeawayAvailable = restaurantData?.takeawaySettings?.isEnabled === true && switchOn("takeaway_enabled");
   const payAtPickupAvailable =

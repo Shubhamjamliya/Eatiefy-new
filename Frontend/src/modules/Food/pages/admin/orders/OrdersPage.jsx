@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router-dom"
 import io from "socket.io-client"
 import { FileText, Calendar, Package } from "lucide-react"
 import { adminAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter } from "@food/hooks/useAdminZoneFilter"
 import { API_BASE_URL } from "@food/api/config"
 import { resolveSocketOrigin } from "@food/utils/socketOrigin"
 import { toast } from "sonner"
@@ -41,6 +43,7 @@ const statusConfig = {
 }
 
 export default function OrdersPage({ statusKey = "all" }) {
+  const zoneFilter = useAdminZoneFilter()
   const config = statusConfig[statusKey] || statusConfig["all"]
   const [orders, setOrders] = useState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -327,6 +330,7 @@ export default function OrdersPage({ statusKey = "all" }) {
               ? "cancelled"
               : statusKey,
         cancelledBy: statusKey === "restaurant-cancelled" ? "restaurant" : undefined,
+        zoneId: zoneFilter.zoneId || undefined,
       }
 
       const response = await adminAPI.getOrders(params)
@@ -381,7 +385,7 @@ export default function OrdersPage({ statusKey = "all" }) {
     } finally {
       if (!silent) setIsLoading(false)
     }
-  }, [statusKey, playDefaultRing, showBrowserNotification, startAlertLoop])
+  }, [statusKey, zoneFilter.zoneId, playDefaultRing, showBrowserNotification, startAlertLoop])
 
   const normalizedOrders = useMemo(() => {
     const safeOrders = Array.isArray(orders) ? orders : []
@@ -1060,6 +1064,9 @@ export default function OrdersPage({ statusKey = "all" }) {
         onExport={handleExport}
         onSettingsClick={() => setIsSettingsOpen(true)}
       />
+      <div className="mb-3 flex justify-end">
+        <AdminZoneSelect value={zoneFilter.zoneId} onChange={zoneFilter.setZoneId} zones={zoneFilter.zones} loading={zoneFilter.zonesLoading} />
+      </div>
       <FilterPanel
         isOpen={isFilterOpen}
         onClose={() => setIsFilterOpen(false)}

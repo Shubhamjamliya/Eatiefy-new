@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { Save, Loader2, DollarSign, Plus, Trash2, Edit, Check, X } from "lucide-react"
 import { Button } from "@food/components/ui/button"
 import { adminAPI } from "@food/api"
+import ZoneScopedPage from "@food/components/admin/zones/ZoneScopedPage"
 import { toast } from "sonner"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -10,6 +11,16 @@ const debugError = (...args) => {}
 
 // Fee Settings Component - Range-based delivery fee configuration
 export default function FeeSettings() {
+  return (
+    <ZoneScopedPage defaultLabel="Default (zones without their own fees)" selectFirst>
+      {(scope) => <FeeSettingsForm {...scope} />}
+    </ZoneScopedPage>
+  )
+}
+
+function FeeSettingsForm({ zoneId, zoneName, zoneNameById }) {
+  // Whether this zone has its own record, and whose values are shown when it has none
+  const [source, setSource] = useState(null)
   const [feeSettings, setFeeSettings] = useState({
     deliveryFee: "",
     deliveryFeeRanges: [],
@@ -34,7 +45,8 @@ export default function FeeSettings() {
   const fetchFeeSettings = async () => {
     try {
       setLoadingFeeSettings(true)
-      const response = await adminAPI.getFeeSettings()
+      const response = await adminAPI.getFeeSettings(zoneId ? { zoneId } : {})
+      setSource(response.data?.data || null)
       if (response.data.success && response.data.data.feeSettings) {
         setFeeSettings({
           deliveryFee: response.data.data.feeSettings.deliveryFee ?? "",
@@ -87,6 +99,7 @@ export default function FeeSettings() {
     try {
       setSavingFeeSettings(true)
       const response = await adminAPI.createOrUpdateFeeSettings({
+        zoneId: zoneId || undefined,
         deliveryFee: feeSettings.deliveryFee === "" ? undefined : Number(feeSettings.deliveryFee),
         deliveryFeeRanges: feeSettings.deliveryFeeRanges,
         freeDeliveryUpTo: feeSettings.freeDeliveryUpTo === "" ? undefined : Number(feeSettings.freeDeliveryUpTo),
@@ -104,7 +117,8 @@ export default function FeeSettings() {
       })
 
       if (response.data.success) {
-        toast.success('Fee settings saved successfully')
+        toast.success(zoneId ? `Fee settings saved for ${zoneName}` : 'Default fee settings saved')
+        if (zoneId) setSource({ hasOwnSettings: true })
         // Avoid an extra API call; update local state from response
         const saved = response?.data?.data?.feeSettings
         if (saved) {
@@ -255,6 +269,18 @@ export default function FeeSettings() {
         <p className="text-sm text-slate-600">
           Configure delivery fee, platform fee, and GST settings for orders
         </p>
+        {!zoneId && zoneNameById.size > 0 && (
+          <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            These are used only by zones that have no fees of their own. To change what a zone's customers pay, pick that zone above.
+          </p>
+        )}
+        {zoneId && source && source.hasOwnSettings === false && (
+          <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            {zoneName} has no fees of its own. Orders there are charged the values below
+            {source.usingZoneId ? ` (taken from ${zoneNameById.get(source.usingZoneId) || "another zone"})` : " (the default)"}.
+            Press Save Settings to give {zoneName} its own.
+          </p>
+        )}
       </div>
 
       {/* Fee Settings Panel */}
@@ -264,7 +290,9 @@ export default function FeeSettings() {
             <div>
               <h2 className="text-xl font-bold text-slate-900">Fee Configuration</h2>
               <p className="text-sm text-slate-500 mt-1">
-                Set the fees and charges that will be applied to all orders
+                {zoneId
+                  ? `Charged on orders from restaurants in ${zoneName}`
+                  : "The fees and charges for zones without their own"}
               </p>
             </div>
             <Button

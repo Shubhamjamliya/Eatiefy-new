@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react"
 import { adminAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter, useLatestRequest } from "@food/hooks/useAdminZoneFilter"
 import { toast } from "sonner"
 import { Search, Filter, AlertCircle, CheckCircle, Clock, XCircle, FileText, Edit } from "lucide-react"
 import {
@@ -43,6 +45,8 @@ const COMPLAINT_TYPE_OPTIONS = [
 ]
 
 export default function RestaurantComplaints() {
+  const zoneFilter = useAdminZoneFilter()
+  const startRequest = useLatestRequest()
   const [complaints, setComplaints] = useState([])
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState({
@@ -70,9 +74,10 @@ export default function RestaurantComplaints() {
 
   useEffect(() => {
     fetchComplaints()
-  }, [filters])
+  }, [filters, zoneFilter.zoneId])
 
   const fetchComplaints = async () => {
+    const isLatest = startRequest()
     try {
       setLoading(true)
       const params = {
@@ -82,8 +87,10 @@ export default function RestaurantComplaints() {
       if (filters.status && filters.status !== 'all') params.status = filters.status
       if (filters.complaintType && filters.complaintType !== 'all') params.complaintType = filters.complaintType
       if (filters.search) params.search = filters.search
+      if (zoneFilter.zoneId) params.zoneId = zoneFilter.zoneId
 
       const response = await adminAPI.getRestaurantComplaints(params)
+      if (!isLatest()) return
       if (response?.data?.success) {
         setComplaints(response.data.data.complaints || [])
         setStats(response.data.data.stats || stats)
@@ -172,6 +179,15 @@ export default function RestaurantComplaints() {
             />
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <AdminZoneSelect
+              value={zoneFilter.zoneId}
+              onChange={(id) => {
+                setFilters((prev) => ({ ...prev, page: 1 }))
+                zoneFilter.setZoneId(id)
+              }}
+              zones={zoneFilter.zones}
+              loading={zoneFilter.zonesLoading}
+            />
             <Select value={filters.status || 'all'} onValueChange={(value) => setFilters({ ...filters, status: value, page: 1 })}>
               <SelectTrigger className="w-full sm:w-[140px]">
                 <SelectValue placeholder="All Status" />

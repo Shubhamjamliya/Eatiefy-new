@@ -18,8 +18,9 @@ export function publicGetOnce(url, config = {}) {
 }
 
 // Admin on/off switches (takeaway, COD, wallet, online payment, ...). Missing keys mean "on".
-export function getCustomizationSettings() {
-  return publicGetOnce("/food/admin/customization-settings/public").then((res) => {
+// Pass the cart's restaurant so that zone's payment switches apply.
+export function getCustomizationSettings(restaurantId = null) {
+  return publicGetOnce("/food/admin/customization-settings/public", { params: restaurantId ? { restaurantId } : {} }).then((res) => {
     const d = res?.data?.data ?? res?.data ?? res ?? {};
     return d.settings || d;
   });

@@ -1,7 +1,10 @@
 import mongoose from 'mongoose';
 import { registerDeliveryPartner, updateDeliveryPartnerProfile, updateDeliveryPartnerBankDetails, listSupportTicketsByPartner, createSupportTicket, getSupportTicketByIdAndPartner, updateDeliveryPartnerDetails, updateDeliveryPartnerProfilePhotoBase64, updateDeliveryAvailability, getDeliveryPartnerWallet, getDeliveryPartnerEarnings, getDeliveryPartnerTripHistory, getDeliveryPocketDetails, getActiveEarningAddonsForPartner } from '../services/delivery.service.js';
 import { createDeliveryCashDepositOrder, getDeliveryPartnerWalletEnhanced, requestDeliveryWithdrawal, verifyDeliveryCashDepositPayment } from '../services/deliveryFinance.service.js';
-import { getDeliveryCashLimitSettings, getDeliveryEmergencyHelp } from '../../admin/services/admin.service.js';
+import {
+    resolveDeliveryCashLimitForPartner,
+    resolveDeliveryEmergencyHelpForPartner
+} from '../../admin/services/zoneDeliverySettings.service.js';
 import { DeliveryBonusTransaction } from '../../admin/models/deliveryBonusTransaction.model.js';
 import { validateDeliveryRegisterDto, validateDeliveryProfileUpdateDto, validateDeliveryBankDetailsDto } from '../validators/delivery.validator.js';
 import { sendResponse } from '../../../../utils/response.js';
@@ -252,7 +255,7 @@ export const getPocketDetailsController = async (req, res, next) => {
 
 export const getEmergencyHelpController = async (req, res, next) => {
     try {
-        const data = await getDeliveryEmergencyHelp();
+        const data = await resolveDeliveryEmergencyHelpForPartner(req.user?.userId);
         return sendResponse(res, 200, 'Emergency help fetched successfully', data);
     } catch (error) {
         next(error);
@@ -261,7 +264,7 @@ export const getEmergencyHelpController = async (req, res, next) => {
 
 export const getCashLimitController = async (req, res, next) => {
     try {
-        const data = await getDeliveryCashLimitSettings();
+        const data = await resolveDeliveryCashLimitForPartner(req.user?.userId);
         return sendResponse(res, 200, 'Cash limit fetched successfully', data);
     } catch (error) {
         next(error);

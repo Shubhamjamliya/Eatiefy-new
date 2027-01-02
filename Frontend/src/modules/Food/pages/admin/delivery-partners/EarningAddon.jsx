@@ -3,6 +3,7 @@ import { Search, Plus, Edit, Trash2, ToggleLeft, ToggleRight, Settings, ArrowUpD
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
 import { adminAPI } from "@food/api"
+import { useAdminZoneFilter, getZoneId, getZoneLabel } from "@food/hooks/useAdminZoneFilter"
 import { toast } from "sonner"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -10,6 +11,8 @@ const debugError = (...args) => {}
 
 
 export default function EarningAddon() {
+  // For the offer's zone field; the list itself shows every offer.
+  const { zones } = useAdminZoneFilter()
   const [searchQuery, setSearchQuery] = useState("")
   const [earningAddons, setEarningAddons] = useState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -21,6 +24,7 @@ export default function EarningAddon() {
     title: true,
     requiredOrders: true,
     earningAmount: true,
+    zone: true,
     startDate: true,
     endDate: true,
     status: true,
@@ -36,6 +40,7 @@ export default function EarningAddon() {
     startDate: "",
     endDate: "",
     maxRedemptions: "",
+    zoneId: "",
   })
 
   useEffect(() => {
@@ -99,6 +104,7 @@ export default function EarningAddon() {
         startDate: addon.startDate ? new Date(addon.startDate).toISOString().split('T')[0] : "",
         endDate: addon.endDate ? new Date(addon.endDate).toISOString().split('T')[0] : "",
         maxRedemptions: addon.maxRedemptions?.toString() || "",
+        zoneId: addon.zoneId ? String(addon.zoneId) : "",
       })
     } else {
       setSelectedAddon(null)
@@ -110,6 +116,7 @@ export default function EarningAddon() {
         startDate: "",
         endDate: "",
         maxRedemptions: "",
+        zoneId: "",
       })
     }
     setIsDialogOpen(true)
@@ -126,6 +133,7 @@ export default function EarningAddon() {
       startDate: "",
       endDate: "",
       maxRedemptions: "",
+      zoneId: "",
     })
   }
 
@@ -170,6 +178,8 @@ export default function EarningAddon() {
         startDate: formData.startDate,
         endDate: formData.endDate,
         maxRedemptions: formData.maxRedemptions && formData.maxRedemptions.trim() ? parseInt(formData.maxRedemptions) : null,
+        // null = riders of every zone
+        zoneId: formData.zoneId || null,
       }
 
       debugLog('Submitting earning addon:', { isEditMode, payload })
@@ -357,6 +367,11 @@ export default function EarningAddon() {
                         </div>
                       </th>
                     )}
+                    {visibleColumns.zone && (
+                      <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
+                        Zone
+                      </th>
+                    )}
                     {visibleColumns.startDate && (
                       <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
                         <div className="flex items-center gap-2">
@@ -395,7 +410,7 @@ export default function EarningAddon() {
                 <tbody className="bg-white divide-y divide-slate-100">
                   {filteredAddons.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
+                      <td colSpan={9} className="px-6 py-12 text-center text-slate-500">
                         No earning addons found. Create your first offer!
                       </td>
                     </tr>
@@ -426,6 +441,11 @@ export default function EarningAddon() {
                               <span className="text-sm font-semibold text-emerald-500">₹</span>
                               <span className="text-sm font-medium text-slate-900">{addon.earningAmount?.toFixed(2)}</span>
                             </div>
+                          </td>
+                        )}
+                        {visibleColumns.zone && (
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className="text-sm text-slate-700">{addon.zoneName || "All zones"}</span>
                           </td>
                         )}
                         {visibleColumns.startDate && (
@@ -520,6 +540,23 @@ export default function EarningAddon() {
                 className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-lg bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all text-sm"
                 placeholder="e.g., Complete 50 orders and earn ₹500"
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-sm font-semibold text-slate-700">Zone</label>
+              <select
+                value={formData.zoneId}
+                onChange={(e) => setFormData({ ...formData, zoneId: e.target.value })}
+                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-lg bg-white focus:outline-none focus:border-emerald-500 text-sm"
+              >
+                <option value="">All zones</option>
+                {zones.map((zone) => (
+                  <option key={getZoneId(zone)} value={getZoneId(zone)}>
+                    {getZoneLabel(zone)}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-slate-500">Only riders of the chosen zone can earn this offer.</p>
             </div>
 
             {/* Orders and Earnings Row */}

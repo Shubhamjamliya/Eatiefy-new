@@ -2,6 +2,8 @@ import { useState, useMemo, useEffect, useCallback } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Search, Trash2, Loader2, Eye, Pencil, Plus, Save, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
 import { adminAPI, uploadAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter, useLatestRequest } from "@food/hooks/useAdminZoneFilter"
 import { toast } from "sonner"
 import { getImageValidationError, getUploadErrorMessage } from '@/shared/utils/uploadErrors.js'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog"
@@ -36,6 +38,8 @@ const createVariantDraft = (variant = {}) => ({
 })
 
 export default function FoodsList() {
+  const zoneFilter = useAdminZoneFilter()
+  const startRequest = useLatestRequest()
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedRestaurant, setSelectedRestaurant] = useState("all")
   const [foods, setFoods] = useState([])
@@ -83,12 +87,13 @@ export default function FoodsList() {
   }
 
   const fetchAllFoods = useCallback(async () => {
+    const isLatest = startRequest()
     try {
       setLoading(true)
 
       const [activeRestaurantsResponse, inactiveRestaurantsResponse] = await Promise.all([
-        adminAPI.getRestaurants({ limit: 50000 }),
-        adminAPI.getRestaurants({ limit: 50000, status: "inactive" }),
+        adminAPI.getRestaurants({ limit: 50000, zoneId: zoneFilter.zoneId || undefined }),
+        adminAPI.getRestaurants({ limit: 50000, status: "inactive", zoneId: zoneFilter.zoneId || undefined }),
       ])
 
       const activeRestaurants = activeRestaurantsResponse?.data?.data?.restaurants ||
@@ -122,7 +127,8 @@ export default function FoodsList() {
         return
       }
 
-      const foodsRes = await adminAPI.getFoods({ limit: 50000 })
+      const foodsRes = await adminAPI.getFoods({ limit: 50000, zoneId: zoneFilter.zoneId || undefined })
+      if (!isLatest()) return
       const list = foodsRes?.data?.data?.foods || []
       const approvedOnly = Array.isArray(list)
         ? list.filter((f) => String(f?.approvalStatus || "").toLowerCase() === "approved")
@@ -155,14 +161,15 @@ export default function FoodsList() {
       )
       setImageVersion(Date.now())
     } catch (error) {
+      if (!isLatest()) return
       debugError("Error fetching foods:", error)
       toast.error("Failed to load foods")
       setFoods([])
       setRestaurantsForFilter([])
     } finally {
-      setLoading(false)
+      if (isLatest()) setLoading(false)
     }
-  }, [])
+  }, [zoneFilter.zoneId, startRequest])
 
   useEffect(() => {
     fetchAllFoods()
@@ -519,6 +526,15 @@ export default function FoodsList() {
               />
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             </div>
+            <AdminZoneSelect
+              value={zoneFilter.zoneId}
+              onChange={(id) => {
+                setSelectedRestaurant("all")
+                zoneFilter.setZoneId(id)
+              }}
+              zones={zoneFilter.zones}
+              loading={zoneFilter.zonesLoading}
+            />
             <Popover open={restaurantFilterOpen} onOpenChange={setRestaurantFilterOpen}>
               <PopoverTrigger asChild>
                 <button

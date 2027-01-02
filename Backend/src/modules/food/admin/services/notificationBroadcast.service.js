@@ -3,6 +3,8 @@ import { ValidationError, NotFoundError } from '../../../../core/auth/errors.js'
 import { FoodUser } from '../../../../core/users/user.model.js';
 import { FoodRestaurant } from '../../restaurant/models/restaurant.model.js';
 import { FoodDeliveryPartner } from '../../delivery/models/deliveryPartner.model.js';
+import { FoodZone } from '../models/zone.model.js';
+import { FoodOrder } from '../../orders/models/order.model.js';
 import { BroadcastNotification } from '../../../../core/notifications/models/notificationBroadcast.model.js';
 import { FoodNotification } from '../../../../core/notifications/models/notification.model.js';
 import { createInboxNotifications } from '../../../../core/notifications/notification.service.js';
@@ -116,11 +118,41 @@ const dedupeTargets = (targets = []) => {
     return [...map.values()];
 };
 
-const loadTargetsByOwnerType = async (ownerType) => {
+/** The zone a broadcast is limited to; null (everywhere) when none is chosen. */
+const resolveBroadcastZone = async (zoneId) => {
+    const id = String(zoneId || '').trim();
+    if (!id || id === 'all' || id === 'global') return null;
+    const zone = await FoodZone.findById(toObjectId(id, 'zoneId')).select('name zoneName coordinates').lean();
+    if (!zone) throw new ValidationError('Selected zone no longer exists');
+    return zone;
+};
+
+/** Customers of a zone: picked it at login, ordered from its restaurants, or saved an address inside it. */
+const customersOfZone = async (zone) => {
+    const restaurantIds = await FoodRestaurant.find({ zoneId: zone._id }).distinct('_id');
+    const ids = await FoodOrder.find({ restaurantId: { $in: restaurantIds } }).distinct('userId');
+
+    const ring = (zone.coordinates || []).map((point) => [Number(point.longitude), Number(point.latitude)]);
+    if (ring.length >= 3) {
+        ring.push(ring[0]);
+        try {
+            ids.push(
+                ...(await FoodUser.find({ 'addresses.location': { $geoWithin: { $geometry: { type: 'Polygon', coordinates: [ring] } } } }).distinct('_id'))
+            );
+        } catch (error) {
+            // A self-crossing outline cannot be searched; the other two signals still apply.
+            logger.warn(`Zone ${zone._id} outline could not be searched: ${error.message}`);
+        }
+    }
+    return { $or: [{ zoneId: zone._id }, { _id: { $in: ids.filter(Boolean) } }] };
+};
+
+const loadTargetsByOwnerType = async (ownerType, zone = null) => {
     const config = modelConfigMap[ownerType];
     if (!config) return [];
 
-    const rows = await config.model.find(config.query).select(config.select).lean();
+    const zoneQuery = !zone ? {} : ownerType === 'USER' ? await customersOfZone(zone) : { zoneId: zone._id };
+    const rows = await config.model.find({ ...config.query, ...zoneQuery }).select(config.select).lean();
     return rows.map((row) => ({
         ownerType,
         ownerId: String(row._id),
@@ -145,19 +177,19 @@ const resolveCustomTargets = async ({ targets = [], targetIds = [] } = {}) => {
     }));
 };
 
-const resolveTargets = async ({ targetType, targetIds = [], targets = [] } = {}) => {
+const resolveTargets = async ({ targetType, targetIds = [], targets = [], zone = null } = {}) => {
     if (targetType === 'ALL') {
         const [users, restaurants, deliveryPartners] = await Promise.all([
-            loadTargetsByOwnerType('USER'),
-            loadTargetsByOwnerType('RESTAURANT'),
-            loadTargetsByOwnerType('DELIVERY_PARTNER')
+            loadTargetsByOwnerType('USER', zone),
+            loadTargetsByOwnerType('RESTAURANT', zone),
+            loadTargetsByOwnerType('DELIVERY_PARTNER', zone)
         ]);
         return [...users, ...restaurants, ...deliveryPartners];
     }
 
-    if (targetType === 'USER') return loadTargetsByOwnerType('USER');
-    if (targetType === 'RESTAURANT') return loadTargetsByOwnerType('RESTAURANT');
-    if (targetType === 'DELIVERY') return loadTargetsByOwnerType('DELIVERY_PARTNER');
+    if (targetType === 'USER') return loadTargetsByOwnerType('USER', zone);
+    if (targetType === 'RESTAURANT') return loadTargetsByOwnerType('RESTAURANT', zone);
+    if (targetType === 'DELIVERY') return loadTargetsByOwnerType('DELIVERY_PARTNER', zone);
     if (targetType === 'CUSTOM') return resolveCustomTargets({ targets, targetIds });
 
     throw new ValidationError('Unsupported targetType');
@@ -298,7 +330,10 @@ export const createBroadcastNotification = async ({ body = {}, adminId } = {}) =
     const link = normalizeText(body?.link, 'link', false);
     const targetType = normalizeTargetType(body?.targetType);
     const voipTokens = normalizeVoipTokens(body?.voipToken || body?.voipTokens);
+    // A hand-picked list is already exact, so a zone does not apply to it.
+    const zone = targetType === 'CUSTOM' ? null : await resolveBroadcastZone(body?.zoneId);
     const resolvedTargets = await resolveTargets({
+        zone,
         targetType,
         targetIds: body?.targetIds,
         targets: body?.targets
@@ -322,6 +357,8 @@ export const createBroadcastNotification = async ({ body = {}, adminId } = {}) =
             subLabel: target.subLabel || ''
         })),
         link,
+        zoneId: zone?._id || null,
+        zoneName: zone ? zone.name || zone.zoneName || '' : '',
         createdBy: toObjectId(adminId, 'createdBy'),
         targetCount: resolvedTargets.length
     });

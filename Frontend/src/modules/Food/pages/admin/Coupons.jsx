@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { Search } from "lucide-react"
 import { adminAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { getZoneId, getZoneLabel, useAdminZoneFilter } from "@food/hooks/useAdminZoneFilter"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -8,6 +10,8 @@ const debugError = (...args) => {}
 
 export default function Coupons() {
   const [searchQuery, setSearchQuery] = useState("")
+  const { zones, zonesLoading, zoneId, setZoneId } = useAdminZoneFilter()
+  const zoneNameById = useMemo(() => new Map(zones.map((zone) => [getZoneId(zone), getZoneLabel(zone)])), [zones])
   const [offers, setOffers] = useState([])
   const [restaurants, setRestaurants] = useState([])
   const [loading, setLoading] = useState(true)
@@ -26,6 +30,7 @@ export default function Coupons() {
     customerScope: "all",
     restaurantScope: "all",
     restaurantId: "",
+    zoneIds: [],
     endDate: "",
     startDate: "",
     minOrderValue: "",
@@ -168,6 +173,7 @@ export default function Coupons() {
       customerScope: "all",
       restaurantScope: "all",
       restaurantId: "",
+      zoneIds: [],
       endDate: "",
       startDate: "",
       minOrderValue: "",
@@ -213,6 +219,7 @@ export default function Coupons() {
         customerScope: formData.customerScope,
         restaurantScope: formData.restaurantScope,
         restaurantId: formData.restaurantScope === "selected" ? formData.restaurantId : undefined,
+        zoneIds: formData.zoneIds,
         endDate: formData.endDate || undefined,
         startDate: formData.startDate || undefined,
         minOrderValue: formData.minOrderValue !== "" ? Number(formData.minOrderValue) : undefined,
@@ -270,17 +277,19 @@ export default function Coupons() {
 
   // Filter offers based on search query
   const filteredOffers = useMemo(() => {
+    // a coupon without zones works in every zone, so it shows under each
+    const inZone = zoneId ? offers.filter((offer) => !offer.zoneIds?.length || offer.zoneIds.includes(zoneId)) : offers
     if (!searchQuery.trim()) {
-      return offers
+      return inZone
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return offers.filter(offer =>
+    return inZone.filter(offer =>
       offer.restaurantName?.toLowerCase().includes(query) ||
       offer.dishName?.toLowerCase().includes(query) ||
       offer.couponCode?.toLowerCase().includes(query)
     )
-  }, [offers, searchQuery])
+  }, [offers, searchQuery, zoneId])
 
   return (
     <div className="p-4 lg:p-6 bg-slate-50 min-h-screen">
@@ -482,6 +491,30 @@ export default function Coupons() {
                     </select>
                   </div>
                 )}
+                {zones.length > 0 && (
+                  <fieldset className="md:col-span-2 lg:col-span-3">
+                    <legend className="block text-xs font-semibold text-slate-600 mb-1">
+                      Zones {formData.zoneIds.length === 0 ? "(none ticked: every zone)" : ""}
+                    </legend>
+                    <div className="flex flex-wrap gap-2">
+                      {zones.map((zone) => {
+                        const id = getZoneId(zone)
+                        const ticked = formData.zoneIds.includes(id)
+                        return (
+                          <label key={id} className={`flex items-center gap-2 px-3 py-2 text-sm rounded-lg border cursor-pointer ${ticked ? "border-blue-500 bg-blue-50 text-blue-800" : "border-slate-300 bg-white text-slate-700"}`}>
+                            <input
+                              type="checkbox"
+                              checked={ticked}
+                              onChange={() => handleFormChange("zoneIds", ticked ? formData.zoneIds.filter((z) => z !== id) : [...formData.zoneIds, id])}
+                              className="h-4 w-4"
+                            />
+                            {getZoneLabel(zone)}
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </fieldset>
+                )}
               </div>
 
               {(submitError || submitSuccess) && (
@@ -502,8 +535,10 @@ export default function Coupons() {
             </form>
           )}
 
-          {/* Search Bar */}
-          <div className="relative">
+          {/* Zone filter + Search Bar */}
+          <div className="flex flex-col sm:flex-row gap-3">
+          <AdminZoneSelect value={zoneId} onChange={setZoneId} zones={zones} loading={zonesLoading} />
+          <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
               type="text"
@@ -512,6 +547,7 @@ export default function Coupons() {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
+          </div>
           </div>
         </div>
 
@@ -551,6 +587,7 @@ export default function Coupons() {
                     <th className="px-6 py-4 text-left text-xs font-bold text-slate-700 uppercase tracking-wider whitespace-nowrap">SI</th>
                     <th className="px-6 py-4 text-left text-xs font-bold text-slate-700 uppercase tracking-wider whitespace-nowrap">Restaurant</th>
                     <th className="px-6 py-4 text-left text-xs font-bold text-slate-700 uppercase tracking-wider whitespace-nowrap">Dish</th>
+                    <th className="px-6 py-4 text-left text-xs font-bold text-slate-700 uppercase tracking-wider whitespace-nowrap">Zones</th>
                     <th className="px-6 py-4 text-left text-xs font-bold text-slate-700 uppercase tracking-wider whitespace-nowrap">Coupon Code</th>
                     <th className="px-6 py-4 text-left text-xs font-bold text-slate-700 uppercase tracking-wider whitespace-nowrap">Customer Scope</th>
                     <th className="px-6 py-4 text-left text-xs font-bold text-slate-700 uppercase tracking-wider whitespace-nowrap">Discount</th>
@@ -577,6 +614,11 @@ export default function Coupons() {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
                           {offer.dishName}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="text-sm text-slate-700">
+                          {offer.zoneIds?.length ? offer.zoneIds.map((z) => zoneNameById.get(z) || "Removed zone").join(", ") : "All zones"}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">

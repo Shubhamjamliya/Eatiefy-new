@@ -412,16 +412,18 @@ export default function Cart() {
   }, [deliveryAddressMode, currentLocationAddress, selectedAddress, savedAddress])
 
   const [customSwitches, setCustomSwitches] = useState({})
+  // Payment switches can differ per zone, so they are asked for the cart's restaurant.
+  const switchRestaurantId = restaurantData?._id || cart[0]?.restaurantId || null
   useEffect(() => {
     let alive = true
-    publicAPI.getCustomizationSettings()
+    publicAPI.getCustomizationSettings(switchRestaurantId ? { restaurantId: switchRestaurantId } : {})
       .then((res) => {
         const d = res?.data?.data ?? res?.data ?? {}
         if (alive) setCustomSwitches(d.settings || d || {})
       })
       .catch(() => {})
     return () => { alive = false }
-  }, [])
+  }, [switchRestaurantId])
   const switchOn = (key) => customSwitches[key] !== false
   const takeawayAvailable = restaurantData?.takeawaySettings?.isEnabled === true && switchOn("takeaway_enabled")
   const payAtPickupAvailable = takeawayAvailable && restaurantData?.takeawaySettings?.payAtPickupEnabled === true && switchOn("takeaway_pay_at_pickup_enabled")

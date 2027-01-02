@@ -8,7 +8,7 @@ import { FoodOrder } from '../../orders/models/order.model.js';
 import { FoodZone } from '../../admin/models/zone.model.js';
 import { uploadDeliveryImage } from '../../../../services/upload.service.js';
 import { ValidationError } from '../../../../core/auth/errors.js';
-import { getDeliveryCashLimitSettings } from '../../admin/services/admin.service.js';
+import { resolveDeliveryCashLimitSettings } from '../../admin/services/zoneDeliverySettings.service.js';
 
 export const registerDeliveryPartner = async (payload, files) => {
     const {
@@ -388,7 +388,7 @@ export const getDeliveryPartnerWallet = async (deliveryPartnerId) => {
         throw new ValidationError('Delivery partner not found');
     }
 
-    const cashLimitSettings = await getDeliveryCashLimitSettings();
+    const cashLimitSettings = await resolveDeliveryCashLimitSettings({ zoneId: partner.zoneId });
     const totalCashLimit = Number(cashLimitSettings.deliveryCashLimit) || 0;
     const deliveryWithdrawalLimit = Number(cashLimitSettings.deliveryWithdrawalLimit) || 100;
 
@@ -762,10 +762,14 @@ export const getActiveEarningAddonsForPartner = async (deliveryPartnerId) => {
     const partnerId = new mongoose.Types.ObjectId(deliveryPartnerId);
     const today = offerDay();
 
+    // Offers for every zone, plus the ones for this rider's own zone.
+    const partner = await FoodDeliveryPartner.findById(partnerId).select('zoneId').lean();
+
     const addons = await FoodEarningAddon.find({
         status: 'active',
         startDate: { $lte: today },
-        endDate: { $gte: today }
+        endDate: { $gte: today },
+        zoneId: { $in: [null, partner?.zoneId || null] }
     })
         .sort({ endDate: 1, createdAt: 1 })
         .lean();

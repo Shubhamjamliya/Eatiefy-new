@@ -45,6 +45,8 @@ router.use(requireAdmin);
 // ----- Customization Settings (on/off switches) -----
 router.get('/customization-settings', customizationSettingsController.getCustomizationSettings);
 router.patch('/customization-settings', requireSuperAdmin, customizationSettingsController.patchCustomizationSettings);
+router.get('/customization-settings/zones', customizationSettingsController.getZoneCustomization);
+router.patch('/customization-settings/zones', requireSuperAdmin, customizationSettingsController.patchZoneCustomization);
 
 // ----- Upload provider (local / cloudinary) -----
 router.get('/upload-settings', getUploadSettings);

@@ -606,7 +606,7 @@ export const adminAPI = {
   deleteSafetyEmergencyReport: (id) => adminClient.delete(`/food/admin/safety-emergency-reports/${String(id)}`),
 
   /** Restaurant commissions */
-  getRestaurantCommissionBootstrap: () => adminClient.get("/food/admin/restaurant-commissions/bootstrap"),
+  getRestaurantCommissionBootstrap: (params = {}) => adminClient.get("/food/admin/restaurant-commissions/bootstrap", { params }),
   getPriceMarkups: () => adminClient.get("/food/admin/price-markups"),
   getPriceMarkupDishes: (restaurantId) => adminClient.get("/food/admin/price-markups/dishes", { params: { restaurantId } }),
   savePriceMarkup: (body) => adminClient.post("/food/admin/price-markups", body),
@@ -635,13 +635,13 @@ export const adminAPI = {
   /** Feedback, fee, and referral settings */
   getFeedbackExperiences: (params = {}) => adminClient.get("/food/admin/feedback-experiences", { params }),
   deleteFeedbackExperience: (id) => adminClient.delete(`/food/admin/feedback-experiences/${String(id)}`),
-  getFeeSettings: () => adminClient.get("/food/admin/fee-settings"),
+  getFeeSettings: (params = {}) => adminClient.get("/food/admin/fee-settings", { params }),
   createOrUpdateFeeSettings: (body = {}) => adminClient.put("/food/admin/fee-settings", body),
   getReferralSettings: () => adminClient.get("/food/admin/referral-settings"),
   createOrUpdateReferralSettings: (body = {}) => adminClient.put("/food/admin/referral-settings", body),
 
   /** Delivery settings and emergency help */
-  getDeliveryCashLimit: () => adminClient.get("/food/admin/delivery-cash-limit"),
+  getDeliveryCashLimit: (params = {}) => adminClient.get("/food/admin/delivery-cash-limit", { params }),
   updateDeliveryCashLimit: (body = {}) => adminClient.patch("/food/admin/delivery-cash-limit", body),
   getDeliveryMultiOrderSettings: () => adminClient.get("/food/admin/delivery-multi-order-settings"),
   updateDeliveryMultiOrderSettings: (body = {}) => adminClient.patch("/food/admin/delivery-multi-order-settings", body),
@@ -650,7 +650,7 @@ export const adminAPI = {
   registerRestaurantDelayAlertDevice: (body = {}) => adminClient.post("/food/admin/restaurant-delay-alerts/devices", body),
   removeRestaurantDelayAlertDevice: (deviceId) => adminClient.delete(`/food/admin/restaurant-delay-alerts/devices/${String(deviceId)}`),
   testRestaurantDelayAlertDevice: (deviceId, body = {}) => adminClient.post(`/food/admin/restaurant-delay-alerts/devices/${String(deviceId)}/test`, body),
-  getEmergencyHelp: () => adminClient.get("/food/admin/delivery-emergency-help"),
+  getEmergencyHelp: (params = {}) => adminClient.get("/food/admin/delivery-emergency-help", { params }),
   createOrUpdateEmergencyHelp: (body = {}) => adminClient.put("/food/admin/delivery-emergency-help", body),
   getCashLimitSettlements: (params = {}) => adminClient.get("/food/admin/delivery/cash-limit-settlements", { params }),
   markCashLimitSettlementsSeen: () => adminClient.post("/food/admin/delivery/cash-limit-settlements/mark-seen"),
@@ -691,6 +691,12 @@ export const adminAPI = {
     apiClient.get("/food/admin/customization-settings", { contextModule: "admin" }),
   updateCustomizationSettings: (data) =>
     apiClient.patch("/food/admin/customization-settings", data, { contextModule: "admin" }),
+  /** Payment switches of one zone. */
+  getZoneCustomizationSettings: (zoneId) =>
+    apiClient.get("/food/admin/customization-settings/zones", { params: { zoneId }, contextModule: "admin" }),
+  /** Body: { zoneId, <switch>: true | false | null (follow the platform) } */
+  updateZoneCustomizationSettings: (data) =>
+    apiClient.patch("/food/admin/customization-settings/zones", data, { contextModule: "admin" }),
   /** Restaurant wallets: per-restaurant earnings, withdrawals and balance. */
   getRestaurantWallets: (params) =>
     apiClient.get("/food/admin/restaurant-wallet", { params, contextModule: "admin" }),
@@ -2245,6 +2251,7 @@ export const publicAPI = {
   getPrivacy: (key = "privacy") => userClient.get(`/food/pages/${key}`),
   getTerms: (key = "terms") => userClient.get(`/food/pages/${key}`),
   getBusinessSettings: () => apiClient.get("/food/admin/business-settings/public"),
-  getCustomizationSettings: () => apiClient.get("/food/admin/customization-settings/public"),
+  /** Pass { restaurantId } at checkout so that zone's payment switches apply. */
+  getCustomizationSettings: (params) => apiClient.get("/food/admin/customization-settings/public", { params }),
 };
 

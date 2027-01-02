@@ -964,7 +964,7 @@ export async function checkEarningAddonCompletions(req, res, next) {
 // ----- Restaurant Commission (admin) -----
 export async function getRestaurantCommissions(req, res, next) {
     try {
-        const data = await adminService.getRestaurantCommissions();
+        const data = await adminService.getRestaurantCommissions(req.query);
         res.status(200).json({ success: true, message: 'Restaurant commissions fetched successfully', data });
     } catch (error) {
         next(error);
@@ -973,7 +973,7 @@ export async function getRestaurantCommissions(req, res, next) {
 
 export async function getRestaurantCommissionBootstrap(req, res, next) {
     try {
-        const data = await adminService.getRestaurantCommissionBootstrap();
+        const data = await adminService.getRestaurantCommissionBootstrap(req.query);
         res.status(200).json({ success: true, message: 'Restaurant commission bootstrap fetched successfully', data });
     } catch (error) {
         next(error);
@@ -1058,7 +1058,7 @@ export async function toggleRestaurantCommissionStatus(req, res, next) {
 // ----- Delivery commission rules (admin) -----
 export async function getDeliveryCommissionRules(req, res, next) {
     try {
-        const data = await adminService.getDeliveryCommissionRules();
+        const data = await adminService.getDeliveryCommissionRules(req.query.zoneId);
         res.status(200).json({ success: true, message: 'Commission rules fetched successfully', data });
     } catch (error) {
         next(error);
@@ -1131,7 +1131,7 @@ export async function toggleDeliveryCommissionRuleStatus(req, res, next) {
 // ----- Fee Settings (admin) -----
 export async function getFeeSettings(req, res, next) {
     try {
-        const data = await adminService.getFeeSettings();
+        const data = await adminService.getFeeSettings(req.query.zoneId);
         res.status(200).json({ success: true, message: 'Fee settings fetched successfully', data });
     } catch (error) {
         next(error);
@@ -1171,7 +1171,7 @@ export async function createOrUpdateReferralSettings(req, res, next) {
 // ----- Delivery Cash Limit (admin) -----
 export async function getDeliveryCashLimit(req, res, next) {
     try {
-        const data = await adminService.getDeliveryCashLimitSettings();
+        const data = await adminService.getDeliveryCashLimitSettings(req.query.zoneId);
         res.status(200).json({ success: true, message: 'Delivery cash limit fetched successfully', data });
     } catch (error) {
         next(error);
@@ -1190,7 +1190,7 @@ export async function updateDeliveryCashLimit(req, res, next) {
 // ----- Delivery Emergency Help (admin) -----
 export async function getEmergencyHelp(req, res, next) {
     try {
-        const data = await adminService.getDeliveryEmergencyHelp();
+        const data = await adminService.getDeliveryEmergencyHelp(req.query.zoneId);
         res.status(200).json({ success: true, message: 'Emergency help fetched successfully', data });
     } catch (error) {
         next(error);
@@ -1200,7 +1200,7 @@ export async function getEmergencyHelp(req, res, next) {
 export async function createOrUpdateEmergencyHelp(req, res, next) {
     try {
         const body = validateDeliveryEmergencyHelpUpsertDto(req.body || {});
-        const data = await adminService.upsertDeliveryEmergencyHelp(body);
+        const data = await adminService.upsertDeliveryEmergencyHelp({ ...body, zoneId: req.body?.zoneId });
         res.status(200).json({ success: true, message: 'Emergency help saved successfully', data });
     } catch (error) {
         next(error);

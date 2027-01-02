@@ -22,6 +22,7 @@ node_modules
 keystore/*
 !keystore/.gitkeep
 aab/*.aab
+aab/*.zip
 
 # release signing + secrets (never commit)
 *.jks

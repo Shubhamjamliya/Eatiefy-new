@@ -60,6 +60,10 @@ const deliveryRuleSchema = z.object({
 });
 
 export const validateDeliveryCommissionRuleDto = (body) => {
+    const zoneId = body?.zoneId ? String(body.zoneId) : undefined;
+    if (zoneId && !mongoose.Types.ObjectId.isValid(zoneId)) {
+        throw new ValidationError('Invalid zone');
+    }
     const normalized = {
         name: body?.name != null ? String(body.name) : '',
         minDistance: Number(body?.minDistance),
@@ -78,6 +82,7 @@ export const validateDeliveryCommissionRuleDto = (body) => {
         throw new ValidationError('Only base slab can have base payout');
     }
     return {
+        zoneId,
         name: result.data.name ? result.data.name.trim() : '',
         minDistance: result.data.minDistance,
         maxDistance: result.data.maxDistance ?? null,

@@ -2011,13 +2011,15 @@ export const getApprovedRestaurantByIdOrSlug = async (idOrSlug, query = {}) => {
     if (!value) return null;
 
     const now = new Date();
-    const fetchOffers = async (restaurantId) => {
+    const fetchOffers = async (restaurantId, zoneId) => {
         // Fetch Admin FoodOffers
         const adminFilter = {
             status: 'active',
             $and: [
                 { $or: [{ startDate: { $exists: false } }, { startDate: null }, { startDate: { $lte: now } }] },
-                { $or: [{ endDate: { $exists: false } }, { endDate: null }, { endDate: { $gt: now } }] }
+                { $or: [{ endDate: { $exists: false } }, { endDate: null }, { endDate: { $gt: now } }] },
+                // no zones on a coupon means every zone
+                { $or: [{ 'zoneIds.0': { $exists: false } }, ...(zoneId ? [{ zoneIds: zoneId }] : [])] }
             ],
             $or: [
                 { restaurantScope: 'all' },
@@ -2106,7 +2108,7 @@ export const getApprovedRestaurantByIdOrSlug = async (idOrSlug, query = {}) => {
     }
 
     const [offers, singleRecMap] = await Promise.all([
-        fetchOffers(doc._id),
+        fetchOffers(doc._id, doc.zoneId),
         populateRecommendedItems([doc])
     ]);
 
@@ -2125,7 +2127,10 @@ export const getApprovedRestaurantByIdOrSlug = async (idOrSlug, query = {}) => {
     };
 };
 
-export const listPublicOffers = async () => {
+export const listPublicOffers = async (query = {}) => {
+    // With a zone: only coupons (and restaurants) of that zone.
+    const zoneId = /^[a-f\d]{24}$/i.test(String(query.zoneId || '')) ? String(query.zoneId) : '';
+    const inZone = (ids) => !zoneId || !ids?.length || ids.some((z) => String(z) === zoneId);
     const now = new Date();
     const startOfTodayUtc = new Date(Date.UTC(
         now.getUTCFullYear(),
@@ -2143,10 +2148,11 @@ export const listPublicOffers = async () => {
 
     const list = await FoodOffer.find(filter)
         .sort({ createdAt: -1 })
-        .populate({ path: 'restaurantId', select: 'restaurantName restaurantNameNormalized profileImage estimatedDeliveryTime rating' })
+        .populate({ path: 'restaurantId', select: 'restaurantName restaurantNameNormalized profileImage estimatedDeliveryTime rating zoneId' })
         .lean();
 
-    const allOffers = list.map((o) => {
+    const visible = list.filter((o) => inZone(o.zoneIds) && (!o.restaurantId?.zoneId || inZone([o.restaurantId.zoneId])));
+    const allOffers = visible.map((o) => {
         const restaurant = o.restaurantId && typeof o.restaurantId === 'object' ? o.restaurantId : null;
         const restaurantSlug = restaurant?.restaurantNameNormalized || undefined;
         const restaurantName =
@@ -2184,12 +2190,12 @@ export const listPublicOffers = async () => {
     const promos = (await Promocode.find({ isActive: true, expiryDate: { $gte: startOfTodayUtc } }).sort({ createdAt: -1 }).lean())
         .filter((p) => !p.usageLimit || p.usageCount < p.usageLimit);
     const owners = await FoodRestaurant.find({ _id: { $in: promos.map((p) => p.restaurantId) }, status: 'approved' })
-        .select('restaurantName restaurantNameNormalized profileImage estimatedDeliveryTime rating')
+        .select('restaurantName restaurantNameNormalized profileImage estimatedDeliveryTime rating zoneId')
         .lean();
     const ownerById = new Map(owners.map((r) => [String(r._id), r]));
     for (const p of promos) {
         const restaurant = ownerById.get(String(p.restaurantId));
-        if (!restaurant) continue;
+        if (!restaurant || (restaurant.zoneId && !inZone([restaurant.zoneId]))) continue;
         const isPercent = p.discountType === 'PERCENTAGE';
         allOffers.push({
             id: String(p._id),

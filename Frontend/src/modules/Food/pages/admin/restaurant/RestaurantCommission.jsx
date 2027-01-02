@@ -6,6 +6,8 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { adminAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter, useLatestRequest } from "@food/hooks/useAdminZoneFilter"
 import { API_BASE_URL } from "@food/api/config"
 import { toast } from "sonner"
 const debugLog = (...args) => {}
@@ -14,6 +16,8 @@ const debugError = (...args) => {}
 
 
 export default function RestaurantCommission() {
+  const zoneFilter = useAdminZoneFilter()
+  const startRequest = useLatestRequest()
   const [searchQuery, setSearchQuery] = useState("")
   const [commissions, setCommissions] = useState([])
   const [approvedRestaurants, setApprovedRestaurants] = useState([])
@@ -104,12 +108,14 @@ export default function RestaurantCommission() {
   useEffect(() => {
     // Single fast call to avoid multiple API requests on load
     fetchBootstrap()
-  }, [])
+  }, [zoneFilter.zoneId])
 
   const fetchBootstrap = async () => {
+    const isLatest = startRequest()
     try {
       setLoading(true)
-      const response = await adminAPI.getRestaurantCommissionBootstrap()
+      const response = await adminAPI.getRestaurantCommissionBootstrap({ zoneId: zoneFilter.zoneId || undefined })
+      if (!isLatest()) return
       const data = response?.data?.data
       setCommissions(Array.isArray(data?.commissions) ? data.commissions : [])
       setCommissions(Array.isArray(data?.commissions) ? data.commissions : [])
@@ -141,7 +147,7 @@ export default function RestaurantCommission() {
   const fetchCommissions = async () => {
     try {
       setLoading(true)
-      const response = await adminAPI.getRestaurantCommissions({})
+      const response = await adminAPI.getRestaurantCommissions({ zoneId: zoneFilter.zoneId || undefined })
       
       let commissionsData = null
       if (response?.data?.success && response?.data?.data?.commissions) {
@@ -537,7 +543,8 @@ export default function RestaurantCommission() {
               </div>
             </div>
 
-          <div className="mb-4 flex items-center gap-3">
+          <div className="mb-4 flex items-center gap-3 flex-wrap">
+            <AdminZoneSelect value={zoneFilter.zoneId} onChange={zoneFilter.setZoneId} zones={zoneFilter.zones} loading={zoneFilter.zonesLoading} />
             <div className="relative flex-1 sm:flex-initial min-w-[250px]">
               <input
                 type="text"

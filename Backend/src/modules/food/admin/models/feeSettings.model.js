@@ -11,6 +11,8 @@ const deliveryFeeRangeSchema = new mongoose.Schema(
 
 const feeSettingsSchema = new mongoose.Schema(
     {
+        // The zone these fees apply to. A record without one is the platform default.
+        zoneId: { type: mongoose.Schema.Types.ObjectId, ref: 'FoodZone' },
         // No defaults here; admin must explicitly configure values.
         deliveryFee: { type: Number, min: 0 },
         deliveryFeeRanges: { type: [deliveryFeeRangeSchema], default: [] },
@@ -37,6 +39,7 @@ const feeSettingsSchema = new mongoose.Schema(
 );
 
 feeSettingsSchema.index({ isActive: 1, createdAt: -1 });
+feeSettingsSchema.index({ zoneId: 1, isActive: 1 });
 
 export const FoodFeeSettings = mongoose.model('FoodFeeSettings', feeSettingsSchema);
 

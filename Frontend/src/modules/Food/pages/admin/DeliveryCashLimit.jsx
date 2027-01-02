@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { IndianRupee, Loader2, Wallet } from "lucide-react"
 import { adminAPI } from "@food/api"
+import ZoneScopedPage from "@food/components/admin/zones/ZoneScopedPage"
 import { toast } from "sonner"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -8,6 +9,34 @@ const debugError = (...args) => {}
 
 
 export default function DeliveryCashLimit() {
+  return (
+    <ZoneScopedPage defaultLabel="All zones (default)">
+      {(scope) => <CashLimitForm {...scope} />}
+    </ZoneScopedPage>
+  )
+}
+
+/** "Default: â‚¹1500" under a zone's value, with a way back to it. */
+function ZoneValueNote({ info, field, onReset, disabled }) {
+  if (!info?.defaults) return null
+  return (
+    <p className="text-xs text-slate-600 mt-2">
+      {info.overridden?.[field] ? (
+        <>
+          This zone's own value. Default: â‚¹{info.defaults[field]}.{" "}
+          <button type="button" onClick={onReset} disabled={disabled} className="font-semibold text-blue-700 underline disabled:opacity-50">
+            Use the default
+          </button>
+        </>
+      ) : (
+        "Following the default. Save a different value to set one for this zone only."
+      )}
+    </p>
+  )
+}
+
+function CashLimitForm({ zoneId, zoneName }) {
+  const [zoneInfo, setZoneInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [savingWithdrawal, setSavingWithdrawal] = useState(false)
@@ -20,11 +49,12 @@ export default function DeliveryCashLimit() {
       if (!silent) {
         setLoading(true)
       }
-      const response = await adminAPI.getDeliveryCashLimit()
+      const response = await adminAPI.getDeliveryCashLimit(zoneId ? { zoneId } : {})
       const data = response?.data?.data || response?.data || {}
       const limit = data.deliveryCashLimit
       const wl = data.deliveryWithdrawalLimit ?? 100
       if (!isMountedRef.current) return
+      setZoneInfo(zoneId ? data : null)
       setDeliveryCashLimit(limit !== undefined && limit !== null ? String(limit) : "")
       setDeliveryWithdrawalLimit(wl !== undefined && wl !== null ? String(wl) : "100")
     } catch (error) {
@@ -40,7 +70,22 @@ export default function DeliveryCashLimit() {
         setLoading(false)
       }
     }
-  }, [])
+  }, [zoneId])
+
+  /** Sets one value for the selected zone; null hands it back to the default. */
+  const saveZoneValue = async (field, value, setBusy) => {
+    try {
+      setBusy(true)
+      await adminAPI.updateDeliveryCashLimit({ zoneId, [field]: value })
+      toast.success(value === null ? `${zoneName} now follows the default` : `Saved for ${zoneName}`)
+      await fetchLimit({ silent: true })
+    } catch (error) {
+      debugError("Error saving zone limit:", error)
+      toast.error(error.response?.data?.message || "Failed to save")
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const saveLimit = async () => {
     const value = Number(deliveryCashLimit)
@@ -48,6 +93,7 @@ export default function DeliveryCashLimit() {
       toast.error("Cash limit must be a number (>= 0)")
       return
     }
+    if (zoneId) return saveZoneValue("deliveryCashLimit", value, setSaving)
     const withdrawalValue = Number(deliveryWithdrawalLimit)
     if (!Number.isFinite(withdrawalValue) || withdrawalValue < 0) {
       toast.error("Withdrawal limit must be a number (>= 0)")
@@ -82,6 +128,7 @@ export default function DeliveryCashLimit() {
       toast.error("Withdrawal limit must be a number (>= 0)")
       return
     }
+    if (zoneId) return saveZoneValue("deliveryWithdrawalLimit", value, setSavingWithdrawal)
     const cashValue = Number(deliveryCashLimit)
     if (!Number.isFinite(cashValue) || cashValue < 0) {
       toast.error("Cash limit must be a number (>= 0)")
@@ -129,8 +176,8 @@ export default function DeliveryCashLimit() {
           </div>
 
           <p className="text-sm text-slate-600 mb-6">
-            Set a <strong>global COD cash limit</strong> and <strong>minimum withdrawal amount</strong> for all delivery
-            partners. Cash limit is used for Available cash limit in the delivery app; withdrawal is allowed only when
+            Set a <strong>COD cash limit</strong> and <strong>minimum withdrawal amount</strong> for{" "}
+            {zoneId ? `delivery partners of ${zoneName}` : "delivery partners; a zone can have its own"}. Cash limit is used for Available cash limit in the delivery app; withdrawal is allowed only when
             withdrawable amount is above the withdrawal limit.
           </p>
 
@@ -139,7 +186,7 @@ export default function DeliveryCashLimit() {
               <IndianRupee className="w-5 h-5 text-emerald-700 mt-0.5" />
               <div className="flex-1">
                 <div className="font-semibold text-emerald-900 mb-1">
-                  Delivery Boy Available Cash Limit (Global)
+                  Delivery Boy Available Cash Limit ({zoneId ? zoneName : "default"})
                 </div>
                 <div className="text-sm text-emerald-800/80 mb-3">
                   When COD cash is collected, delivery partner&apos;s remaining limit will decrease automatically.
@@ -160,7 +207,7 @@ export default function DeliveryCashLimit() {
                     {loading && (
                       <p className="text-xs text-emerald-700/80 mt-1 flex items-center gap-2">
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        Loading current limit…
+                        Loading current limitï¿½
                       </p>
                     )}
                   </div>
@@ -173,6 +220,7 @@ export default function DeliveryCashLimit() {
                     Save
                   </button>
                 </div>
+                <ZoneValueNote info={zoneInfo} field="deliveryCashLimit" disabled={saving} onReset={() => saveZoneValue("deliveryCashLimit", null, setSaving)} />
               </div>
             </div>
           </div>
@@ -182,7 +230,7 @@ export default function DeliveryCashLimit() {
               <Wallet className="w-5 h-5 text-amber-700 mt-0.5" />
               <div className="flex-1">
                 <div className="font-semibold text-amber-900 mb-1">
-                  Minimum Withdrawal Amount (Global)
+                  Minimum Withdrawal Amount ({zoneId ? zoneName : "default"})
                 </div>
                 <div className="text-sm text-amber-800/80 mb-3">
                   Delivery boy can withdraw only when withdrawable amount is <strong>above</strong> this value. Utni
@@ -204,7 +252,7 @@ export default function DeliveryCashLimit() {
                     {loading && (
                       <p className="text-xs text-amber-700/80 mt-1 flex items-center gap-2">
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        Loading…
+                        Loadingï¿½
                       </p>
                     )}
                   </div>
@@ -217,6 +265,7 @@ export default function DeliveryCashLimit() {
                     Save
                   </button>
                 </div>
+                <ZoneValueNote info={zoneInfo} field="deliveryWithdrawalLimit" disabled={savingWithdrawal} onReset={() => saveZoneValue("deliveryWithdrawalLimit", null, setSavingWithdrawal)} />
               </div>
             </div>
           </div>

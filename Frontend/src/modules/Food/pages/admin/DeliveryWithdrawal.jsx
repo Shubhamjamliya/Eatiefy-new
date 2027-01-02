@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from "react"
 import { Search, Wallet, Eye, CheckCircle, XCircle, Loader2, Package, QrCode } from "lucide-react"
 import { adminAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter, useLatestRequest } from "@food/hooks/useAdminZoneFilter"
 import { toast } from "sonner"
 import {
   Dialog,
@@ -22,6 +24,8 @@ const TABS = [
 ]
 
 export default function DeliveryWithdrawal() {
+  const zoneFilter = useAdminZoneFilter()
+  const startRequest = useLatestRequest()
   const [activeTab, setActiveTab] = useState("All")
   const [searchQuery, setSearchQuery] = useState("")
   const [requests, setRequests] = useState([])
@@ -34,9 +38,10 @@ export default function DeliveryWithdrawal() {
 
   useEffect(() => {
     fetchRequests()
-  }, [activeTab])
+  }, [activeTab, zoneFilter.zoneId])
 
   const fetchRequests = async () => {
+    const isLatest = startRequest()
     try {
       setLoading(true)
       const response = await adminAPI.getDeliveryWithdrawals({
@@ -44,7 +49,9 @@ export default function DeliveryWithdrawal() {
         page: 1,
         limit: 200,
         search: searchQuery.trim() || undefined,
+        zoneId: zoneFilter.zoneId || undefined,
       })
+      if (!isLatest()) return
       if (response?.data?.success) {
         setRequests(response.data.data?.requests || [])
       } else {
@@ -197,6 +204,7 @@ export default function DeliveryWithdrawal() {
                 {filteredRequests.length}
               </span>
             </div>
+            <AdminZoneSelect value={zoneFilter.zoneId} onChange={zoneFilter.setZoneId} zones={zoneFilter.zones} loading={zoneFilter.zonesLoading} />
             <div className="relative flex-1 w-full sm:w-[280px] lg:w-[350px]">
               <input
                 type="text"

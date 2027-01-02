@@ -5,7 +5,7 @@ import { FoodDeliveryWithdrawal } from '../models/foodDeliveryWithdrawal.model.j
 import { FoodDeliveryCashDeposit } from '../models/foodDeliveryCashDeposit.model.js';
 import { FoodDeliveryPartner } from '../models/deliveryPartner.model.js';
 import { DeliveryBonusTransaction } from '../../admin/models/deliveryBonusTransaction.model.js';
-import { getDeliveryCashLimitSettings } from '../../admin/services/admin.service.js';
+import { resolveDeliveryCashLimitSettings } from '../../admin/services/zoneDeliverySettings.service.js';
 import { ValidationError } from '../../../../core/auth/errors.js';
 import { getRiderBalances } from '../../../../core/payments/payoutBalances.service.js';
 import { PaymentIntent } from '../../../../core/payments/models/paymentIntent.model.js';
@@ -32,7 +32,7 @@ export const getDeliveryPartnerWalletEnhanced = async (deliveryPartnerId) => {
     if (!partner) throw new ValidationError('Delivery partner not found');
 
     const [cashLimitSettings, balances, withdrawalsList, depositList] = await Promise.all([
-        getDeliveryCashLimitSettings(),
+        resolveDeliveryCashLimitSettings({ zoneId: partner.zoneId }),
         getRiderBalances(partnerId),
         FoodDeliveryWithdrawal.find({ deliveryPartnerId: partnerId })
             .sort({ createdAt: -1 })
@@ -123,7 +123,7 @@ export const requestDeliveryWithdrawal = async (deliveryPartnerId, payload) => {
         if (existing) return existing;
     }
 
-    const settings = await getDeliveryCashLimitSettings();
+    const settings = await resolveDeliveryCashLimitSettings({ zoneId: partner.zoneId });
     const minimum = Number(settings.deliveryWithdrawalLimit) || 100;
 
     try {

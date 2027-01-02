@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react"
 import { Eye, Loader2, Search, Trash2, Pencil } from "lucide-react"
 import { Switch } from "@food/components/ui/switch"
 import { adminAPI, uploadAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter, useLatestRequest } from "@food/hooks/useAdminZoneFilter"
 import { toast } from "sonner"
 import { getImageValidationError, getUploadErrorMessage } from '@/shared/utils/uploadErrors.js'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog"
@@ -34,6 +36,8 @@ const getAddonImage = (addon) =>
   PLACEHOLDER_URL
 
 export default function AddonsList() {
+  const zoneFilter = useAdminZoneFilter()
+  const startRequest = useLatestRequest()
   const [searchQuery, setSearchQuery] = useState("")
   const [addons, setAddons] = useState([])
   const [loading, setLoading] = useState(true)
@@ -49,6 +53,7 @@ export default function AddonsList() {
 
   useEffect(() => {
     const fetchAddons = async () => {
+      const isLatest = startRequest()
       try {
         setLoading(true)
         const response = await adminAPI.getRestaurantAddons({
@@ -57,7 +62,9 @@ export default function AddonsList() {
           search: searchQuery?.trim() ? searchQuery.trim() : undefined,
           limit: 200,
           page: 1,
+          zoneId: zoneFilter.zoneId || undefined,
         })
+        if (!isLatest()) return
         const data = response?.data?.data?.addons || response?.data?.addons || []
         const approvedOnly = Array.isArray(data)
           ? data.filter((addon) => String(addon.approvalStatus || "").toLowerCase() === "approved")
@@ -74,7 +81,7 @@ export default function AddonsList() {
 
     const t = setTimeout(fetchAddons, 250)
     return () => clearTimeout(t)
-  }, [searchQuery])
+  }, [searchQuery, zoneFilter.zoneId, startRequest])
 
   const filteredAddons = useMemo(() => {
     const result = Array.isArray(addons) ? [...addons] : []
@@ -216,6 +223,7 @@ export default function AddonsList() {
               className="pl-10 pr-4 py-2.5 w-full text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
             />
           </div>
+          <AdminZoneSelect value={zoneFilter.zoneId} onChange={zoneFilter.setZoneId} zones={zoneFilter.zones} loading={zoneFilter.zonesLoading} />
           <div className="text-sm text-slate-600">
             Showing <span className="font-semibold">{countLabel}</span>
           </div>

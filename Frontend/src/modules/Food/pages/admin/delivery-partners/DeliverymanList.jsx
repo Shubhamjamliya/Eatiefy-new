@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect, useRef } from "react"
 import { Search, Download, ChevronDown, Eye, User, Star, ArrowUpDown, Settings, FileText, FileSpreadsheet, Loader2, Check, Columns, ExternalLink, Calendar, MapPin, CreditCard, Mail, Phone, Bike, FileCheck, Pencil, Save, Trash2, X } from "lucide-react"
 import { adminAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter } from "@food/hooks/useAdminZoneFilter"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
 import { exportDeliverymenToExcel, exportDeliverymenToPDF } from "@food/components/admin/deliveryman/deliverymanExportUtils"
@@ -15,6 +17,7 @@ const formatCurrency = (amount) => {
 }
 
 export default function DeliverymanList() {
+  const zoneFilter = useAdminZoneFilter()
   const [searchQuery, setSearchQuery] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 50
@@ -48,6 +51,8 @@ export default function DeliverymanList() {
   // Latest search text, readable from the polling interval (its closure is from the first render)
   const searchRef = useRef("")
   searchRef.current = searchQuery.trim()
+  const zoneRef = useRef("")
+  zoneRef.current = zoneFilter.zoneId
 
   // Wallet rows are merged by id, so they are never filtered by the search text
   const fetchAllWalletRows = async () => {
@@ -79,6 +84,7 @@ export default function DeliverymanList() {
   // Fetch delivery partners from API
   const fetchDeliverymen = async () => {
     const search = searchRef.current
+    const zoneId = zoneRef.current
     try {
       setLoading(true)
       setError(null)
@@ -92,13 +98,14 @@ export default function DeliverymanList() {
       if (search) {
         params.search = search
       }
+      if (zoneId) params.zoneId = zoneId
 
       const [partnersResponse, walletRowsResult] = await Promise.allSettled([
         adminAPI.getDeliveryPartners(params),
         fetchAllWalletRows(),
       ])
 
-      if (search !== searchRef.current) return // search changed meanwhile, drop stale result
+      if (search !== searchRef.current || zoneId !== zoneRef.current) return // search or zone changed meanwhile, drop stale result
 
       if (partnersResponse.status === "fulfilled" && partnersResponse.value?.data?.success) {
         const partners = partnersResponse.value.data.data.deliveryPartners || []
@@ -149,7 +156,7 @@ export default function DeliverymanList() {
       setError(errorMessage)
       setDeliverymen([])
     } finally {
-      if (search === searchRef.current) setLoading(false)
+      if (search === searchRef.current && zoneId === zoneRef.current) setLoading(false)
     }
   }
 
@@ -172,18 +179,20 @@ export default function DeliverymanList() {
 
   const fetchDeliverymenQuietly = async () => {
     const search = searchRef.current
+    const zoneId = zoneRef.current
     try {
       const params = { page: 1, limit: 1000 }
       if (search) {
         params.search = search
       }
+      if (zoneId) params.zoneId = zoneId
 
       const [partnersResponse, walletRowsResult] = await Promise.allSettled([
         adminAPI.getDeliveryPartners(params),
         fetchAllWalletRows(),
       ])
 
-      if (search !== searchRef.current) return
+      if (search !== searchRef.current || zoneId !== zoneRef.current) return
 
       if (partnersResponse.status === "fulfilled" && partnersResponse.value?.data?.success) {
         const partners = partnersResponse.value.data.data.deliveryPartners || []
@@ -220,7 +229,7 @@ export default function DeliverymanList() {
 
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery])
+  }, [searchQuery, zoneFilter.zoneId])
 
   const filteredDeliverymen = useMemo(() => {
     // Backend already handles search, but we can do client-side filtering if needed
@@ -550,7 +559,8 @@ availableCashLimit: deliveryman.availableCashLimit || 0,
               <h1 className="text-2xl font-bold text-slate-900">Deliveryman List</h1>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <AdminZoneSelect value={zoneFilter.zoneId} onChange={zoneFilter.setZoneId} zones={zoneFilter.zones} loading={zoneFilter.zonesLoading} />
               <div className="relative flex-1 sm:flex-initial min-w-[250px]">
                 <input
                   type="text"

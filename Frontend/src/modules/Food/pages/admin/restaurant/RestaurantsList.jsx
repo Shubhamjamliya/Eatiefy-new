@@ -2,6 +2,8 @@ import { useState, useMemo, useEffect, useRef } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { Search, Download, ChevronDown, Eye, Settings, ArrowUpDown, Loader2, X, MapPin, Phone, Mail, Clock, Star, Building2, User, FileText, CreditCard, Calendar, Image as ImageIcon, ExternalLink, ShieldX, ShieldCheck, AlertTriangle, Trash2, Plus, Map } from "lucide-react"
 import { adminAPI, restaurantAPI, uploadAPI } from "@food/api"
+import AdminZoneSelect from "@food/components/admin/zones/AdminZoneSelect"
+import { useAdminZoneFilter } from "@food/hooks/useAdminZoneFilter"
 import { clearModuleAuth } from "@food/utils/auth"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { exportRestaurantsToPDF } from "@food/components/admin/restaurants/restaurantsExportUtils"
@@ -125,6 +127,7 @@ const getPrimaryRestaurantImage = (restaurant, fallback = "") => {
 
 
 export default function RestaurantsList() {
+  const zoneFilter = useAdminZoneFilter()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState("")
   const [restaurants, setRestaurants] = useState([])
@@ -229,7 +232,7 @@ export default function RestaurantsList() {
         setLoading(true)
         setError(null)
 
-        const response = await adminAPI.getRestaurants({ status: 'live_and_banned' })
+        const response = await adminAPI.getRestaurants({ status: 'live_and_banned', zoneId: zoneFilter.zoneId || undefined })
 
         if (cancelled) return
 
@@ -322,7 +325,7 @@ export default function RestaurantsList() {
 
     fetchRestaurants()
     return () => { cancelled = true }
-  }, [])
+  }, [zoneFilter.zoneId])
 
   const [searchParams] = useSearchParams()
   const restaurantIdFromUrl = searchParams.get("restaurantId")
@@ -1304,6 +1307,7 @@ export default function RestaurantsList() {
                 <Plus className="w-4 h-4" />
                 <span>Add Restaurant</span>
               </button>
+              <AdminZoneSelect value={zoneFilter.zoneId} onChange={zoneFilter.setZoneId} zones={zoneFilter.zones} loading={zoneFilter.zonesLoading} />
               <div className="relative flex-1 sm:flex-initial min-w-[250px]">
                 <input
                   type="text"

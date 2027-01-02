@@ -11,6 +11,12 @@ const addonUpsertSchema = z.object({
     maxRedemptions: z.number().int().min(1).nullable().optional()
 });
 
+const parseOfferZone = (value) => {
+    if (value === null || value === '' || value === 'all') return null;
+    if (!mongoose.Types.ObjectId.isValid(String(value))) throw new ValidationError('Invalid zone');
+    return String(value);
+};
+
 export const validateEarningAddonUpsertDto = (body) => {
     const normalized = {
         title: typeof body?.title === 'string' ? body.title.trim() : '',
@@ -45,7 +51,9 @@ export const validateEarningAddonUpsertDto = (body) => {
         earningAmount: result.data.earningAmount,
         startDate,
         endDate,
-        maxRedemptions: result.data.maxRedemptions ?? null
+        maxRedemptions: result.data.maxRedemptions ?? null,
+        // Left out = keep the saved zone; empty = every zone.
+        ...(body?.zoneId === undefined ? {} : { zoneId: parseOfferZone(body.zoneId) })
     };
 };
 

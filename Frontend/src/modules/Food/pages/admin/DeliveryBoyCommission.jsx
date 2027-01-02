@@ -3,6 +3,7 @@ import { Search, Edit, Trash2, IndianRupee, Settings, Check, Columns, Loader2 } 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
 import RiderPayGuide from "@food/components/admin/RiderPayGuide"
 import { adminAPI } from "@food/api"
+import ZoneScopedPage from "@food/components/admin/zones/ZoneScopedPage"
 import { API_BASE_URL } from "@food/api/config"
 import { toast } from "sonner"
 const debugLog = (...args) => {}
@@ -11,6 +12,16 @@ const debugError = (...args) => {}
 
 
 export default function DeliveryBoyCommission() {
+  return (
+    <ZoneScopedPage selectFirst>
+      {(scope) => <ZoneRiderRules {...scope} />}
+    </ZoneScopedPage>
+  )
+}
+
+function ZoneRiderRules({ zoneId, zoneName, zoneNameById }) {
+  // For a zone: whether its own rules are in force, and if not which ones pay its riders
+  const [zoneInfo, setZoneInfo] = useState(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [commissions, setCommissions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -87,10 +98,11 @@ export default function DeliveryBoyCommission() {
     fetchCommissionRules()
   }, [])
 
-  const fetchCommissionRules = async () => {
+  const fetchCommissionRules = async ({ silent = false } = {}) => {
     try {
-      setLoading(true)
-      const response = await adminAPI.getCommissionRules()
+      if (!silent) setLoading(true)
+      const response = await adminAPI.getCommissionRules(zoneId ? { zoneId } : {})
+      setZoneInfo(zoneId ? response?.data?.data || null : null)
       
       // Handle different response structures
       let commissionsData = null
@@ -153,6 +165,7 @@ export default function DeliveryBoyCommission() {
         c._id === commission._id ? { ...c, status: newStatus } : c
       ))
       toast.success('Commission rule status updated successfully')
+      fetchCommissionRules({ silent: true })
     } catch (error) {
       debugError('Error toggling status:', error)
       toast.error(error.response?.data?.message || 'Failed to update status')
@@ -196,6 +209,7 @@ export default function DeliveryBoyCommission() {
       setIsDeleteOpen(false)
       setSelectedCommission(null)
       toast.success('Commission rule deleted successfully')
+      fetchCommissionRules({ silent: true })
     } catch (error) {
       debugError('Error deleting commission rule:', error)
       toast.error(error.response?.data?.message || 'Failed to delete commission rule')
@@ -237,6 +251,7 @@ export default function DeliveryBoyCommission() {
         commissionPerKm: parseFloat(formData.commissionPerKm),
         basePayout: parseFloat(formData.basePayout),
         status: selectedCommission ? selectedCommission.status : true,
+        zoneId: zoneId || undefined,
       }
       
       if (selectedCommission) {
@@ -283,6 +298,7 @@ export default function DeliveryBoyCommission() {
       }
       
       setIsAddEditOpen(false)
+      fetchCommissionRules({ silent: true })
       setFormData({ name: "", minDistance: "0", maxDistance: "", commissionPerKm: "", basePayout: "" })
       setSelectedCommission(null)
     } catch (error) {
@@ -415,7 +431,21 @@ export default function DeliveryBoyCommission() {
             </div>
           </div>
 
-          {!loading && <RiderPayGuide rules={commissions} />}
+          {!loading && zoneInfo && !zoneInfo.usesOwnRules && (
+            <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
+              {commissions.length === 0
+                ? `${zoneName} has no rules of its own. `
+                : `${zoneName}'s rules are not in force: they need a range starting at 0 km that is switched on. `}
+              {zoneInfo.usingZoneId
+                ? `Its riders are paid by ${zoneNameById.get(zoneInfo.usingZoneId) || "another zone"}'s rules, explained below.`
+                : zoneInfo.payingRules?.length
+                  ? "Its riders are paid by the default rules, explained below."
+                  : "Its riders are currently paid nothing."}
+              {" "}Once {zoneName} has a 0 km range, only its own rules are used, so add all its ranges together.
+            </p>
+          )}
+
+          {!loading && <RiderPayGuide rules={zoneInfo && !zoneInfo.usesOwnRules ? zoneInfo.payingRules || [] : commissions} />}
 
           <div className="mb-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto flex-wrap">
             <div className="relative flex-1 w-full sm:w-[280px] lg:w-[350px]">

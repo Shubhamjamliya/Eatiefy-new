@@ -17,11 +17,28 @@ import { FoodEarningAddonHistory } from '../models/earningAddonHistory.model.js'
 import { FoodRestaurantCommission } from '../models/restaurantCommission.model.js';
 import { FoodDeliveryCommissionRule } from '../models/deliveryCommissionRule.model.js';
 import { FoodFeeSettings } from '../models/feeSettings.model.js';
+import {
+    PLATFORM_FEE_FIELDS,
+    ensureDefaultFeeSettings,
+    getDefaultFeeSettings,
+    platformValuesOf,
+    getOwnFeeSettings,
+    resolveCommissionRulesForZone,
+    resolveFeeSettingsForZone,
+    toZoneId
+} from './zoneScopedSettings.service.js';
+import { limitToZonePartners, limitToZoneRestaurants } from './zoneFilter.service.js';
 import { FeedbackExperience } from '../models/feedbackExperience.model.js';
 import { FoodUser } from '../../../../core/users/user.model.js';
 import { FoodAdmin, isValidSubAdminPassword, SUB_ADMIN_PASSWORD_RULE } from '../../../../core/admin/admin.model.js';
 import { FoodRefreshToken } from '../../../../core/refreshTokens/refreshToken.model.js';
-import { FoodDeliveryCashLimit } from '../models/deliveryCashLimit.model.js';
+import {
+    getAdminDeliveryCashLimitSettings,
+    getAdminDeliveryEmergencyHelp,
+    loadDeliveryCashLimitByZone,
+    updateDeliveryCashLimitSettings,
+    updateDeliveryEmergencyHelp
+} from './zoneDeliverySettings.service.js';
 import { FoodDeliveryEmergencyHelp } from '../models/deliveryEmergencyHelp.model.js';
 import { FoodReferralSettings } from '../models/referralSettings.model.js';
 import { FoodReferralLog } from '../models/referralLog.model.js';
@@ -156,6 +173,7 @@ export async function getRestaurantComplaints(query = {}) {
         filter.createdAt = { $gte: new Date(fromDate), $lte: new Date(toDate) };
     }
 
+    await limitToZoneRestaurants(filter, query.zoneId);
     const [complaints, total] = await Promise.all([
         FoodSupportTicket.find(filter)
             .populate('userId', 'name phone profileImage')
@@ -1790,8 +1808,10 @@ export async function updateSupportTicket(id, body = {}) {
 }
 
 // ----- Restaurant Commission (admin) -----
-export async function getRestaurantCommissions() {
-    const list = await FoodRestaurantCommission.find({})
+export async function getRestaurantCommissions(query = {}) {
+    const filter = {};
+    await limitToZoneRestaurants(filter, query.zoneId);
+    const list = await FoodRestaurantCommission.find(filter)
         .sort({ createdAt: -1 })
         .populate({ path: 'restaurantId', select: 'restaurantName' })
         .lean();
@@ -1810,10 +1830,10 @@ export async function getRestaurantCommissions() {
     return { commissions };
 }
 
-export async function getRestaurantCommissionBootstrap() {
+export async function getRestaurantCommissionBootstrap(query = {}) {
     const [commissionsData, restaurantsData] = await Promise.all([
-        getRestaurantCommissions(),
-        getRestaurants({ status: 'approved', limit: 1000, page: 1 })
+        getRestaurantCommissions(query),
+        getRestaurants({ status: 'approved', limit: 1000, page: 1, zoneId: query.zoneId })
     ]);
 
     const commissionByRestaurantId = new Set(
@@ -1906,6 +1926,11 @@ export async function updateGlobalRestaurantCommissionSettings(body) {
     if (applyGlobalTaxes !== undefined) settings.applyGlobalTaxes = Boolean(applyGlobalTaxes);
     
     await settings.save();
+    // Platform-wide values: keep every zone's record the same, whichever one is read.
+    await FoodFeeSettings.updateMany(
+        { _id: { $ne: settings._id } },
+        { $set: Object.fromEntries(PLATFORM_FEE_FIELDS.map((field) => [field, settings[field]])) }
+    );
     return {
         globalRestaurantCommission: settings.globalRestaurantCommission,
         globalGstOnItem: settings.globalGstOnItem,
@@ -1926,8 +1951,10 @@ export async function toggleRestaurantCommissionStatus(id) {
 }
 
 // ----- Delivery Boy Commission Rule (admin) -----
-export async function getDeliveryCommissionRules() {
-    const list = await FoodDeliveryCommissionRule.find({}).sort({ createdAt: -1 }).lean();
+/** Without a zone: every rule. With one: that zone's own rules, plus the slabs its riders are paid by. */
+export async function getDeliveryCommissionRules(zoneId) {
+    const zid = toZoneId(zoneId);
+    const list = await FoodDeliveryCommissionRule.find(zid ? { zoneId: zid } : {}).sort({ createdAt: -1 }).lean();
     const commissions = list.map((r, index) => ({
         _id: r._id,
         sl: index + 1,
@@ -1938,8 +1965,14 @@ export async function getDeliveryCommissionRules() {
         basePayout: r.basePayout,
         status: r.status !== false
     }));
-    return { commissions };
+    if (!zid) return { commissions };
+    const payingRules = await resolveCommissionRulesForZone(zid);
+    const usingZoneId = payingRules[0]?.zoneId ? String(payingRules[0].zoneId) : null;
+    return { commissions, payingRules, usingZoneId, usesOwnRules: usingZoneId === String(zid) };
 }
+
+/** The slabs a rule is checked against: those of its own zone (or the ones without a zone). */
+const rulesInZone = (zoneId) => FoodDeliveryCommissionRule.find({ zoneId: toZoneId(zoneId) }).lean();
 
 function validateCommissionRuleSet(rules) {
     const active = (rules || []).filter((r) => r && r.status !== false);
@@ -1974,7 +2007,11 @@ function validateCommissionRuleSet(rules) {
 }
 
 export async function createDeliveryCommissionRule(body) {
-    const existing = await FoodDeliveryCommissionRule.find({}).lean();
+    const zoneId = toZoneId(body.zoneId);
+    if (zoneId && !(await FoodZone.exists({ _id: zoneId }))) {
+        throw new ValidationError('Selected zone does not exist');
+    }
+    const existing = await rulesInZone(zoneId);
     const candidate = [
         ...existing,
         {
@@ -1987,6 +2024,7 @@ export async function createDeliveryCommissionRule(body) {
     ];
     validateCommissionRuleSet(candidate);
     const created = await FoodDeliveryCommissionRule.create({
+        ...(zoneId && { zoneId }),
         name: body.name || '',
         minDistance: body.minDistance,
         maxDistance: body.maxDistance ?? null,
@@ -1999,7 +2037,9 @@ export async function createDeliveryCommissionRule(body) {
 
 export async function updateDeliveryCommissionRule(id, body) {
     if (!id || !mongoose.Types.ObjectId.isValid(id)) return null;
-    const existing = await FoodDeliveryCommissionRule.find({}).lean();
+    const current = await FoodDeliveryCommissionRule.findById(id).select('zoneId').lean();
+    if (!current) return null;
+    const existing = await rulesInZone(current.zoneId);
     const candidate = existing.map((r) =>
         String(r._id) === String(id)
             ? {
@@ -2046,15 +2086,31 @@ export async function toggleDeliveryCommissionRuleStatus(id, status) {
 }
 
 // ----- Fee Settings (admin) -----
-export async function getFeeSettings() {
-    const doc = await FoodFeeSettings.findOne({ isActive: true }).sort({ createdAt: -1 }).lean();
+/** Without a zone: the default record. With one: what applies there, and whether the zone has its own. */
+export async function getFeeSettings(zoneId) {
     // If not configured yet, return null so UI does not show defaults automatically.
-    return { feeSettings: doc || null };
+    if (!toZoneId(zoneId)) {
+        return { feeSettings: (await getDefaultFeeSettings()) || null };
+    }
+    const [own, effective] = await Promise.all([getOwnFeeSettings(zoneId), resolveFeeSettingsForZone(zoneId)]);
+    return {
+        feeSettings: effective || null,
+        hasOwnSettings: Boolean(own),
+        usingZoneId: effective?.zoneId ? String(effective.zoneId) : null
+    };
 }
 
 export async function upsertFeeSettings(body) {
-    // Single active doc pattern: keep only one active record.
-    const existing = await FoodFeeSettings.findOne({ isActive: true }).sort({ createdAt: -1 });
+    // One record per zone; without a zone this edits the default record.
+    const zoneId = toZoneId(body.zoneId);
+    if (zoneId && !(await FoodZone.exists({ _id: zoneId }))) {
+        throw new ValidationError('Selected zone does not exist');
+    }
+    await ensureDefaultFeeSettings();
+    const targetId = zoneId ? null : (await getDefaultFeeSettings())?._id;
+    const existing = zoneId
+        ? await FoodFeeSettings.findOne({ zoneId }).sort({ createdAt: -1 })
+        : targetId && (await FoodFeeSettings.findById(targetId));
     if (existing) {
         const $set = {};
         const $unset = {};
@@ -2111,6 +2167,12 @@ export async function upsertFeeSettings(body) {
         deliveryFeeRanges: body.deliveryFeeRanges ?? [],
         isActive: body.isActive !== false
     };
+    if (zoneId) {
+        payload.zoneId = zoneId;
+        // Carry the platform-wide commission and taxes over; the schema's own defaults would switch taxes on.
+        const platform = await getDefaultFeeSettings();
+        if (platform) Object.assign(payload, platformValuesOf(platform));
+    }
     if (body.deliveryFee !== undefined && body.deliveryFee !== null) payload.deliveryFee = body.deliveryFee;
     if (body.freeDeliveryUpTo !== undefined && body.freeDeliveryUpTo !== null) payload.freeDeliveryUpTo = body.freeDeliveryUpTo;
     if (body.freeDeliveryThreshold !== undefined && body.freeDeliveryThreshold !== null) payload.freeDeliveryThreshold = body.freeDeliveryThreshold;
@@ -2299,95 +2361,13 @@ export async function getContactMessages(query = {}) {
 }
 
 // ----- Delivery Cash Limit (admin) -----
-export async function getDeliveryCashLimitSettings() {
-    const doc = await FoodDeliveryCashLimit.findOne({ isActive: true }).sort({ createdAt: -1 }).lean();
-    const settings = doc || { deliveryCashLimit: 0, deliveryWithdrawalLimit: 100, isActive: true };
-    return {
-        deliveryCashLimit: Number(settings.deliveryCashLimit) || 0,
-        deliveryWithdrawalLimit: Number(settings.deliveryWithdrawalLimit) || 100
-    };
-}
-
-export async function upsertDeliveryCashLimitSettings(body = {}) {
-    const existing = await FoodDeliveryCashLimit.findOne({ isActive: true }).sort({ createdAt: -1 });
-    const nextCashLimit = body.deliveryCashLimit;
-    const nextWithdrawalLimit = body.deliveryWithdrawalLimit;
-
-    if (existing) {
-        if (nextCashLimit !== undefined) existing.deliveryCashLimit = Math.max(0, Number(nextCashLimit) || 0);
-        if (nextWithdrawalLimit !== undefined) existing.deliveryWithdrawalLimit = Math.max(0, Number(nextWithdrawalLimit) || 0);
-        await existing.save();
-        return {
-            deliveryCashLimit: existing.deliveryCashLimit,
-            deliveryWithdrawalLimit: existing.deliveryWithdrawalLimit
-        };
-    }
-
-    const created = await FoodDeliveryCashLimit.create({
-        deliveryCashLimit: nextCashLimit !== undefined ? Math.max(0, Number(nextCashLimit) || 0) : 0,
-        deliveryWithdrawalLimit: nextWithdrawalLimit !== undefined ? Math.max(0, Number(nextWithdrawalLimit) || 0) : 100,
-        isActive: true
-    });
-
-    return {
-        deliveryCashLimit: created.deliveryCashLimit,
-        deliveryWithdrawalLimit: created.deliveryWithdrawalLimit
-    };
-}
+/** The platform default, or one zone's values when a zone is given. */
+export const getDeliveryCashLimitSettings = (zoneId) => getAdminDeliveryCashLimitSettings(zoneId);
+export const upsertDeliveryCashLimitSettings = (body = {}) => updateDeliveryCashLimitSettings(body);
 
 // ----- Delivery Emergency Help (admin) -----
-export async function getDeliveryEmergencyHelp() {
-    const doc = await FoodDeliveryEmergencyHelp.findOne({ isActive: true }).sort({ createdAt: -1 }).lean();
-    const data = doc || {
-        medicalEmergency: '',
-        accidentHelpline: '',
-        contactPolice: '',
-        insurance: '',
-        teamLeader: '',
-        isActive: true
-    };
-    return {
-        medicalEmergency: data.medicalEmergency || '',
-        accidentHelpline: data.accidentHelpline || '',
-        contactPolice: data.contactPolice || '',
-        insurance: data.insurance || '',
-        teamLeader: data.teamLeader || ''
-    };
-}
-
-export async function upsertDeliveryEmergencyHelp(body = {}) {
-    const existing = await FoodDeliveryEmergencyHelp.findOne({ isActive: true }).sort({ createdAt: -1 });
-    if (existing) {
-        if (body.medicalEmergency !== undefined) existing.medicalEmergency = String(body.medicalEmergency || '').trim();
-        if (body.accidentHelpline !== undefined) existing.accidentHelpline = String(body.accidentHelpline || '').trim();
-        if (body.contactPolice !== undefined) existing.contactPolice = String(body.contactPolice || '').trim();
-        if (body.insurance !== undefined) existing.insurance = String(body.insurance || '').trim();
-        if (body.teamLeader !== undefined) existing.teamLeader = String(body.teamLeader || '').trim();
-        await existing.save();
-        return {
-            medicalEmergency: existing.medicalEmergency || '',
-            accidentHelpline: existing.accidentHelpline || '',
-            contactPolice: existing.contactPolice || '',
-            insurance: existing.insurance || '',
-            teamLeader: existing.teamLeader || ''
-        };
-    }
-    const created = await FoodDeliveryEmergencyHelp.create({
-        medicalEmergency: String(body.medicalEmergency || '').trim(),
-        accidentHelpline: String(body.accidentHelpline || '').trim(),
-        contactPolice: String(body.contactPolice || '').trim(),
-        insurance: String(body.insurance || '').trim(),
-        teamLeader: String(body.teamLeader || '').trim(),
-        isActive: true
-    });
-    return {
-        medicalEmergency: created.medicalEmergency || '',
-        accidentHelpline: created.accidentHelpline || '',
-        contactPolice: created.contactPolice || '',
-        insurance: created.insurance || '',
-        teamLeader: created.teamLeader || ''
-    };
-}
+export const getDeliveryEmergencyHelp = (zoneId) => getAdminDeliveryEmergencyHelp(zoneId);
+export const upsertDeliveryEmergencyHelp = (body = {}) => updateDeliveryEmergencyHelp(body);
 
 export async function getRestaurantReviews(query = {}) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 50, 1), 1000);
@@ -2418,6 +2398,7 @@ export async function getRestaurantReviews(query = {}) {
         ];
     }
 
+    await limitToZoneRestaurants(filter, query.zoneId);
     const [docs, total] = await Promise.all([
         FoodOrder.find(filter)
             .sort({ createdAt: -1 })
@@ -3161,6 +3142,7 @@ export async function getRestaurantAddonsAdmin(query = {}) {
         ];
     }
 
+    await limitToZoneRestaurants(filter, query.zoneId);
     const [list, total] = await Promise.all([
         FoodAddon.find(filter)
             .sort({ requestedAt: -1, createdAt: -1 })
@@ -3354,6 +3336,7 @@ export async function getFoods(query) {
         filter.approvalStatus = String(query.approvalStatus);
     }
 
+    await limitToZoneRestaurants(filter, query.zoneId);
     const [list, total] = await Promise.all([
         FoodItem.find(filter)
             .sort({ createdAt: -1 })
@@ -3863,7 +3846,8 @@ export async function getAllOffers(_query = {}) {
             maxDiscount: o.maxDiscount ?? null,
             usageLimit: o.usageLimit ?? null,
             usedCount: o.usedCount ?? 0,
-            restaurantScope: o.restaurantScope
+            restaurantScope: o.restaurantScope,
+            zoneIds: (o.zoneIds || []).map(String)
         };
     });
 
@@ -3892,6 +3876,7 @@ export async function createAdminOffer(body) {
         customerScope: body.customerScope,
         restaurantScope: body.restaurantScope,
         restaurantId: body.restaurantScope === 'selected' ? body.restaurantId : undefined,
+        zoneIds: body.zoneIds || [],
         minOrderValue: body.minOrderValue ?? 0,
         maxDiscount: body.maxDiscount ?? null,
         usageLimit: body.usageLimit ?? null,
@@ -4173,6 +4158,8 @@ export async function getDeliveryPartners(query) {
         ];
     }
 
+    if (toZoneId(query.zoneId)) filter.zoneId = toZoneId(query.zoneId);
+
     const skip = Math.max(0, (Number(page) || 1) - 1) * Math.max(1, Math.min(1000, Number(limit) || 100));
     const limitNum = Math.max(1, Math.min(1000, Number(limit) || 100));
 
@@ -4206,6 +4193,10 @@ export async function getDeliveryPartners(query) {
         (orderCounts || []).map((c) => [String(c._id), c.count])
     );
 
+    const zoneNames = new Map(
+        (await FoodZone.find({}).select('name zoneName').lean()).map((z) => [String(z._id), z.name || z.zoneName])
+    );
+
     const deliveryPartners = list.map((doc, index) => ({
         _id: doc._id,
         sl: skip + index + 1,
@@ -4213,7 +4204,7 @@ export async function getDeliveryPartners(query) {
         email: doc.email || '',
         phone: doc.phone || '',
         deliveryId: doc._id ? `DP-${doc._id.toString().slice(-8).toUpperCase()}` : null,
-        zone: doc.city || doc.state || doc.address || '',
+        zone: zoneNames.get(String(doc.zoneId)) || doc.city || doc.state || doc.address || '',
         vehicleType: doc.vehicleType || '',
         status: doc.status,
         totalOrders: countsMap.get(String(doc._id)) || 0,
@@ -4519,6 +4510,9 @@ export async function getEarningAddons() {
         .sort({ createdAt: -1 })
         .lean();
 
+    const zoneNames = new Map(
+        (await FoodZone.find({}).select('name zoneName').lean()).map((z) => [String(z._id), z.name || z.zoneName])
+    );
     const now = Date.now();
     const earningAddons = list.map((a) => {
         const span = a.startDate && a.endDate ? offerWindow(a) : null;
@@ -4529,6 +4523,7 @@ export async function getEarningAddons() {
 
         return {
             ...a,
+            zoneName: a.zoneId ? zoneNames.get(String(a.zoneId)) || 'Deleted zone' : '',
             isValid,
             status: isExpired ? 'expired' : (a.status || 'inactive')
         };
@@ -4537,8 +4532,14 @@ export async function getEarningAddons() {
     return { earningAddons };
 }
 
+const assertOfferZone = async (zoneId) => {
+    if (zoneId && !(await FoodZone.exists({ _id: zoneId }))) throw new ValidationError('Zone not found');
+};
+
 export async function createEarningAddon(body) {
+    await assertOfferZone(body.zoneId);
     const created = await FoodEarningAddon.create({
+        zoneId: body.zoneId ?? null,
         title: body.title,
         requiredOrders: body.requiredOrders,
         earningAmount: body.earningAmount,
@@ -4560,6 +4561,10 @@ export async function updateEarningAddon(id, body) {
     doc.startDate = body.startDate;
     doc.endDate = body.endDate;
     doc.maxRedemptions = body.maxRedemptions ?? null;
+    if (body.zoneId !== undefined) {
+        await assertOfferZone(body.zoneId);
+        doc.zoneId = body.zoneId;
+    }
     await doc.save();
     return doc.toObject();
 }
@@ -4781,10 +4786,19 @@ export async function checkEarningAddonCompletions(deliveryPartnerId, _force = f
 
     if (partnerIds.length === 0) return { completionsFound: 0 };
 
+    // An offer for one zone is only for that zone's riders.
+    const zoneByPartner = activeOffers.some((offer) => offer.zoneId)
+        ? new Map(
+              (await FoodDeliveryPartner.find({ _id: { $in: partnerIds } }).select('zoneId').lean()).map((p) => [String(p._id), String(p.zoneId || '')])
+          )
+        : new Map();
+
     let globalCompletions = 0;
 
     for (const pId of partnerIds) {
         for (const offer of activeOffers) {
+            if (offer.zoneId && zoneByPartner.get(String(pId)) !== String(offer.zoneId)) continue;
+
             // One record per rider per offer, whatever became of it: a rejected one is not raised again.
             const existing = await FoodEarningAddonHistory.exists({ deliveryPartnerId: pId, offerId: offer._id });
 
@@ -5388,6 +5402,7 @@ export async function getDeliveryWithdrawals(query = {}) {
         }
     }
 
+    await limitToZonePartners(filter, query.zoneId);
     const [withdrawals, total] = await Promise.all([
         FoodDeliveryWithdrawal.find(filter)
             .sort({ createdAt: -1 })
@@ -5468,11 +5483,11 @@ export async function getDeliveryWallets(query = {}) {
         FoodDeliveryPartner.countDocuments(filter)
     ]);
 
-    const cashLimitSettings = await FoodDeliveryCashLimit.findOne({ isActive: true }).lean();
-    const globalLimit = Number(cashLimitSettings?.deliveryCashLimit || 0);
+    const cashLimits = await loadDeliveryCashLimitByZone();
 
     const wallets = await Promise.all(partners.map(async (p) => {
         const partnerIdstr = p._id ? `DP-${p._id.toString().slice(-8).toUpperCase()}` : '—';
+        const cashLimit = cashLimits.forZone(p.zoneId).deliveryCashLimit;
         
         if (!p._id) {
             return {
@@ -5482,7 +5497,7 @@ export async function getDeliveryWallets(query = {}) {
                 phone: p.phone || '',
                 deliveryIdString: partnerIdstr,
                 pocketBalance: 0,
-                remainingCashLimit: globalLimit,
+                remainingCashLimit: cashLimit,
                 cashCollected: 0,
                 totalEarning: 0,
                 bonus: 0,
@@ -5500,7 +5515,7 @@ export async function getDeliveryWallets(query = {}) {
             phone: p.phone || '',
             deliveryIdString: partnerIdstr,
             pocketBalance: balances.pocketBalanceNetOfCash,
-            remainingCashLimit: Math.max(0, globalLimit - balances.cashInHand),
+            remainingCashLimit: Math.max(0, cashLimit - balances.cashInHand),
             cashCollected: balances.cashCollected,
             totalEarning: balances.totalEarned,
             bonus: balances.totalBonus,
@@ -5542,6 +5557,7 @@ export async function getCashLimitSettlements(query = {}) {
         ];
     }
 
+    await limitToZonePartners(filter, query.zoneId);
     const [deposits, total] = await Promise.all([
         FoodDeliveryCashDeposit.find(filter)
             .sort({ createdAt: -1 })

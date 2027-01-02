@@ -4,7 +4,7 @@ import { FoodRestaurant } from '../../restaurant/models/restaurant.model.js';
 import { FoodDeliveryPartner } from '../../delivery/models/deliveryPartner.model.js';
 import { FoodDeliveryCashDeposit } from '../../delivery/models/foodDeliveryCashDeposit.model.js';
 import { FoodDeliveryCashLimit } from '../../admin/models/deliveryCashLimit.model.js';
-import { FoodFeeSettings } from '../../admin/models/feeSettings.model.js';
+import { resolveFeeSettingsForZone } from '../../admin/services/zoneScopedSettings.service.js';
 import { getDeliveryMultiOrderSettings, ACTIVE_DELIVERY_ORDER_STATUSES } from '../../delivery/services/deliveryMultiOrderSettings.service.js';
 import { FoodZone } from '../../admin/models/zone.model.js';
 import { ValidationError, NotFoundError } from '../../../../core/auth/errors.js';
@@ -256,6 +256,12 @@ async function notifyDeliveryPartnerOffer({
   return { firebase: true, socket: false };
 }
 
+/** The fee settings (dispatch rings) of the zone a restaurant is in. */
+async function feeSettingsForRestaurant(restaurantId) {
+  const restaurant = await FoodRestaurant.findById(restaurantId?._id || restaurantId).select('zoneId').lean();
+  return resolveFeeSettingsForZone(restaurant?.zoneId);
+}
+
 export async function getDispatchSettings() {
   return { dispatchMode: "auto" };
 }
@@ -320,7 +326,7 @@ export async function tryAutoAssign(orderId, options = {}) {
     const requiredAmount = isCashOrder ? Number(order?.pricing?.total || 0) : 0;
 
     // RADIUS EXPANSION LOGIC
-    const feeSettings = await FoodFeeSettings.findOne({ isActive: true }).lean();
+    const feeSettings = await feeSettingsForRestaurant(order.restaurantId);
     let radiusTiers = feeSettings?.dispatchRadiusTiers || [];
     if (!radiusTiers.length) {
       radiusTiers = [2, 4, 6, 8, 10, 15]; // Exact tiers requested: 2, 4, 6, 8, 10, 15
@@ -556,7 +562,7 @@ async function resendDeliveryNotificationForOrder(order, options = {}) {
     throw new ValidationError('A delivery partner has already accepted this order.');
   }
 
-  const feeSettings = await FoodFeeSettings.findOne({ isActive: true }).lean();
+  const feeSettings = await feeSettingsForRestaurant(order.restaurantId);
   let radiusTiers = feeSettings?.dispatchRadiusTiers || [];
   if (!radiusTiers.length) {
     radiusTiers = [2, 4, 6, 8, 10, 15];

@@ -56,6 +56,9 @@ const notificationBroadcastSchema = new mongoose.Schema(
             default: '',
             trim: true
         },
+        // Zone this broadcast was limited to; null = everywhere. The name is kept as sent, for the history.
+        zoneId: { type: mongoose.Schema.Types.ObjectId, ref: 'FoodZone', default: null },
+        zoneName: { type: String, default: '' },
         createdBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'FoodAdmin',

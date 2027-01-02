@@ -13,6 +13,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@food/components/ui/dialog"
+import ZoneScopedPage from "@food/components/admin/zones/ZoneScopedPage"
 
 // Keys and defaults mirror CUSTOMIZATION_TOGGLES in the backend (moduleAccess.service.js).
 const GROUPS = [
@@ -98,7 +99,97 @@ const GROUPS = [
 const ALL_TOGGLES = GROUPS.flatMap((g) => g.toggles)
 const defaultsMap = () => Object.fromEntries(ALL_TOGGLES.map((t) => [t.key, t.defaultValue]))
 
+// The switches a zone may set differently (ZONE_CUSTOMIZATION_KEYS in the backend).
+const ZONE_LABELS = {
+  cod_enabled: "Cash on Delivery",
+  delivery_cod_enabled: "Delivery COD",
+  takeaway_pay_at_pickup_enabled: "Takeaway Pay at Pickup",
+  wallet_payment_enabled: "Wallet payment",
+  online_payment_enabled: "Online payment",
+}
+
+function ZoneSwitches({ zoneId, zoneName }) {
+  const [data, setData] = useState(null)
+  const [savingKey, setSavingKey] = useState(null)
+
+  useEffect(() => {
+    adminAPI
+      .getZoneCustomizationSettings(zoneId)
+      .then((res) => setData(res?.data?.data || null))
+      .catch(() => toast.error("Failed to load the zone's settings"))
+  }, [zoneId])
+
+  const save = async (key, value) => {
+    setSavingKey(key)
+    try {
+      const res = await adminAPI.updateZoneCustomizationSettings({ zoneId, [key]: value })
+      setData(res?.data?.data || null)
+      toast.success(
+        value === null
+          ? `${ZONE_LABELS[key]} now follows the platform`
+          : `${ZONE_LABELS[key]} turned ${value ? "ON" : "OFF"} for ${zoneName}`,
+      )
+    } catch (e) {
+      toast.error(e?.response?.data?.message || "Could not save the setting")
+    } finally {
+      setSavingKey(null)
+    }
+  }
+
+  return (
+    <div className="p-4 lg:p-6 space-y-4">
+      <p className="text-sm text-slate-500">
+        Checkout payments for {zoneName}. A switch you have not changed here follows the platform setting. Cash at
+        checkout needs both Cash on Delivery and Delivery COD to be ON.
+      </p>
+      {!data ? (
+        <div className="flex justify-center py-16">
+          <Loader2 className="w-6 h-6 animate-spin text-slate-500" />
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 pt-6">
+            {data.zoneKeys.map((key) => (
+              <div key={key} className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 p-4">
+                <div className="min-w-0">
+                  <Label htmlFor={key} className="text-sm font-semibold text-slate-900">
+                    {ZONE_LABELS[key] || key}
+                  </Label>
+                  {data.overridden[key] ? (
+                    <p className="text-xs text-slate-500 mt-1">
+                      Set for this zone.{" "}
+                      <button type="button" className="text-blue-600 underline" disabled={savingKey === key} onClick={() => save(key, null)}>
+                        Follow the platform ({data.defaults[key] ? "ON" : "OFF"})
+                      </button>
+                    </p>
+                  ) : (
+                    <p className="text-xs text-slate-500 mt-1">Follows the platform setting.</p>
+                  )}
+                </div>
+                <Switch
+                  id={key}
+                  checked={data.settings[key] === true}
+                  disabled={savingKey === key}
+                  onCheckedChange={(next) => save(key, next)}
+                />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  )
+}
+
 export default function CustomizationSettings() {
+  return (
+    <ZoneScopedPage defaultLabel="All zones (platform settings)">
+      {({ zoneId, zoneName }) => (zoneId ? <ZoneSwitches zoneId={zoneId} zoneName={zoneName} /> : <PlatformSwitches />)}
+    </ZoneScopedPage>
+  )
+}
+
+function PlatformSwitches() {
   const [settings, setSettings] = useState(defaultsMap)
   const [loading, setLoading] = useState(true)
   const [savingKey, setSavingKey] = useState(null)

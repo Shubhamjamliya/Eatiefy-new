@@ -7,11 +7,14 @@ import { FoodUser } from '../../../../core/users/user.model.js';
 import { FoodRestaurant } from '../../restaurant/models/restaurant.model.js';
 import { FoodDeliveryPartner } from '../../delivery/models/deliveryPartner.model.js';
 import { FoodZone } from '../../admin/models/zone.model.js';
-import { FoodFeeSettings } from '../../admin/models/feeSettings.model.js';
+import { limitToZoneRestaurants } from '../../admin/services/zoneFilter.service.js';
+import {
+  resolveCommissionRulesForZone,
+  resolveFeeSettingsForZone,
+} from '../../admin/services/zoneScopedSettings.service.js';
 import { FoodBusinessSettings } from '../../admin/models/businessSettings.model.js';
 import { ValidationError, ForbiddenError, NotFoundError } from '../../../../core/auth/errors.js';
 import { buildPaginationOptions, buildPaginatedResult, parseQueryLimit, parseQueryPage } from '../../../../utils/helpers.js';
-import { FoodDeliveryCommissionRule } from '../../admin/models/deliveryCommissionRule.model.js';
 import { FoodRestaurantCommission } from '../../admin/models/restaurantCommission.model.js';
 import { FoodTransaction } from '../models/foodTransaction.model.js';
 import { FoodSupportTicket } from '../../user/models/supportTicket.model.js';
@@ -66,32 +69,26 @@ import {
 
 
 const COMMISSION_CACHE_MS = 10 * 1000;
-let commissionRulesCache = null;
-let commissionRulesLoadedAt = 0;
+/** zone id -> { rules, loadedAt } */
+const commissionRulesCache = new Map();
 
-async function getActiveCommissionRules() {
+async function getActiveCommissionRules(zoneId) {
+  const key = String(zoneId || "");
   const now = Date.now();
-  if (
-    commissionRulesCache &&
-    now - commissionRulesLoadedAt < COMMISSION_CACHE_MS
-  ) {
-    return commissionRulesCache;
-  }
-  const list = await FoodDeliveryCommissionRule.find({
-    status: { $ne: false },
-  }).lean();
-  commissionRulesCache = list || [];
-  commissionRulesLoadedAt = now;
-  return commissionRulesCache;
+  const cached = commissionRulesCache.get(key);
+  if (cached && now - cached.loadedAt < COMMISSION_CACHE_MS) return cached.rules;
+  const rules = await resolveCommissionRulesForZone(zoneId);
+  commissionRulesCache.set(key, { rules, loadedAt: now });
+  return rules;
 }
 
 // 🗑️ Moved to foodTransaction.service.js to centralize finance logic.
 
 
-async function getRiderEarning(distanceKm) {
+async function getRiderEarning(distanceKm, zoneId) {
   const d = Number(distanceKm);
   if (!Number.isFinite(d) || d <= 0) return 0;
-  const rules = await getActiveCommissionRules();
+  const rules = await getActiveCommissionRules(zoneId);
   if (!rules.length) return 0;
 
   const sorted = [...rules].sort(
@@ -167,7 +164,7 @@ export async function createOrder(userId, dto) {
 
   // Admin Customization switches: refuse what the admin has switched off (the apps hide these too).
   {
-    const flags = await loadCustomizationSettings();
+    const flags = await loadCustomizationSettings({ zoneId: restaurant.zoneId });
     if (isTakeaway && !flags.takeaway_enabled) {
       throw new ValidationError("Takeaway is currently unavailable");
     }
@@ -331,10 +328,10 @@ export async function createOrder(userId, dto) {
   }
 
   // No rider on a takeaway order, so no rider earning or delivery bonus.
-  let riderEarning = isTakeaway ? 0 : await getRiderEarning(distanceKm);
+  let riderEarning = isTakeaway ? 0 : await getRiderEarning(distanceKm, restaurant.zoneId);
   
   // Apply delivery bonus from fee settings
-  const feeSettings = await FoodFeeSettings.findOne({ isActive: true }).lean();
+  const feeSettings = await resolveFeeSettingsForZone(restaurant.zoneId);
   const deliveryBonusAmount = isTakeaway ? 0 : Number(feeSettings?.deliveryBonusAmount || 0);
   if (deliveryBonusAmount > 0) {
     riderEarning += deliveryBonusAmount;
@@ -1871,6 +1868,8 @@ export async function listOrdersAdmin(query) {
       filter.createdAt = createdAt;
     }
   }
+
+  await limitToZoneRestaurants(filter, query.zoneId);
 
   const [docs, total] = await Promise.all([
     FoodOrder.find(filter)

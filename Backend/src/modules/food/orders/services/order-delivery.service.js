@@ -4,7 +4,7 @@ import { FoodRestaurant } from '../../restaurant/models/restaurant.model.js';
 import { FoodTransaction } from '../models/foodTransaction.model.js';
 import { FoodDeliveryPartner } from '../../delivery/models/deliveryPartner.model.js';
 import { FoodDeliveryCashDeposit } from '../../delivery/models/foodDeliveryCashDeposit.model.js';
-import { FoodDeliveryCashLimit } from '../../admin/models/deliveryCashLimit.model.js';
+import { resolveDeliveryCashLimitForPartner } from '../../admin/services/zoneDeliverySettings.service.js';
 import { FoodBusinessSettings } from '../../admin/models/businessSettings.model.js';
 import {
   ACTIVE_DELIVERY_ORDER_STATUSES,
@@ -59,11 +59,9 @@ function isOtpMatch(expectedOtp, enteredOtp) {
 
 export async function getPartnerCashCapacity(deliveryPartnerId) {
   const partnerObjectId = new mongoose.Types.ObjectId(deliveryPartnerId);
-  const limitDoc = await FoodDeliveryCashLimit.findOne({ isActive: true })
-    .sort({ createdAt: -1 })
-    .lean();
-
-  const totalCashLimit = Number(limitDoc?.deliveryCashLimit || 0);
+  // the limit of the rider's own zone
+  const limit = await resolveDeliveryCashLimitForPartner(partnerObjectId);
+  const totalCashLimit = Number(limit.deliveryCashLimit || 0);
   // If limit is not configured, don't block assignments globally.
   if (!Number.isFinite(totalCashLimit) || totalCashLimit <= 0) {
     return {
