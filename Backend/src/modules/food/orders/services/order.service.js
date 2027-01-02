@@ -63,7 +63,14 @@ import {
   notifyRestaurantNewOrder,
   isStatusAdvance,
   isPickupOtpNeeded,
+  AUTO_REJECT_REASON,
+  RESTAURANT_ACCEPT_WINDOW_MS,
+  emitRestaurantNewOrder,
 } from './order.helpers.js';
+
+// A phone's countdown can end slightly before the server's (clock drift, push delay).
+const AUTO_REJECT_EARLY_TOLERANCE_MS = 15 * 1000;
+const RESEND_AFTER_REFUSED_REJECT_MS = 2000;
 
 
 
@@ -1446,6 +1453,25 @@ export async function updateOrderStatusRestaurant(
     restaurantId: new mongoose.Types.ObjectId(restaurantId),
   }).select("+deliveryOtp");
   if (!order) throw new NotFoundError("Order not found");
+  // A countdown running out may only cancel an unanswered order whose window is over.
+  if (orderStatus === "cancelled_by_restaurant" && note === AUTO_REJECT_REASON) {
+    if (order.orderStatus !== "created") {
+      throw new ValidationError("This order has already been answered.");
+    }
+    const notifiedAt = order.restaurantNotifiedAt ? new Date(order.restaurantNotifiedAt).getTime() : 0;
+    if (Date.now() - notifiedAt < RESTAURANT_ACCEPT_WINDOW_MS - AUTO_REJECT_EARLY_TOLERANCE_MS) {
+      // Apps with an older, shorter countdown close their popup now; sending the order
+      // again brings it back. restaurantAcceptTimeout.service rejects it at the real end.
+      setTimeout(async () => {
+        try {
+          if (await FoodOrder.exists({ _id: order._id, orderStatus: "created" })) emitRestaurantNewOrder(order);
+        } catch (err) {
+          logger.warn(`[AcceptTimeout] Could not resend order ${order._id}: ${err?.message || err}`);
+        }
+      }, RESEND_AFTER_REFUSED_REJECT_MS).unref?.();
+      throw new ValidationError("There is still time to accept this order.");
+    }
+  }
   const isTakeawayOrder = order.orderType === "takeaway";
   if (isTakeawayOrder) {
     // A takeaway order is finished by verifying the customer's pickup OTP, never by a plain status change.

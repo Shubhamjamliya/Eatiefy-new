@@ -284,8 +284,37 @@ test('restaurant accept window: auto-reject after the window, alarm repeats unti
     assert.equal(r.rung, 1);
     assert.equal((await FoodOrder.findById(o._id).lean()).restaurantAlarm.ringCount, 2);
 
+    // 9 minutes in, still waiting: an app with the old 3 minute countdown cannot cancel it.
+    await FoodOrder.collection.updateOne({ _id: o._id }, { $set: { restaurantNotifiedAt: new Date(now - 9 * 60_000) } });
+    assert.equal(await timeout.expireUnacceptedRestaurantOrders({ now }), 0);
+    // Stand in for socket-server.js, to see that the order is sent to the app again.
+    const { config } = await import('../src/config/env.js');
+    const { createServer } = await import('node:http');
+    const sent = [];
+    const server = createServer((req, res) => {
+        let body = '';
+        req.on('data', (chunk) => { body += chunk; });
+        req.on('end', () => { sent.push(JSON.parse(body).event); res.end('{}'); });
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const socketPort = config.socketPort;
+    config.socketPort = server.address().port;
+    try {
+        await assert.rejects(
+            orderService.updateOrderStatusRestaurant(String(o._id), String(ids.restaurant), 'cancelled_by_restaurant', timeout.AUTO_REJECT_REASON),
+            /still time to accept/,
+        );
+        await new Promise((resolve) => setTimeout(resolve, 2600));
+    } finally {
+        config.socketPort = socketPort;
+        server.closeAllConnections();
+        server.close();
+    }
+    assert.ok(sent.includes('new_order'), 'the popup is sent again');
+    assert.equal((await FoodOrder.findById(o._id).lean()).orderStatus, 'created');
+
     // Window over: alarm stops and the order is auto-rejected.
-    await FoodOrder.collection.updateOne({ _id: o._id }, { $set: { restaurantNotifiedAt: new Date(now - 10 * 60_000) } });
+    await FoodOrder.collection.updateOne({ _id: o._id }, { $set: { restaurantNotifiedAt: new Date(now - 11 * 60_000) } });
     r = await timeout.syncRestaurantOrderAlarms({ now });
     assert.equal(r.stopped, 1);
     assert.ok((await timeout.expireUnacceptedRestaurantOrders({ now })) >= 1);

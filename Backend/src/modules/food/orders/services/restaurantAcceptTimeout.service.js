@@ -1,5 +1,6 @@
 import { FoodOrder } from '../models/order.model.js';
 import {
+    AUTO_REJECT_REASON,
     RESTAURANT_ACCEPT_WINDOW_MS,
     buildRestaurantNewOrderPush,
     canExposeOrderToRestaurant,
@@ -11,7 +12,7 @@ import { logger } from '../../../../utils/logger.js';
 /**
  * Server-side accept window for new restaurant orders, and the repeating new-order alarm.
  *
- * The restaurant app auto-rejects when its 180 s countdown ends, but only while the app is
+ * The restaurant app auto-rejects when its countdown ends, but only while the app is
  * open. A closed app or dead phone left the order "created" forever. This sweep enforces the
  * same window regardless, going through the normal restaurant rejection path so refunds,
  * notifications and socket events behave as if the restaurant had rejected it.
@@ -23,7 +24,7 @@ import { logger } from '../../../../utils/logger.js';
  * Each ring is claimed with a conditional update, so several instances send it once.
  */
 
-export const AUTO_REJECT_REASON = 'No response from restaurant (Auto-rejected)';
+export { AUTO_REJECT_REASON };
 const GRACE_MS = 20 * 1000;
 const BATCH_LIMIT = 100;
 const DEFAULT_RING_INTERVAL_SECONDS = 25;

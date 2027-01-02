@@ -2,6 +2,7 @@ import { FoodOrder } from '../models/order.model.js';
 import { FoodRestaurantDelayAlertSettings } from '../../admin/models/restaurantDelayAlertSettings.model.js';
 import { triggerObdVoiceCall } from '../../../../services/obd.service.js';
 import { autoCancelUnresponsiveOrder } from './order.service.js';
+import { RESTAURANT_ACCEPT_WINDOW_MS } from './order.helpers.js';
 import { config } from '../../../../config/env.js';
 import { logger } from '../../../../utils/logger.js';
 
@@ -228,6 +229,9 @@ export async function pollAndTriggerRestaurantCallAlerts() {
 
             const ordersForAutoCancel = await FoodOrder.find({
                 orderStatus: 'created',
+                // Never before the restaurant's accept window is over.
+                createdAt: { $lte: new Date(now - RESTAURANT_ACCEPT_WINDOW_MS) },
+                restaurantNotifiedAt: { $not: { $gt: new Date(now - RESTAURANT_ACCEPT_WINDOW_MS) } },
                 'callAlert.secondaryCallStatus': { $in: ['completed', 'failed', 'skipped'] },
                 'callAlert.secondaryCalledAt': { $lte: autoCancelCutoff, $gte: safetyMinDate },
                 'callAlert.autoCancelStatus': { $in: [null, 'none'] }

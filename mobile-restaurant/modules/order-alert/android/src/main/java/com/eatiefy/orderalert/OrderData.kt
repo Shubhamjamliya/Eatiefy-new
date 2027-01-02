@@ -70,7 +70,7 @@ data class OrderData(
   )
 
   companion object {
-    const val DEFAULT_WINDOW_MS = 180_000L
+    const val DEFAULT_WINDOW_MS = 600_000L
     private const val CLOCK_SKEW_TOLERANCE_MS = 15_000L
     private const val MAX_STALE_MS = 10 * 60_000L
 

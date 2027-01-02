@@ -1,7 +1,7 @@
 // Port of pages/restaurant/OrdersMain.jsx (the Orders home, "/"): status filter pills (swipe the
 // list left/right to change them), one paginated list per filter, the order preview dialog, mark
 // ready, navbar search results, and the pending-update / verification / dining banners.
-// The new-order popup, its reject dialog, the ring, the 180 s auto-reject and the thermal print
+// The new-order popup, its reject dialog, the ring, the 10 min auto-reject and the thermal print
 // live in the shell (RestaurantNotificationsContext + NewOrderPopup); this screen only refetches on
 // the provider's events and never repeats the popup's toasts.
 import { router, useFocusEffect, useIsFocused } from "expo-router";

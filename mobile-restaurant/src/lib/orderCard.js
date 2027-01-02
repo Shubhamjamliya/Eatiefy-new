@@ -7,7 +7,7 @@
 // Both copies of one order share orderMongoId, so the card appears once.
 // What comes back: the card records accept / view / dismissed / expired; the provider reads them with
 // consumeOrderCardActions() (start + every return to the foreground) and the onOrderAction event.
-// Expired = the app's 180 s auto-reject, already done natively (only if the order was still waiting);
+// Expired = the app's 10 min auto-reject, already done natively (only if the order was still waiting);
 // accept is done here in JS with the same acceptOrder() as the popup.
 // Everything is a no-op on iOS and in builds without the module (Expo Go).
 import { requireOptionalNativeModule } from "expo";
@@ -59,9 +59,9 @@ function orderTotal(o) {
 
 /**
  * The card fields from a socket / REST order (same values the backend puts in the push).
- * expiresAt: the popup's deadline when this order is on the popup, else offeredAt + 180 s.
+ * expiresAt: the popup's deadline when this order is on the popup, else offeredAt + 10 min.
  */
-export function toOrderCardData(order, { offeredAt = Date.now(), expiresAt = null, windowMs = 180000 } = {}) {
+export function toOrderCardData(order, { offeredAt = Date.now(), expiresAt = null, windowMs = 600000 } = {}) {
   if (!order) return null;
   const mongoId = String(order.orderMongoId || order._id || "");
   if (!mongoId) return null;

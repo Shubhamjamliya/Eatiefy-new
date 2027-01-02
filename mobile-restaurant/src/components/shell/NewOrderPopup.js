@@ -1,6 +1,6 @@
 // The new-order popup and the reject-reason popup from pages/restaurant/OrdersMain.jsx, mounted
 // once by the protected layout so an order can be accepted from any screen (the web showed it only
-// on OrdersMain). State (queue, 180 s deadline, auto-reject, ring) lives in
+// on OrdersMain). State (queue, 10 min deadline, auto-reject, ring) lives in
 // RestaurantNotificationsContext; this renders it and owns the toasts OrdersMain showed for it.
 // It is an RN Modal so it stays above any screen sheet; a Toaster inside the Modal keeps the
 // toasts visible above it, as sonner's were on web. Android back closes only the reject popup

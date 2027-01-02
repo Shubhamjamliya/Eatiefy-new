@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit
  *    Mute / View / Accept buttons and a full-screen intent (OrderLockActivity, like an incoming call).
  * Rings until Accept, View, swipe, timeout, or the order stops waiting (cancelled / handled elsewhere).
  *  - Accept / View open the app; JS accepts the order (Accept) or shows its new-order popup (View).
- *  - Timeout = the app's 180 s auto-reject: PATCH status cancelled_by_restaurant, only if the order
+ *  - Timeout = the app's 10 min auto-reject: PATCH status cancelled_by_restaurant, only if the order
  *    is still waiting (re-read first, so an order accepted elsewhere is never cancelled).
  *  - Swipe = hide the card only; the order keeps waiting in the app.
  */
@@ -465,7 +465,7 @@ class OrderAlertService : Service() {
     const val RESULT_DISMISSED = "dismissed"
     const val RESULT_EXPIRED = "expired"
 
-    /** Same reason the app sends when its 180 s popup runs out (RestaurantNotificationsContext). */
+    /** Same reason the app sends when its 10 min popup runs out (RestaurantNotificationsContext). */
     const val AUTO_REJECT_REASON = "No response from restaurant (Auto-rejected)"
     private val WAITING_STATUSES = setOf("created", "confirmed", "pending")
 
@@ -661,7 +661,7 @@ class OrderAlertService : Service() {
     }
 
     /**
-     * The app's 180 s auto-reject: PATCH /food/restaurant/orders/:id/status
+     * The app's 10 min auto-reject: PATCH /food/restaurant/orders/:id/status
      * {orderStatus: cancelled_by_restaurant, note}, only after confirming the order still waits.
      */
     fun autoReject(ctx: Context, order: OrderData) {

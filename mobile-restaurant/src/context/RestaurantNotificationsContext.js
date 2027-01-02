@@ -1,6 +1,6 @@
 // ONE provider for the restaurant realtime layer: a port of hooks/useRestaurantNotifications.js
 // (socket, queue, alert ring, pickup OTP) plus the new-order popup state that lived in
-// OrdersMain.jsx (180 s accept countdown, auto-reject, accept/reject/dismiss) so the shell can
+// OrdersMain.jsx (10 min accept countdown, auto-reject, accept/reject/dismiss) so the shell can
 // render the popup and the pickup-OTP modal on every screen. The web's window events
 // (restaurantOrderStatusUpdate, restaurantPickupOtpReveal, notification-inbox-refresh) become
 // subscribe(listener) events.
@@ -38,7 +38,7 @@ import { KEYS, store } from "../storage";
 import { useAuth } from "./AuthContext";
 
 export const FALLBACK_POLL_MS = 30000;
-export const ACCEPT_WINDOW_SECONDS = 180;
+export const ACCEPT_WINDOW_SECONDS = 600;
 export const ALERT_DEDUPE_MS = 15000;
 const SOCKET_SCHEDULE_WINDOW_MS = 15 * 60000; // socket: ignore scheduled orders > 15 min ahead
 const POLL_SCHEDULE_WINDOW_MS = 30 * 60000; // poll/popup: scheduled orders due within 30 min
@@ -108,7 +108,7 @@ export function RestaurantNotificationsProvider({ children }) {
   const [isConnected, setIsConnected] = useState(false);
   const [isRinging, setIsRinging] = useState(false);
   const [muted, setMutedState] = useState(false);
-  // New-order popup (OrdersMain): the order shown and when its 180 s window ends.
+  // New-order popup (OrdersMain): the order shown and when its 10 min window ends.
   const [popupOrder, setPopupOrder] = useState(null);
   const [acceptDeadline, setAcceptDeadline] = useState(null);
   const [actionInFlight, setActionInFlight] = useState(null); // "accept" | "reject" | null
@@ -304,7 +304,7 @@ export function RestaurantNotificationsProvider({ children }) {
     closePopupAndDequeue();
   }, [closePopupAndDequeue]);
 
-  // ---- 180 s auto-reject (OrdersMain countdown === 0) ----
+  // ---- 10 min auto-reject (OrdersMain countdown === 0) ----
   useEffect(() => {
     if (!popupOrder || !acceptDeadline) return undefined;
     const ms = Math.max(0, acceptDeadline - Date.now());
@@ -433,7 +433,7 @@ export function RestaurantNotificationsProvider({ children }) {
           else removeOrderFromQueue(ref);
         };
         if (action.type === "expired") {
-          // The card's 180 s auto-reject (done natively, only if the order was still waiting).
+          // The card's 10 min auto-reject (done natively, only if the order was still waiting).
           settle();
           emit({ type: "auto_rejected", order: ref, orderId: id });
           emit({ type: "orders_refresh" });
@@ -712,7 +712,7 @@ export function useRestaurantNotifications() {
   return ctx;
 }
 
-// Seconds left in the 180 s accept window; ticks once a second only in the component using it
+// Seconds left in the 10 min accept window; ticks once a second only in the component using it
 // (so the whole tree does not re-render every second). 0 when no popup is open.
 export function useAcceptCountdown() {
   const { acceptDeadline } = useRestaurantNotifications();

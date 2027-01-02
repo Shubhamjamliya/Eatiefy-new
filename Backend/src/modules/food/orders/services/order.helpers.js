@@ -453,9 +453,11 @@ export function canExposeOrderToRestaurant(orderLike) {
   return ["paid", "authorized", "captured", "settled"].includes(status);
 }
 
-// The restaurant app's accept window (mobile-restaurant RestaurantNotificationsContext
-// ACCEPT_WINDOW_SECONDS); the Android new-order card counts down from it.
-export const RESTAURANT_ACCEPT_WINDOW_MS = 180000;
+// How long a restaurant has to accept a new order. Keep the restaurant app
+// (ACCEPT_WINDOW_SECONDS) and web panel (OrdersMain) the same; the Android new-order
+// card counts down from the expiresAt sent below.
+export const RESTAURANT_ACCEPT_WINDOW_MS = 10 * 60 * 1000;
+export const AUTO_REJECT_REASON = 'No response from restaurant (Auto-rejected)';
 
 // Real order data for the restaurant's Android new-order card (FCM data values must be strings;
 // the whole data payload must stay under 4 KB, so the item list is capped).
@@ -513,24 +515,28 @@ export function buildRestaurantNewOrderPush(orderDoc, offeredAt = Date.now(), tt
   };
 }
 
+// The live "new order" event. Sent again for a waiting order, restaurant apps show its popup again.
+export function emitRestaurantNewOrder(orderDoc) {
+  const io = getIO();
+  if (!io) return;
+  const payload = {
+    ...(orderDoc.toObject ? orderDoc.toObject() : orderDoc),
+    ...normalizeOrderForClient(orderDoc),
+    orderMongoId: orderDoc._id?.toString?.() || undefined,
+    orderId: orderDoc.order_id || orderDoc._id?.toString?.(),
+  };
+  logger.info(
+    `[RestaurantOrders] Emitting new_order to ${rooms.restaurant(orderDoc.restaurantId)} for order ${orderDoc._id?.toString?.() || ''}`,
+  );
+  io.to(rooms.restaurant(orderDoc.restaurantId)).emit("new_order", hideMarkup(payload, 'RESTAURANT'));
+}
+
 export async function notifyRestaurantNewOrder(orderDoc) {
   try {
     if (!orderDoc || !canExposeOrderToRestaurant(orderDoc)) return;
 
     const io = getIO();
-    if (io) {
-      const normalized = normalizeOrderForClient(orderDoc);
-      const payload = {
-        ...(orderDoc.toObject ? orderDoc.toObject() : orderDoc),
-        ...normalized,
-        orderMongoId: orderDoc._id?.toString?.() || undefined,
-        orderId: orderDoc.order_id || orderDoc._id?.toString?.(),
-      };
-      logger.info(
-        `[RestaurantOrders] Emitting new_order to ${rooms.restaurant(orderDoc.restaurantId)} for order ${orderDoc._id?.toString?.() || ''}`,
-      );
-      io.to(rooms.restaurant(orderDoc.restaurantId)).emit("new_order", hideMarkup(payload, 'RESTAURANT'));
-    }
+    emitRestaurantNewOrder(orderDoc);
 
     // Admin panel: live alert for open tabs, web push for closed or minimised ones.
     const adminOrderId = String(orderDoc.order_id || orderDoc._id);
