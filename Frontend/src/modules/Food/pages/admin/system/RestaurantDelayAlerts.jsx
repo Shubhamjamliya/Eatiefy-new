@@ -26,6 +26,7 @@ export default function RestaurantDelayAlerts() {
   const [settings, setSettings] = useState({
     enabled: false,
     delayMinutes: 5,
+    acceptTimeMinutes: 10,
     devices: [],
     obdCallAlert: {
       enabled: true,
@@ -51,6 +52,7 @@ export default function RestaurantDelayAlerts() {
       setSettings({
         enabled: Boolean(data.enabled),
         delayMinutes: Number(data.delayMinutes || 5),
+        acceptTimeMinutes: Number(data.acceptTimeMinutes || 10),
         devices: data.devices || [],
         obdCallAlert: {
           enabled: data.obdCallAlert?.enabled !== undefined ? Boolean(data.obdCallAlert.enabled) : true,
@@ -110,16 +112,19 @@ export default function RestaurantDelayAlerts() {
     if (settings.enabled && selectedCount === 0) return toast.error('Select at least one active device');
     const delayMinutes = Number(settings.delayMinutes);
     if (!Number.isInteger(delayMinutes) || delayMinutes < 1 || delayMinutes > 60) return toast.error('Delay must be between 1 and 60 minutes');
+    const acceptTimeMinutes = Number(settings.acceptTimeMinutes);
+    if (!Number.isInteger(acceptTimeMinutes) || acceptTimeMinutes < 1 || acceptTimeMinutes > 60) return toast.error('Order acceptance time must be between 1 and 60 minutes');
     setSaving(true);
     try {
       const response = await adminAPI.updateRestaurantDelayAlertSettings({
         enabled: settings.enabled,
         delayMinutes,
+        acceptTimeMinutes,
         selectedDeviceIds: settings.devices.filter((device) => device.selected && device.isActive).map((device) => device.id),
         obdCallAlert: settings.obdCallAlert,
       });
       setSettings(response?.data?.data || settings);
-      toast.success('Restaurant delay alerts saved');
+      toast.success('Settings saved');
     } catch (error) {
       toast.error(error?.response?.data?.message || 'Unable to save settings');
     } finally {
@@ -161,6 +166,13 @@ export default function RestaurantDelayAlerts() {
       </div>
 
       <div className="space-y-5">
+        <section className="rounded-2xl border border-orange-200 bg-white p-5 shadow-sm">
+          <h2 className="font-bold text-slate-900">Order acceptance time</h2>
+          <p className="mt-1 text-sm text-slate-500">How long a restaurant has to accept a new order. If it does not, the order is cancelled and any online payment is refunded.</p>
+          <div className="mt-4 flex max-w-xs items-center gap-2"><input id="acceptTimeMinutes" aria-label="Order acceptance time in minutes" type="number" min="1" max="60" value={settings.acceptTimeMinutes} onChange={(event) => setSettings((current) => ({ ...current, acceptTimeMinutes: event.target.value }))} className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-orange-500" /><span className="text-sm font-semibold text-slate-500">minutes</span></div>
+          <p className="mt-2 text-xs text-slate-400">Between 1 and 60. Press Save settings at the bottom of the page.</p>
+        </section>
+
         <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
           <h2 className="font-bold text-blue-950">How to set it up</h2>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-blue-900">
@@ -352,7 +364,7 @@ export default function RestaurantDelayAlerts() {
                   />
                   <span className="text-sm font-semibold text-slate-500 whitespace-nowrap">sec</span>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-400">Order cancels if unaccepted this long after Call 2</p>
+                <p className="mt-1 text-[11px] text-slate-400">Order cancels if unaccepted this long after Call 2, but never before the order acceptance time</p>
               </div>
             )}
           </div>

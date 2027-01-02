@@ -323,6 +323,39 @@ test('restaurant accept window: auto-reject after the window, alarm repeats unti
     assert.equal(after.restaurantAlarm.active, false);
 });
 
+test('the admin sets how long a restaurant has to accept', opts, async () => {
+    const timeout = await import('../src/modules/food/orders/services/restaurantAcceptTimeout.service.js');
+    const helpers = await import('../src/modules/food/orders/services/order.helpers.js');
+    const alerts = await import('../src/modules/food/admin/services/restaurantDelayAlert.service.js');
+    assert.equal((await alerts.getRestaurantDelayAlertSettings()).acceptTimeMinutes, 10);
+    assert.equal(await helpers.getRestaurantAcceptWindowMs(), 10 * 60_000);
+    for (const bad of [0, 61, 2.5, 'soon']) {
+        await assert.rejects(alerts.updateRestaurantDelayAlertSettings({ acceptTimeMinutes: bad }), /between 1 and 60/);
+    }
+    try {
+        assert.equal((await alerts.updateRestaurantDelayAlertSettings({ acceptTimeMinutes: 5 })).acceptTimeMinutes, 5);
+        assert.equal(await helpers.getRestaurantAcceptWindowMs(), 5 * 60_000);
+
+        const o = await placeTakeaway({ payAtPickup: true });
+        await financeService.capturePayment(o._id, { method: 'razorpay', source: 'test', actor: { role: 'USER' } });
+        const restaurantId = String(ids.restaurant);
+        const list = await orderService.listOrdersRestaurant(restaurantId, {});
+        assert.equal(list.orders.find((row) => String(row._id) === String(o._id)).acceptWindowSeconds, 300);
+        assert.equal((await orderService.getOrderById(String(o._id), { restaurantId })).acceptWindowSeconds, 300);
+
+        const now = Date.now();
+        await FoodOrder.collection.updateOne({ _id: o._id }, { $set: { restaurantNotifiedAt: new Date(now - 4 * 60_000) } });
+        await timeout.expireUnacceptedRestaurantOrders({ now });
+        assert.equal((await FoodOrder.findById(o._id).lean()).orderStatus, 'created');
+
+        await FoodOrder.collection.updateOne({ _id: o._id }, { $set: { restaurantNotifiedAt: new Date(now - 6 * 60_000) } });
+        await timeout.expireUnacceptedRestaurantOrders({ now });
+        assert.equal((await FoodOrder.findById(o._id).lean()).orderStatus, 'cancelled_by_restaurant');
+    } finally {
+        await alerts.updateRestaurantDelayAlertSettings({ acceptTimeMinutes: 10 });
+    }
+});
+
 test('a rider is not sent an order an admin cancelled when the app reconnects', opts, async () => {
     const rider = oid();
     const _id = oid();

@@ -159,18 +159,18 @@ function MoreBadge({ count }) {
 
 // "Slide to accept (mm:ss)": blue countdown bar over a gray-900 track and a white handle. A tap
 // on the handle accepts too (the web's onClick on the handle).
-function AcceptSlider({ countdown, accepting, onAccept, progress }) {
+function AcceptSlider({ countdown, total, accepting, onAccept, progress }) {
   const [width, setWidth] = useState(0);
-  const [bar] = useState(() => new Animated.Value(countdown / ACCEPT_WINDOW_SECONDS));
+  const [bar] = useState(() => new Animated.Value(countdown / total));
   const start = useRef({ x: 0, y: 0 });
   useEffect(() => {
     Animated.timing(bar, {
-      toValue: countdown / ACCEPT_WINDOW_SECONDS,
+      toValue: countdown / total,
       duration: 1000,
       easing: Easing.linear,
       useNativeDriver: true,
     }).start();
-  }, [countdown, bar]);
+  }, [countdown, total, bar]);
 
   // getAcceptSliderMetrics: maxTravel = width - 56 - 8 * 2 (swipe progress)
   const maxTravel = Math.max((width || 320) - 56 - 16, 1);
@@ -403,7 +403,7 @@ function PopupBody({ order, queueLength, onReject }) {
           </View>
         ) : (
           <View style={styles.actions}>
-            <AcceptSlider countdown={countdown} accepting={accepting} onAccept={triggerSwipeAccept} progress={progress} />
+            <AcceptSlider countdown={countdown} total={Number(order?.acceptWindowSeconds) || ACCEPT_WINDOW_SECONDS} accepting={accepting} onAccept={triggerSwipeAccept} progress={progress} />
             <Pressable
               onPress={onReject}
               disabled={accepting}

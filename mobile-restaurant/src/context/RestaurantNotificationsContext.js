@@ -38,7 +38,9 @@ import { KEYS, store } from "../storage";
 import { useAuth } from "./AuthContext";
 
 export const FALLBACK_POLL_MS = 30000;
+// The admin sets the accept time; orders carry it as acceptWindowSeconds.
 export const ACCEPT_WINDOW_SECONDS = 600;
+const acceptSecondsOf = (o) => Number(o?.acceptWindowSeconds) || ACCEPT_WINDOW_SECONDS;
 export const ALERT_DEDUPE_MS = 15000;
 const SOCKET_SCHEDULE_WINDOW_MS = 15 * 60000; // socket: ignore scheduled orders > 15 min ahead
 const POLL_SCHEDULE_WINDOW_MS = 30 * 60000; // poll/popup: scheduled orders due within 30 min
@@ -236,7 +238,7 @@ export function RestaurantNotificationsProvider({ children }) {
     if (!popupOrderRef.current) {
       popupOrderRef.current = newOrder;
       setPopupOrder(newOrder);
-      setAcceptDeadline(Date.now() + ACCEPT_WINDOW_SECONDS * 1000);
+      setAcceptDeadline(Date.now() + acceptSecondsOf(newOrder) * 1000);
       // A queued order surfacing after the previous popup closed rings for itself (the previous
       // close stopped the loop, as web clearNewOrder does). Same 6 s / 120 s loop.
       if (!mutedRef.current && !(activeOrderRef.current && sameOrder(activeOrderRef.current, newOrder))) {
@@ -712,10 +714,10 @@ export function useRestaurantNotifications() {
   return ctx;
 }
 
-// Seconds left in the 10 min accept window; ticks once a second only in the component using it
+// Seconds left in the accept window; ticks once a second only in the component using it
 // (so the whole tree does not re-render every second). 0 when no popup is open.
 export function useAcceptCountdown() {
-  const { acceptDeadline } = useRestaurantNotifications();
+  const { acceptDeadline, popupOrder } = useRestaurantNotifications();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!acceptDeadline) return undefined;
@@ -724,7 +726,7 @@ export function useAcceptCountdown() {
   }, [acceptDeadline]);
   if (!acceptDeadline) return 0;
   // `now` may predate a fresh deadline by < 1 s; clamp to the window.
-  return Math.min(ACCEPT_WINDOW_SECONDS, Math.max(0, Math.ceil((acceptDeadline - now) / 1000)));
+  return Math.min(acceptSecondsOf(popupOrder), Math.max(0, Math.ceil((acceptDeadline - now) / 1000)));
 }
 
 // Listen to provider events while mounted: {type: "status_update" | "cancelled" | "admin_assigned" |

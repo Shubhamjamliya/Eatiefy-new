@@ -1,7 +1,7 @@
 import { FoodOrder } from '../models/order.model.js';
 import {
     AUTO_REJECT_REASON,
-    RESTAURANT_ACCEPT_WINDOW_MS,
+    getRestaurantAcceptWindowMs,
     buildRestaurantNewOrderPush,
     canExposeOrderToRestaurant,
     notifyOwnersUrgentlySafely,
@@ -50,7 +50,8 @@ const notDueYet = (order, now) => {
 };
 
 export async function expireUnacceptedRestaurantOrders({ now = Date.now() } = {}) {
-    const cutoff = new Date(now - RESTAURANT_ACCEPT_WINDOW_MS - GRACE_MS);
+    const windowMs = await getRestaurantAcceptWindowMs();
+    const cutoff = new Date(now - windowMs - GRACE_MS);
     // Only orders the restaurant was actually notified about (restaurantNotifiedAt is set when
     // the order becomes visible to it, i.e. after payment).
     const candidates = await FoodOrder.find({
@@ -91,12 +92,13 @@ export async function syncRestaurantOrderAlarms({ now = Date.now() } = {}) {
     if (!ringing.length) return { rung: 0, stopped: 0 };
 
     const intervalMs = getRestaurantOrderRingIntervalMs();
+    const windowMs = await getRestaurantAcceptWindowMs();
     let rung = 0;
     let stopped = 0;
     for (const order of ringing) {
         try {
             const notifiedAt = toMs(order.restaurantNotifiedAt);
-            const over = notifiedAt == null || now - notifiedAt >= RESTAURANT_ACCEPT_WINDOW_MS;
+            const over = notifiedAt == null || now - notifiedAt >= windowMs;
             if (order.orderStatus !== 'created' || over) {
                 const res = await FoodOrder.updateOne(
                     { _id: order._id, 'restaurantAlarm.active': true },
@@ -122,10 +124,10 @@ export async function syncRestaurantOrderAlarms({ now = Date.now() } = {}) {
 
             // Same offeredAt as the first push, so the card's countdown never restarts; the push
             // lives only as long as the window has left.
-            const leftSeconds = Math.max(5, Math.ceil((notifiedAt + RESTAURANT_ACCEPT_WINDOW_MS - now) / 1000));
+            const leftSeconds = Math.max(5, Math.ceil((notifiedAt + windowMs - now) / 1000));
             await notifyOwnersUrgentlySafely(
                 [{ ownerType: 'RESTAURANT', ownerId: String(order.restaurantId) }],
-                buildRestaurantNewOrderPush(order, notifiedAt, leftSeconds),
+                buildRestaurantNewOrderPush(order, notifiedAt, leftSeconds, windowMs),
             );
             rung += 1;
         } catch (err) {

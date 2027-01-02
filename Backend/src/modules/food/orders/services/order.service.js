@@ -64,7 +64,7 @@ import {
   isStatusAdvance,
   isPickupOtpNeeded,
   AUTO_REJECT_REASON,
-  RESTAURANT_ACCEPT_WINDOW_MS,
+  getRestaurantAcceptWindowMs,
   emitRestaurantNewOrder,
 } from './order.helpers.js';
 
@@ -900,6 +900,7 @@ export async function getOrderById(
     if (restaurantId && order.pickupOtp && isPickupOtpNeeded(order)) {
       sanitized.pickupOtp = order.pickupOtp;
     }
+    if (restaurantId) sanitized.acceptWindowSeconds = Math.round((await getRestaurantAcceptWindowMs()) / 1000);
     return sanitized;
   }
 
@@ -1428,10 +1429,12 @@ export async function listOrdersRestaurant(restaurantId, query) {
       .lean(),
     FoodOrder.countDocuments(filter),
   ]);
+  const acceptWindowSeconds = Math.round((await getRestaurantAcceptWindowMs()) / 1000);
   const paginated = buildPaginatedResult({
     docs: docs.map((d) => {
       const o = normalizeOrderForClient(d);
       if (!isPickupOtpNeeded(d)) delete o.pickupOtp;
+      o.acceptWindowSeconds = acceptWindowSeconds;
       return o;
     }),
     total,
@@ -1459,12 +1462,13 @@ export async function updateOrderStatusRestaurant(
       throw new ValidationError("This order has already been answered.");
     }
     const notifiedAt = order.restaurantNotifiedAt ? new Date(order.restaurantNotifiedAt).getTime() : 0;
-    if (Date.now() - notifiedAt < RESTAURANT_ACCEPT_WINDOW_MS - AUTO_REJECT_EARLY_TOLERANCE_MS) {
+    const windowMs = await getRestaurantAcceptWindowMs();
+    if (Date.now() - notifiedAt < windowMs - AUTO_REJECT_EARLY_TOLERANCE_MS) {
       // Apps with an older, shorter countdown close their popup now; sending the order
       // again brings it back. restaurantAcceptTimeout.service rejects it at the real end.
       setTimeout(async () => {
         try {
-          if (await FoodOrder.exists({ _id: order._id, orderStatus: "created" })) emitRestaurantNewOrder(order);
+          if (await FoodOrder.exists({ _id: order._id, orderStatus: "created" })) emitRestaurantNewOrder(order, windowMs);
         } catch (err) {
           logger.warn(`[AcceptTimeout] Could not resend order ${order._id}: ${err?.message || err}`);
         }

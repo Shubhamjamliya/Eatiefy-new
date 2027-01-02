@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { logger } from '../../../../utils/logger.js';
+import { FoodRestaurantDelayAlertSettings } from '../../admin/models/restaurantDelayAlertSettings.model.js';
 import {
   sendNotificationToOwner,
   sendNotificationToOwners,
@@ -453,15 +454,24 @@ export function canExposeOrderToRestaurant(orderLike) {
   return ["paid", "authorized", "captured", "settled"].includes(status);
 }
 
-// How long a restaurant has to accept a new order. Keep the restaurant app
-// (ACCEPT_WINDOW_SECONDS) and web panel (OrdersMain) the same; the Android new-order
-// card counts down from the expiresAt sent below.
-export const RESTAURANT_ACCEPT_WINDOW_MS = 10 * 60 * 1000;
+// How long a restaurant has to accept a new order: set by the admin (Restaurant Delay
+// Alerts page). Apps get it as acceptWindowSeconds, the Android card as expiresAt.
+export const DEFAULT_ACCEPT_WINDOW_MS = 10 * 60 * 1000;
+export async function getRestaurantAcceptWindowMs() {
+  try {
+    const settings = await FoodRestaurantDelayAlertSettings.findOne({ key: 'global' }).select('acceptTimeMinutes').lean();
+    const minutes = Number(settings?.acceptTimeMinutes);
+    return minutes >= 1 && minutes <= 60 ? minutes * 60 * 1000 : DEFAULT_ACCEPT_WINDOW_MS;
+  } catch (err) {
+    logger.warn(`[AcceptTimeout] Using the default accept time: ${err?.message || err}`);
+    return DEFAULT_ACCEPT_WINDOW_MS;
+  }
+}
 export const AUTO_REJECT_REASON = 'No response from restaurant (Auto-rejected)';
 
 // Real order data for the restaurant's Android new-order card (FCM data values must be strings;
 // the whole data payload must stay under 4 KB, so the item list is capped).
-export function buildRestaurantOrderCardData(orderDoc, offeredAt = Date.now()) {
+export function buildRestaurantOrderCardData(orderDoc, offeredAt = Date.now(), windowMs = DEFAULT_ACCEPT_WINDOW_MS) {
   const items = Array.isArray(orderDoc?.items) ? orderDoc.items : [];
   const itemQty = items.reduce((sum, it) => sum + (Number(it?.quantity) > 0 ? Number(it.quantity) : 1), 0);
   let itemsSummary = items
@@ -491,12 +501,12 @@ export function buildRestaurantOrderCardData(orderDoc, offeredAt = Date.now()) {
     paymentMethod: String(orderDoc?.payment?.method || ""),
     scheduledAt: orderDoc?.scheduledAt ? String(new Date(orderDoc.scheduledAt).getTime()) : "",
     offeredAt: String(offeredAt),
-    expiresAt: String(offeredAt + RESTAURANT_ACCEPT_WINDOW_MS),
+    expiresAt: String(offeredAt + windowMs),
   };
 }
 
 // The new-order push. Repeats carry the original offeredAt, so the card's countdown never restarts.
-export function buildRestaurantNewOrderPush(orderDoc, offeredAt = Date.now(), ttlSeconds = null) {
+export function buildRestaurantNewOrderPush(orderDoc, offeredAt = Date.now(), ttlSeconds = null, windowMs = DEFAULT_ACCEPT_WINDOW_MS) {
   return {
     title: "New order received",
     body: `Order #${orderDoc.order_id || orderDoc._id} is waiting for review.`,
@@ -504,19 +514,19 @@ export function buildRestaurantNewOrderPush(orderDoc, offeredAt = Date.now(), tt
     // Android: data-only, so the restaurant app's own service shows the new-order card
     // (modules/order-alert) instead of the system drawing a plain notification. iOS / web unchanged.
     androidDataOnly: true,
-    androidTtl: `${ttlSeconds || Math.round(RESTAURANT_ACCEPT_WINDOW_MS / 1000)}s`,
+    androidTtl: `${ttlSeconds || Math.round(windowMs / 1000)}s`,
     data: {
       type: "new_order",
       orderId: orderDoc._id.toString(),
       orderMongoId: orderDoc._id?.toString?.() || "",
       link: `/restaurant/orders/${orderDoc._id?.toString?.() || ""}`,
-      ...buildRestaurantOrderCardData(orderDoc, offeredAt),
+      ...buildRestaurantOrderCardData(orderDoc, offeredAt, windowMs),
     },
   };
 }
 
 // The live "new order" event. Sent again for a waiting order, restaurant apps show its popup again.
-export function emitRestaurantNewOrder(orderDoc) {
+export function emitRestaurantNewOrder(orderDoc, windowMs = DEFAULT_ACCEPT_WINDOW_MS) {
   const io = getIO();
   if (!io) return;
   const payload = {
@@ -524,6 +534,7 @@ export function emitRestaurantNewOrder(orderDoc) {
     ...normalizeOrderForClient(orderDoc),
     orderMongoId: orderDoc._id?.toString?.() || undefined,
     orderId: orderDoc.order_id || orderDoc._id?.toString?.(),
+    acceptWindowSeconds: Math.round(windowMs / 1000),
   };
   logger.info(
     `[RestaurantOrders] Emitting new_order to ${rooms.restaurant(orderDoc.restaurantId)} for order ${orderDoc._id?.toString?.() || ''}`,
@@ -536,7 +547,8 @@ export async function notifyRestaurantNewOrder(orderDoc) {
     if (!orderDoc || !canExposeOrderToRestaurant(orderDoc)) return;
 
     const io = getIO();
-    emitRestaurantNewOrder(orderDoc);
+    const windowMs = await getRestaurantAcceptWindowMs();
+    emitRestaurantNewOrder(orderDoc, windowMs);
 
     // Admin panel: live alert for open tabs, web push for closed or minimised ones.
     const adminOrderId = String(orderDoc.order_id || orderDoc._id);
@@ -577,7 +589,7 @@ export async function notifyRestaurantNewOrder(orderDoc) {
 
     await notifyOwnerUrgentlySafely(
       { ownerType: "RESTAURANT", ownerId: orderDoc.restaurantId },
-      buildRestaurantNewOrderPush(orderDoc, offeredAt.getTime()),
+      buildRestaurantNewOrderPush(orderDoc, offeredAt.getTime(), null, windowMs),
     );
     const { scheduleRestaurantResponseDelayAlert } = await import('../../admin/services/restaurantDelayAlert.service.js');
     await scheduleRestaurantResponseDelayAlert(orderDoc);

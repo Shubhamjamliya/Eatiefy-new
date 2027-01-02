@@ -59,9 +59,9 @@ function orderTotal(o) {
 
 /**
  * The card fields from a socket / REST order (same values the backend puts in the push).
- * expiresAt: the popup's deadline when this order is on the popup, else offeredAt + 10 min.
+ * expiresAt: the popup's deadline when this order is on the popup, else offeredAt + the accept time.
  */
-export function toOrderCardData(order, { offeredAt = Date.now(), expiresAt = null, windowMs = 600000 } = {}) {
+export function toOrderCardData(order, { offeredAt = Date.now(), expiresAt = null } = {}) {
   if (!order) return null;
   const mongoId = String(order.orderMongoId || order._id || "");
   if (!mongoId) return null;
@@ -88,7 +88,7 @@ export function toOrderCardData(order, { offeredAt = Date.now(), expiresAt = nul
     paymentMethod: String(order.paymentMethod || order.payment?.method || ""),
     scheduledAt: order.scheduledAt ? String(new Date(order.scheduledAt).getTime()) : "",
     offeredAt,
-    expiresAt: expiresAt || offeredAt + windowMs,
+    expiresAt: expiresAt || offeredAt + (Number(order.acceptWindowSeconds) || 600) * 1000,
   };
 }
 

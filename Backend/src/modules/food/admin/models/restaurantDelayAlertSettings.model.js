@@ -25,6 +25,8 @@ const restaurantDelayAlertSettingsSchema = new mongoose.Schema({
   key: { type: String, unique: true, default: 'global', immutable: true },
   enabled: { type: Boolean, default: false },
   delayMinutes: { type: Number, min: 1, max: 60, default: 5 },
+  /** How long a restaurant has to accept a new order before it is cancelled. */
+  acceptTimeMinutes: { type: Number, min: 1, max: 60, default: 10 },
   devices: { type: [alertDeviceSchema], default: [] },
   obdCallAlert: {
     type: obdCallAlertSchema,

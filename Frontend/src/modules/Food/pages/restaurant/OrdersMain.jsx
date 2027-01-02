@@ -1145,14 +1145,15 @@ function ScheduledOrders({ onSelectOrder, refreshToken }) {
   );
 }
 
-// Time to accept a new order; keep equal to RESTAURANT_ACCEPT_WINDOW_MS on the server.
+// Time to accept a new order. The admin sets it; each order carries it as acceptWindowSeconds.
 const ACCEPT_WINDOW_SECONDS = 10 * 60;
+const acceptSecondsOf = (order) => Number(order?.acceptWindowSeconds) || ACCEPT_WINDOW_SECONDS;
 
 // Helper to calculate initial countdown based on popup display time
 const getInitialCountdown = (order) => {
   // Always return the full window when the popup is shown,
   // so orders queued behind others don't run out of time in the background.
-  return ACCEPT_WINDOW_SECONDS;
+  return acceptSecondsOf(order);
 }
 
 export default function OrdersMain() {
@@ -1832,6 +1833,7 @@ export default function OrdersMain() {
               status: orderToPopup.status,
               createdAt: orderToPopup.createdAt,
               scheduledAt: orderToPopup.scheduledAt,
+              acceptWindowSeconds: orderToPopup.acceptWindowSeconds,
               estimatedDeliveryTime: orderToPopup.estimatedDeliveryTime || 30,
               note: orderToPopup.note || "",
               sendCutlery: orderToPopup.sendCutlery,
@@ -3258,7 +3260,7 @@ export default function OrdersMain() {
                           <motion.div
                             className="absolute inset-y-0 left-0 bg-blue-600"
                             initial={{ width: "100%" }}
-                            animate={{ width: `${(countdown / ACCEPT_WINDOW_SECONDS) * 100}%` }}
+                            animate={{ width: `${(countdown / acceptSecondsOf(popupOrder || newOrder)) * 100}%` }}
                             transition={{ duration: 1, ease: "linear" }}
                           />
                           <div className="absolute inset-0 flex items-center justify-center px-16">

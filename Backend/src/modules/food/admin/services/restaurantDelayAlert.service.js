@@ -13,6 +13,7 @@ const normalizeDevicePlatform = (value) => {
 const serializeSettings = (settings) => ({
   enabled: Boolean(settings?.enabled),
   delayMinutes: Number(settings?.delayMinutes || 5),
+  acceptTimeMinutes: Number(settings?.acceptTimeMinutes || 10),
   devices: (settings?.devices || []).map((device) => ({
     id: String(device._id),
     name: device.name,
@@ -46,7 +47,7 @@ export async function getRestaurantDelayAlertSettings() {
   return serializeSettings(await getSettingsDocument());
 }
 
-export async function updateRestaurantDelayAlertSettings({ enabled, delayMinutes, selectedDeviceIds, obdCallAlert }) {
+export async function updateRestaurantDelayAlertSettings({ enabled, delayMinutes, acceptTimeMinutes, selectedDeviceIds, obdCallAlert }) {
   const settings = await getSettingsDocument();
   const selectedIds = new Set((selectedDeviceIds || []).map(String));
   if (enabled && selectedIds.size === 0) throw new ValidationError('Select at least one notification device before enabling alerts.');
@@ -55,6 +56,13 @@ export async function updateRestaurantDelayAlertSettings({ enabled, delayMinutes
   }
   if (delayMinutes !== undefined) {
     settings.delayMinutes = Math.min(60, Math.max(1, Math.trunc(Number(delayMinutes) || 5)));
+  }
+  if (acceptTimeMinutes !== undefined) {
+    const minutes = Number(acceptTimeMinutes);
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60) {
+      throw new ValidationError('Order acceptance time must be between 1 and 60 minutes.');
+    }
+    settings.acceptTimeMinutes = minutes;
   }
   if (selectedDeviceIds !== undefined) {
     settings.devices.forEach((device) => {
