@@ -359,3 +359,17 @@ test('a broadcast limited to a zone reaches only that zone', opts, async () => {
     // The customer has only ordered from Ratlam and Indore restaurants, so nothing reaches them for Test.
     await assert.rejects(send('USER', String(ZONE.test)), /No recipients/);
 });
+
+test('a restaurant the admin disables is no longer sent to customers', opts, async () => {
+    const listed = async () => (await restaurantService.listApprovedRestaurants({ zoneId: String(ZONE.test) })).restaurants.map((r) => String(r._id));
+    assert.deepEqual(await listed(), [String(R.test)]);
+
+    await adminService.updateRestaurantStatus(String(R.test), { status: false });
+    assert.deepEqual(await listed(), []);
+    // One disabled before the isBanned flag was stored looks like this, and stays hidden too.
+    await mongoose.connection.db.collection('food_restaurants').updateOne({ _id: R.test }, { $set: { isBanned: false } });
+    assert.deepEqual(await listed(), []);
+
+    await adminService.updateRestaurantStatus(String(R.test), { status: true });
+    assert.deepEqual(await listed(), [String(R.test)]);
+});

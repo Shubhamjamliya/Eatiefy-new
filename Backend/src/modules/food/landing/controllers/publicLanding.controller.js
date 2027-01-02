@@ -23,7 +23,7 @@ export const getPublicHeroBannersController = async (req, res, next) => {
                 .sort({ sortOrder: 1, createdAt: -1 })
                 .populate({
                     path: 'linkedRestaurantIds',
-                    select: '_id restaurantName slug area city rating cuisines profileImage pureVegRestaurant zoneId',
+                    select: '_id restaurantName slug area city rating cuisines profileImage pureVegRestaurant zoneId status',
                     model: 'FoodRestaurant'
                 })
                 .lean();
@@ -39,7 +39,7 @@ export const getPublicHeroBannersController = async (req, res, next) => {
                     .sort({ sortOrder: 1, createdAt: -1 })
                     .populate({
                         path: 'linkedRestaurantIds',
-                        select: '_id restaurantName slug area city rating cuisines profileImage pureVegRestaurant zoneId',
+                        select: '_id restaurantName slug area city rating cuisines profileImage pureVegRestaurant zoneId status',
                         model: 'FoodRestaurant'
                     })
                     .lean();
@@ -59,7 +59,7 @@ export const getPublicHeroBannersController = async (req, res, next) => {
                 .sort({ sortOrder: 1, createdAt: -1 })
                 .populate({
                     path: 'linkedRestaurantIds',
-                    select: '_id restaurantName slug area city rating cuisines profileImage pureVegRestaurant zoneId',
+                    select: '_id restaurantName slug area city rating cuisines profileImage pureVegRestaurant zoneId status',
                     model: 'FoodRestaurant'
                 })
                 .lean();
@@ -69,7 +69,7 @@ export const getPublicHeroBannersController = async (req, res, next) => {
             const { linkedRestaurantIds, ...rest } = b;
             return {
                 ...rest,
-                linkedRestaurants: Array.isArray(linkedRestaurantIds) ? linkedRestaurantIds : [],
+                linkedRestaurants: Array.isArray(linkedRestaurantIds) ? linkedRestaurantIds.filter((r) => r?.status === 'approved') : [],
                 imageUrl: b.imageUrl
             };
         });

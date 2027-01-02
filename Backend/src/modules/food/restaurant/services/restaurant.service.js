@@ -1527,14 +1527,8 @@ export const listApprovedRestaurants = async (query = {}) => {
     const page = parseQueryPage(query.page, 1);
     const skip = (page - 1) * limit;
 
-    const filter = {
-        $or: [
-            { status: 'approved' },
-            { isBanned: true },
-            { status: 'banned' },
-            { status: 'rejected', rejectionReason: { $regex: /disabled by admin|banned/i } }
-        ]
-    };
+    // Customers only ever see approved restaurants; one the admin bans or disables drops out of the apps.
+    const filter = { status: 'approved', isBanned: { $ne: true } };
 
     const locOr = [];
     if (query.city && String(query.city).trim()) {

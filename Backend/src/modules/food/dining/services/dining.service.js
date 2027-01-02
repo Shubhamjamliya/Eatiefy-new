@@ -361,7 +361,7 @@ export async function listDiningRestaurantsPublic(query = {}) {
         filter.categoryIds = category._id;
     }
 
-    const restaurantMatch = {};
+    const restaurantMatch = { status: 'approved' };
     const restaurantAndConditions = [];
 
     if (cityValue) {
